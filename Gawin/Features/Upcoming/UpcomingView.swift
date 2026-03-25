@@ -70,7 +70,7 @@ struct UpcomingView: View {
                                     }
                                     .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                         Button(role: .destructive) {
-                                            completionService?.deleteTask(task)
+                                            deleteTask(task)
                                         } label: {
                                             SwiftUI.Label("Delete", systemImage: "trash")
                                         }
@@ -113,7 +113,7 @@ struct UpcomingView: View {
                                         }
                                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                                             Button(role: .destructive) {
-                                                completionService?.deleteTask(task)
+                                                deleteTask(task)
                                             } label: {
                                                 SwiftUI.Label("Delete", systemImage: "trash")
                                             }
@@ -166,6 +166,18 @@ struct UpcomingView: View {
             }
         }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
+    }
+
+    private func deleteTask(_ task: GawinTask) {
+        let remoteId = task.supabaseId
+        modelContext.delete(task)
+        try? modelContext.save()
+        Task {
+            if let remoteId {
+                let syncService = SupabaseSyncService(modelContext: modelContext, userId: auth.userId, accessToken: auth.accessToken)
+                await syncService.deleteRemoteTask(supabaseId: remoteId)
+            }
+        }
     }
 
     private func syncFromRemote() async {

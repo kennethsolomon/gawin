@@ -31,7 +31,15 @@ struct ProjectDetailView: View {
                         }
                             .swipeActions(edge: .trailing) {
                                 Button(role: .destructive) {
-                                    completionService?.deleteTask(task)
+                                    let remoteId = task.supabaseId
+                                    modelContext.delete(task)
+                                    try? modelContext.save()
+                                    if let remoteId {
+                                        Task {
+                                            let syncService = SupabaseSyncService(modelContext: modelContext)
+                                            await syncService.deleteRemoteTask(supabaseId: remoteId)
+                                        }
+                                    }
                                 } label: {
                                     SwiftUI.Label("Delete", systemImage: "trash")
                                 }

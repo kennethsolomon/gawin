@@ -59,25 +59,16 @@ final class TaskCompletionService {
     // MARK: - Delete
 
     func deleteTask(_ task: GawinTask) {
-        HapticManager.taskDeleted()
-
-        // Capture identifiers before delete — the model becomes a zombie after delete+save
         let remoteId = task.supabaseId
-        let taskId = task.persistentModelID
+        modelContext.delete(task)
+        try? modelContext.save()
 
-        // Defer delete to next run loop so SwiftUI finishes the swipe animation
-        // before @Query re-evaluates and triggers a ForEach diff
-        DispatchQueue.main.async { [modelContext] in
-            // Re-fetch to ensure the model is still valid
-            guard let toDelete = modelContext.model(for: taskId) as? GawinTask else { return }
-            modelContext.delete(toDelete)
-            try? modelContext.save()
-
-            self.updateBadgeCount()
-
+        Task { @MainActor in
+            HapticManager.taskDeleted()
+            updateBadgeCount()
             if let remoteId {
                 let syncService = SupabaseSyncService(modelContext: modelContext)
-                Task { await syncService.deleteRemoteTask(supabaseId: remoteId) }
+                await syncService.deleteRemoteTask(supabaseId: remoteId)
             }
         }
     }
