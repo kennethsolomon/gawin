@@ -19,6 +19,7 @@ struct AddTaskSheet: View {
     @State private var selectedRecurrence: SelectedRecurrence?
     @State private var showDatePicker = false
     @State private var isInputFocused = true
+    @FocusState private var isDescriptionFocused: Bool
 
     // MARK: - Token Detection
 
@@ -112,7 +113,12 @@ struct AddTaskSheet: View {
                 }
             }
         }
+        .presentationDetents([.medium, .large])
+        .presentationDragIndicator(.visible)
         .onAppear { isInputFocused = true }
+        .onChange(of: isDescriptionFocused) { _, focused in
+            if focused { isInputFocused = false }
+        }
         .onChange(of: inputText) {
             dismissedKeywords = dismissedKeywords.filter { inputText.lowercased().contains($0) }
         }
@@ -144,6 +150,7 @@ struct AddTaskSheet: View {
             .font(.subheadline)
             .foregroundStyle(.secondary)
             .lineLimit(1...3)
+            .focused($isDescriptionFocused)
     }
 
     // MARK: - Metadata (pills for menu-selected items only)
