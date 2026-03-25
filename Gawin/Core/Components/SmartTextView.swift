@@ -57,13 +57,17 @@ struct SmartTextView: UIViewRepresentable {
         context.coordinator.applyHighlights(tv)
         tv.viewWithTag(999)?.isHidden = !(tv.text ?? "").isEmpty
 
-        if shouldFocus && !tv.isFirstResponder {
+        if shouldFocus && !tv.isFirstResponder && !context.coordinator.hasFocused {
+            context.coordinator.hasFocused = true
             DispatchQueue.main.async { tv.becomeFirstResponder() }
+        } else if !shouldFocus {
+            context.coordinator.hasFocused = false
         }
     }
 
     class Coordinator: NSObject, UITextViewDelegate, UIGestureRecognizerDelegate {
         var parent: SmartTextView
+        var hasFocused = false
         private var isUpdating = false
 
         init(_ parent: SmartTextView) { self.parent = parent }

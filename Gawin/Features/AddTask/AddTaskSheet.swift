@@ -19,7 +19,6 @@ struct AddTaskSheet: View {
     @State private var selectedRecurrence: SelectedRecurrence?
     @State private var showDatePicker = false
     @State private var isInputFocused = true
-    @State private var sheetHeight: CGFloat = 200
     @FocusState private var isDescriptionFocused: Bool
 
     // MARK: - Token Detection
@@ -86,21 +85,15 @@ struct AddTaskSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(alignment: .leading, spacing: 12) {
+            VStack(alignment: .leading, spacing: 0) {
                 taskInputFields
+                    .padding(.bottom, 16)
                 autocompleteSection
                 metadataSection
             }
-            .padding()
-            .background(
-                GeometryReader { geo in
-                    Color.clear
-                        .onAppear { sheetHeight = geo.size.height + 100 }
-                        .onChange(of: geo.size.height) { _, h in
-                            withAnimation(.spring(response: 0.25)) { sheetHeight = h + 100 }
-                        }
-                }
-            )
+            .padding(.horizontal, 16)
+            .padding(.top, 16)
+            .padding(.bottom, 8)
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 controlsRow
                     .padding(.horizontal)
@@ -120,7 +113,7 @@ struct AddTaskSheet: View {
                 }
             }
         }
-        .presentationDetents([.height(sheetHeight), .large])
+        .presentationSizing(.fitted)
         .presentationDragIndicator(.visible)
         .onAppear { isInputFocused = true }
         .onChange(of: isDescriptionFocused) { _, focused in
@@ -141,7 +134,7 @@ struct AddTaskSheet: View {
 
     @ViewBuilder
     private var taskInputFields: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 2) {
             SmartTextView(
                 text: $inputText,
                 placeholder: "Task name",

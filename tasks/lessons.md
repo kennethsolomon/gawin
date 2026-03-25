@@ -2,6 +2,12 @@
 
 <!-- Append-only. Never overwrite. -->
 
+### [2026-03-25] SmartTextView shouldFocus must be a one-shot, not persistent state
+
+**Bug:** Description field focus kept jumping back to title whenever the user typed a character.
+**Root cause:** `shouldFocus: Bool` in SmartTextView is checked on every `updateUIView` call. If it stays `true` after initial focus, any SwiftUI re-render (e.g. from `@State` changes) will re-steal focus.
+**Prevention:** `shouldFocus` (or any UIViewRepresentable focus trigger) must be reset to `false` after firing. Use `@FocusState` on sibling fields and an `onChange` handler to clear the trigger when focus moves away intentionally.
+
 ### [2026-03-25] SwiftData migration crash with non-optional new fields
 
 **Bug:** App crashed on launch on a device after adding `syncStatusRaw: String` and `updatedAt: Date` to existing models. SwiftData's inferred migration adds the columns as NULL in SQLite, and fetching those records crashes when NULL is assigned to a non-optional Swift property.

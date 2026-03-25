@@ -21,3 +21,15 @@
 **Fix 2:** Added explicit `schemes:` block to `project.yml` → `xcodegen generate` now produces shared `xcshareddata/xcschemes/Gawin.xcscheme`.
 
 **Status:** RESOLVED — BUILD SUCCEEDED
+
+## Bug: AddTaskSheet focus theft + sheet gap — 2026-03-25
+
+**Symptom 1:** Typing in Description field jumps focus back to Task name.
+**Root cause:** `SmartTextView.updateUIView` (line 59) fires on every SwiftUI re-render. `isInputFocused` stayed `true` forever, so every re-render triggered by `taskDescription` changing caused `becomeFirstResponder()` to fire on the title UITextView and steal focus.
+**Fix:** Added `@FocusState var isDescriptionFocused`. When description gains focus, `isInputFocused = false` via `onChange` — SmartTextView stops competing.
+
+**Symptom 2:** Large gap between keyboard top and "New Task" title.
+**Root cause:** Sheet defaults to `.large` detent, placing navigation bar at top of full-screen sheet.
+**Fix:** `.presentationDetents([.medium, .large])` — sheet opens compact at medium height.
+
+**Status:** RESOLVED — BUILD SUCCEEDED
