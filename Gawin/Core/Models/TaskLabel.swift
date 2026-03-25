@@ -6,6 +6,7 @@ final class TaskLabel {
     var name: String
     var colorHex: String
     var isFavorite: Bool
+    var sortOrder: Int?
     var supabaseId: String?
     var syncStatusRaw: String?
     var updatedAt: Date?

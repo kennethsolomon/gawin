@@ -10,6 +10,10 @@ struct FiltersAndLabelsView: View {
     @State private var showAddLabel = false
     @State private var editMode: EditMode = .inactive
 
+    private var sortedLabels: [TaskLabel] {
+        labels.sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
+    }
+
     private var sortedFilters: [Filter] {
         allFilters.sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
     }
@@ -77,11 +81,11 @@ struct FiltersAndLabelsView: View {
             }
 
             Section("Labels") {
-                if labels.isEmpty {
+                if sortedLabels.isEmpty {
                     Text("No labels yet")
                         .foregroundStyle(.secondary)
                 } else {
-                    ForEach(labels) { label in
+                    ForEach(sortedLabels) { label in
                         NavigationLink {
                             LabelDetailView(label: label)
                         } label: {
@@ -116,6 +120,9 @@ struct FiltersAndLabelsView: View {
                             .tint(.yellow)
                         }
                     }
+                    .onMove { source, destination in
+                        moveLabels(from: source, to: destination)
+                    }
                 }
 
                 Button {
@@ -143,6 +150,14 @@ struct FiltersAndLabelsView: View {
         }
         .sheet(isPresented: $showAddLabel) {
             AddLabelSheet()
+        }
+    }
+
+    private func moveLabels(from source: IndexSet, to destination: Int) {
+        var ordered = sortedLabels
+        ordered.move(fromOffsets: source, toOffset: destination)
+        for (index, label) in ordered.enumerated() {
+            label.sortOrder = index
         }
     }
 
