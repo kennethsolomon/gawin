@@ -60,15 +60,25 @@ final class TaskCompletionService {
 
     func deleteTask(_ task: GawinTask) {
         HapticManager.taskDeleted()
+
+        // Capture identifiers before delete — the model becomes a zombie after delete+save
         let remoteId = task.supabaseId
-        modelContext.delete(task)
-        try? modelContext.save()
+        let taskId = task.persistentModelID
 
-        updateBadgeCount()
+        // Defer delete to next run loop so SwiftUI finishes the swipe animation
+        // before @Query re-evaluates and triggers a ForEach diff
+        DispatchQueue.main.async { [modelContext] in
+            // Re-fetch to ensure the model is still valid
+            guard let toDelete = modelContext.model(for: taskId) as? GawinTask else { return }
+            modelContext.delete(toDelete)
+            try? modelContext.save()
 
-        if let remoteId {
-            let syncService = SupabaseSyncService(modelContext: modelContext)
-            Task { await syncService.deleteRemoteTask(supabaseId: remoteId) }
+            self.updateBadgeCount()
+
+            if let remoteId {
+                let syncService = SupabaseSyncService(modelContext: modelContext)
+                Task { await syncService.deleteRemoteTask(supabaseId: remoteId) }
+            }
         }
     }
 
@@ -103,17 +113,16 @@ final class TaskCompletionService {
     // MARK: - Badge Count
 
     func updateBadgeCount() {
-        let today = Calendar.current.startOfDay(for: .now)
-        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: today)!
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: Calendar.current.startOfDay(for: .now))!
 
-        var descriptor = FetchDescriptor<GawinTask>(
+        let descriptor = FetchDescriptor<GawinTask>(
             predicate: #Predicate<GawinTask> { task in
-                !task.isCompleted && task.dueDate != nil && task.dueDate! < tomorrow
+                !task.isCompleted && task.dueDate != nil
             }
         )
-        descriptor.propertiesToFetch = []
 
-        let count = (try? modelContext.fetchCount(descriptor)) ?? 0
+        let tasks = (try? modelContext.fetch(descriptor)) ?? []
+        let count = tasks.filter { ($0.dueDate ?? .distantFuture) < tomorrow }.count
 
         UNUserNotificationCenter.current().setBadgeCount(count)
     }
