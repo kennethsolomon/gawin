@@ -57,3 +57,10 @@ gawin-mcp/dist/
 .env
 .mcp.json
 Secrets.xcconfig
+
+# Claude Code local settings (may contain credentials)
+.claude/settings.local.json
+
+# Claude Code session artifacts
+.claude/sessions/
+tasks/agent-audit.log

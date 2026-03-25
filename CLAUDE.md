@@ -6,34 +6,58 @@
 
 - **Language**: Swift 5.9+
 - **UI**: SwiftUI
-- **Persistence**: SwiftData
+- **Persistence**: SwiftData (local) + Supabase (cloud sync)
 - **Architecture**: Feature-based MVVM with `@Observable`
 - **Target**: iOS 18.0+ (iPhone 14 Pro Max primary, iPad adaptable)
 - **Concurrency**: Modern Swift concurrency (`async/await`, `@MainActor`)
 - **Build**: Xcode project via `xcodegen` (`project.yml`)
+- **MCP**: Node.js + TypeScript server deployed on Railway
 
 ## Project Structure
 
 ```
-Gawin/                          # 50 Swift files
-├── GawinApp.swift              # @main entry point, ModelContainer
+Gawin/                          # 61 Swift files
+├── GawinApp.swift              # @main entry point, ModelContainer + sync triggers
 ├── Assets.xcassets/            # App icon, accent color
 ├── Core/
-│   ├── Models/                 # 12 files: SwiftData @Model + enums
-│   ├── Services/               # 4 files: Parser, Recurrence, DateHelper, Preview
+│   ├── Models/                 # 14 files: SwiftData @Model + enums
+│   ├── Services/               # 13 files: Parser, Recurrence, Sync, Completion, Haptic, Notifications, AppIntents...
 │   ├── Extensions/             # 2 files: Color+hex, Date+relative
-│   └── Components/             # 8 files: TaskRow, FloatingAdd, badges, pills
+│   └── Components/             # 9 files: TaskRow, FloatingAdd, badges, pills, SmartTextView
 ├── Features/
-│   ├── Inbox/                  # InboxView + ViewModel
-│   ├── Today/                  # TodayView + ViewModel (overdue + grouped)
-│   ├── Upcoming/               # UpcomingView + ViewModel + CompactWeekCalendar
-│   ├── Browse/                 # BrowseView, ProjectDetail, FiltersAndLabels
-│   ├── AddTask/                # AddTaskSheet + parser + autocomplete
-│   ├── TaskDetail/             # TaskDetailView + ViewModel
-│   └── Search/                 # SearchView + ViewModel (debounced)
+│   ├── Inbox/                  # InboxView
+│   ├── Today/                  # TodayView (overdue + grouped)
+│   ├── Upcoming/               # UpcomingView + CompactWeekCalendar
+│   ├── Browse/                 # BrowseView, ProjectDetail, FiltersAndLabels, Templates, CompletedTasks + add sheets
+│   ├── AddTask/                # AddTaskSheet + DateRecurrenceSheet + parser + autocomplete
+│   ├── TaskDetail/             # TaskDetailView
+│   ├── Search/                 # SearchView (debounced)
+│   └── Profile/                # ProfileView
 ├── Navigation/                 # TabRootView, AppTab enum
 └── Preview Content/            # SampleData
+
+GawinWidget/                    # iOS widgets (Today + Upcoming)
+├── GawinWidgetBundle.swift     # Widget bundle entry point
+├── TodayWidget.swift           # Today tasks widget
+├── UpcomingWidget.swift        # Upcoming tasks widget
+└── WidgetDataProvider.swift    # Shared data provider for widgets
+
+gawin-mcp/                      # MCP server (deployed to Railway)
+├── src/
+│   ├── server.ts               # createServer() — all 9 tool registrations
+│   ├── http.ts                 # Stateless StreamableHTTP server (Claude Co-work)
+│   └── index.ts                # stdio transport (local use)
+├── railway.toml                # Nixpacks build + deploy config
+└── supabase-schema.sql         # PostgreSQL schema
 ```
+
+## Cloud Infrastructure
+
+- **Supabase**: `https://hejumcjrxmoovscpnhge.supabase.co` — cloud database (PostgreSQL)
+- **Railway**: `https://gawin-production.up.railway.app/mcp` — MCP server (stateless Streamable HTTP)
+- **Claude Co-work**: Connected as "Gawin" connector with 9 tools (list_tasks, add_task, complete_task, uncomplete_task, delete_task, update_task, list_projects, list_labels, get_summary)
+- **Credentials**: iOS reads from `Gawin/Secrets.xcconfig` (gitignored) via Info.plist build settings
+- **Sync triggers**: App launch, foreground return, task create/complete/delete
 
 ## Conventions
 
@@ -56,6 +80,7 @@ Gawin/                          # 50 Swift files
 - Cascade delete for owned children, nullify for associations
 - `[Int]` arrays stored as JSON blobs (can't be used in `#Predicate`)
 - Computed properties (e.g. `isOverdue`) can't be used in `#Predicate` — inline the logic
+- `supabaseId: String?` on GawinTask, Project, TaskLabel, Subtask — tracks synced records
 
 ### UI
 - Tab-based navigation: Inbox, Today, Upcoming, Browse
@@ -64,57 +89,154 @@ Gawin/                          # 50 Swift files
 - Pill-style controls for metadata in add-task flow
 - Break complex SwiftUI bodies into private `@ViewBuilder` methods to avoid type-checker timeouts
 
-## Workflow
+## Workflow — Follow This Order
+<!-- LOCK -->
 
-1. Read relevant files before modifying
-2. Run `xcodebuild build` to verify compilation after changes
-3. Ensure `#Preview` blocks work with `PreviewContainer.sample`
-4. After adding/removing files, regenerate project: `xcodegen generate`
+**Flow:** Explore → Design → Plan → Branch → Write Tests + Implement → Commit → Gates → Finalize
 
-### ShipKit Workflow (for features/bugs)
+Progress is tracked via git branch + `tasks/todo.md` checkboxes.
 
-| Step | Command | Purpose |
-|------|---------|---------|
-| 1 | `/sk:brainstorm` | Clarify design before coding |
-| 2 | `/sk:frontend-design` | UI design direction |
-| 3 | `/sk:write-plan` | Decision-complete plan → `tasks/todo.md` |
-| 4 | `/sk:branch` | Create feature branch |
-| 5 | `/sk:execute-plan` | Implement in batches |
-| 6 | `/sk:smart-commit` | Conventional commit |
-| 7 | `/sk:gates` | Quality gates |
-| 8 | `/sk:finish-feature` | Changelog, PR |
+| # | Step | Command | Type |
+|---|------|---------|------|
+| 1 | Explore | `/sk:brainstorm` | required |
+| 2 | Design | `/sk:frontend-design` or `/sk:api-design` | optional (auto-skip) |
+| 3 | Plan | `/sk:write-plan` | required |
+| 4 | Branch | `/sk:branch` | required |
+| 5 | Write Tests + Implement | `/sk:write-tests` then `/sk:execute-plan` | required |
+| 6 | Commit | `/sk:smart-commit` | required |
+| 7 | Gates | `/sk:gates` | required (hard gate) |
+| 8 | Finalize | `/sk:finish-feature` | required |
+
+### Step Details
+
+1. **Explore** — run `/sk:brainstorm`. Reads `tasks/todo.md`, `tasks/lessons.md`, and `tasks/findings.md` automatically. Clarifies requirements, constraints, and approach. No code in this step.
+2. **Design** — run `/sk:frontend-design` for UI mockup (includes `/sk:accessibility` audit) or `/sk:api-design` for API contracts. No code — design only. Auto-skipped if no frontend/API keywords.
+3. **Plan** — run `/sk:write-plan` to write a decision-complete plan into `tasks/todo.md`. No code in this step.
+4. **Branch** — run `/sk:branch` to create a feature branch auto-named from the current task.
+5. **Write Tests + Implement** — run `/sk:write-tests` (TDD red phase), then `/sk:execute-plan` (TDD green phase). Log progress to `tasks/progress.md`.
+6. **Commit** — run `/sk:smart-commit` to commit tests + implementation.
+7. **Gates** — run `/sk:gates` to execute all quality gates in optimized parallel batches. This is a **hard gate** — blocks all forward progress until every check passes.
+8. **Finalize** — run `/sk:finish-feature` for changelog, PR creation, `/sk:update-task`, `/sk:features` sync.
+
+### Workflow Rules
+
+1. **Auto-advance by default.** Move to the next step automatically after each step completes. Pause only at: plan approval (step 3), PR push (step 8), and release confirmation.
+2. **Conditional summary.** Only output the step summary block when the step was `skipped`, `partial`, or required fixes. Clean passes just move on silently.
+3. **Auto-skip detection.** After the plan is written (step 3), scan `tasks/todo.md` for keywords:
+   - **Step 2 (Design)**: Auto-skip if NO frontend keywords (component, view, page, CSS, UI, form, modal, button) AND NO API keywords (endpoint, route, controller, API)
+   - **Performance** (inside gates): Auto-skip if NO frontend AND NO database keywords
+   - **Release** (inside step 8): NEVER auto-skipped — always ask
+4. **Gates are a hard gate.** Step 7 BLOCKS all forward progress until every check passes. Fix and re-run automatically.
+5. **Squash gate commits.** When a gate requires fixes, collect all fixes, then make ONE commit: `fix(<gate>): resolve <gate> issues`.
+6. **Never write code during explore, design, or plan phases.** Steps 1–3 are read/explore/plan only.
+7. **Requirements change mid-workflow?** Stop and run `/sk:change` immediately.
+
+### Fix & Retest Protocol
+
+When a gate requires a fix, classify before committing:
+
+**a. Format/style/config change** → include in gate's squash commit, re-run. No test update needed.
+
+**b. Logic change** (new branch, modified condition, new function, algorithm change) → trigger protocol:
+1. Update or add failing unit tests for the new behavior
+2. Re-run `/sk:test` — must pass at 100% coverage
+3. Commit (tests + fix together)
+4. Re-run the current gate from scratch
+
+### Bug Fix Flow
+
+| # | Step | Command |
+|---|------|---------|
+| 1 | Debug | `/sk:debug` |
+| 2 | Branch | `/sk:branch` |
+| 3 | Write Tests | `/sk:write-tests` (regression test) |
+| 4 | Fix | implement the fix |
+| 5 | Commit | `/sk:smart-commit` |
+| 6 | Gates | `/sk:gates` |
+| 7 | Finalize | `/sk:finish-feature` |
+
+### Hotfix Flow
+
+| # | Step | Command |
+|---|------|---------|
+| 1 | Investigate | `/sk:debug` |
+| 2 | Branch | `/sk:branch` |
+| 3 | Fix | implement directly |
+| 4 | Commit | `/sk:smart-commit` |
+| 5 | Gates | `/sk:gates` |
+| 6 | Finalize | `/sk:finish-feature` |
+
+After merging: add a regression test and a lessons.md entry.
 
 ### Quick Entry Points
 - `/sk:start` — auto-classifies and routes to optimal flow
 - `/sk:autopilot` — hands-free mode
-- `/sk:debug` — bug investigation flow
-- `/sk:hotfix` — production emergency flow
 - `/sk:fast-track` — small changes (skip planning)
 
 ## Commands
 
-- Build: `xcodebuild -project Gawin.xcodeproj -scheme Gawin -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' build`
-- Clean: `xcodebuild -project Gawin.xcodeproj -scheme Gawin clean`
-- Regenerate project: `xcodegen generate`
+**Build:**
+```bash
+xcodebuild -project Gawin.xcodeproj -scheme Gawin -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' build
+xcodebuild -project Gawin.xcodeproj -scheme Gawin clean
+xcodegen generate
+```
+
+**ShipKit:**
+
+| Command | Purpose |
+|---------|---------|
+| `/sk:start` | Smart entry point — classifies task, routes to optimal flow |
+| `/sk:autopilot` | Hands-free workflow — all 8 steps |
+| `/sk:brainstorm` | Explore requirements and design |
+| `/sk:frontend-design` | UI mockup before implementation |
+| `/sk:write-plan` | Write decision-complete plan into `tasks/todo.md` |
+| `/sk:branch` | Create feature branch |
+| `/sk:write-tests` | TDD: write failing tests before implementation |
+| `/sk:execute-plan` | Execute `tasks/todo.md` checkboxes in batches |
+| `/sk:smart-commit` | Conventional commit with approval |
+| `/sk:gates` | Run all quality gates in optimized parallel batches |
+| `/sk:finish-feature` | Changelog + PR creation |
+| `/sk:debug` | Structured bug investigation |
+| `/sk:hotfix` | Emergency fix workflow |
+| `/sk:fast-track` | Small changes — skip planning, keep all gates |
+| `/sk:review` | Self-review across 7 dimensions |
+| `/sk:security-check` | OWASP security audit on changed files |
+| `/sk:lint` | Auto-detect and run all project linters |
+| `/sk:release` | Version bump + changelog + tag + App Store audit |
+| `/sk:team` | Parallel domain agents — Backend, Frontend, QA |
+| `/sk:learn` | Extract reusable patterns into learned instincts |
+| `/sk:context-budget` | Audit context window token consumption |
+| `/sk:health` | Run harness self-audit and produce health scorecard |
+| `/sk:save-session` | Save session state for cross-session continuity |
+| `/sk:resume-session` | Resume a previously saved session |
+| `/sk:safety-guard` | Protect against destructive operations |
+| `/sk:eval` | Define, run, and report on evaluations |
 
 ## Key Files
 
 - `Gawin/Core/Models/GawinTask.swift` — Central entity, all relationships radiate from here
 - `Gawin/Core/Services/TaskInputParser.swift` — Smart input parsing (`#project`, `@label`, `!!priority`, NLP dates)
 - `Gawin/Core/Services/RecurrenceEngine.swift` — Recurring task calculator (next occurrence, date ranges)
+- `Gawin/Core/Services/SupabaseSyncService.swift` — Supabase REST sync (push/pull for tasks, projects, labels, subtasks)
+- `Gawin/Core/Services/TaskCompletionService.swift` — Complete/uncomplete/delete tasks + triggers sync
 - `Gawin/Features/AddTask/AddTaskSheet.swift` — Primary task creation UI with autocomplete
-- `Gawin/GawinApp.swift` — App entry, ModelContainer config
+- `Gawin/GawinApp.swift` — App entry, ModelContainer config + sync triggers
 - `project.yml` — xcodegen project spec (iOS 18.0 target)
+- `gawin-mcp/src/server.ts` — MCP tool registrations (9 tools)
+- `gawin-mcp/src/http.ts` — Stateless HTTP server for Claude Co-work
 
 ## Data Models
 
-8 SwiftData models, 4 enums:
+10 SwiftData models, 4 enums:
 
 | Model | Purpose |
 |-------|---------|
-| `GawinTask` | Core task entity — title, dueDate, priority, completion |
-| `Project` | Task grouping — name, color, icon, favorite |
-| `TaskLabel` | Tags — name, color, many-to-many with tasks |
+| `GawinTask` | Core task entity — title, dueDate, priority, completion, supabaseId |
+| `Project` | Task grouping — name, color, icon, favorite, supabaseId |
+| `TaskLabel` | Tags — name, color, many-to-many with tasks, supabaseId |
+| `Subtask` | Checklist items within a task — title, isCompleted, supabaseId |
+| `TaskTemplate` | Reusable task templates — name, title, description, priority, project |
 | `Filter` | Smart filters — criteria stored as JSON |
 | `Reminder` | Scheduled reminders — date, type |
 | `RecurringRule` | Recurrence patterns — frequency, daysOfWeek, interval |
@@ -131,8 +253,9 @@ Gawin/                          # 50 Swift files
 ## Sub-Agent Patterns
 <!-- BEGIN:sub-agent-patterns -->
 
-### Codebase Exploration
-Launch parallel Explore agents before implementing features:
+### Codebase Exploration (before implementation)
+
+Before implementing a feature, launch parallel Explore agents:
 ```
 Agent 1: Explore related models and relationships
 Agent 2: Explore existing views and components for reuse
@@ -140,15 +263,53 @@ Agent 3: Explore services and business logic patterns
 ```
 
 ### Parallel Quality Checks
-After changes, verify in parallel:
+
+After formatters run, launch analyzers in parallel:
 ```
-Agent 1: xcodebuild build (compilation check)
-Agent 2: Review SwiftData relationships for consistency
+1. Formatters (sequential — modify files)
+2. Then in parallel:
+   - Agent 1: xcodebuild build (compilation check)
+   - Agent 2: Review SwiftData relationships for consistency
 ```
 
 ### Worktree Isolation
+
 For risky refactors, use `isolation: "worktree"` to try changes on an isolated copy.
 <!-- END:sub-agent-patterns -->
+
+## Cross-Platform Tracking
+
+The iOS app and MCP server share the Supabase schema. During implementation, **log every change that affects the other side** to `tasks/cross-platform.md`.
+
+**When to log:**
+- Supabase schema changes (new columns, tables, types)
+- API contract changes between iOS and MCP tools
+- Business logic that must behave identically on both sides
+
+## Project Memory
+
+Read these files at the start of every task:
+- `tasks/findings.md` — key decisions and project constraints
+- `tasks/lessons.md` — past mistakes and how to avoid them
+- `tasks/todo.md` — current plan
+
+Write to these files continuously:
+- `tasks/progress.md` — every attempt, error, and resolution
+- `tasks/findings.md` — anything important discovered mid-task
+
+**Never overwrite** `tasks/lessons.md` or `tasks/security-findings.md`.
+
+## Testing — TDD, 100% Coverage Required
+
+Tests are written **before** implementation (step 5) and verified during gates (step 7).
+
+### TDD Flow
+
+1. `/sk:write-tests` — write failing tests based on the plan (RED)
+2. `/sk:execute-plan` — implement code to make tests pass (GREEN)
+3. `/sk:test` — verify all tests pass with 100% coverage (VERIFY — runs as part of `/sk:gates`)
+
+Every new function, service, and feature needs tests. No code proceeds past gates without 100% coverage on new code.
 
 ## Lessons Capture
 
@@ -169,6 +330,7 @@ When anything fails, log it (error + attempt # + resolution). Same approach fail
 | `tasks/progress.md` | Chronological work log |
 | `tasks/lessons.md` | Permanent corrections log (append-only) |
 | `tasks/security-findings.md` | Security audit results (append-only) |
+| `tasks/cross-platform.md` | iOS ↔ MCP schema/contract changes |
 
 ## Documentation
 
@@ -176,3 +338,5 @@ When anything fails, log it (error + attempt # + resolution). Same approach fail
 - `CHANGELOG.md` — version changelog
 - `.claude/docs/changelog-guide.md` — changelog format guide
 - `.claude/docs/arch-changelog-guide.md` — architecture decision log guide
+- `gawin-mcp/supabase-schema.sql` — PostgreSQL schema
+- `Gawin/Secrets.xcconfig.template` — credential template for new clones
