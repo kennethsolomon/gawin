@@ -7,7 +7,8 @@ ALTER TABLE labels ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS deleted_at TIMESTAMPTZ;
 
 -- Add updated_at trigger to subtasks (was missing)
-CREATE TRIGGER IF NOT EXISTS update_subtasks_modtime
+DROP TRIGGER IF EXISTS update_subtasks_modtime ON subtasks;
+CREATE TRIGGER update_subtasks_modtime
   BEFORE UPDATE ON subtasks
   FOR EACH ROW
   EXECUTE FUNCTION update_modified_column();
