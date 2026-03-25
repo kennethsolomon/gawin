@@ -335,7 +335,7 @@ async function main() {
           res.status(400).json({ error: "No session. Send POST first." });
           return;
         }
-        await transport.handleRequest(req, res);
+        await transport.handleRequest(req, res, req.body);
         return;
       }
 
@@ -360,7 +360,7 @@ async function main() {
         const mcpInstance = new McpServer({ name: "gawin", version: "1.0.0" });
         registerTools(mcpInstance);
         await mcpInstance.connect(transport);
-        await transport.handleRequest(req, res);
+        await transport.handleRequest(req, res, req.body);
         return;
       }
 
