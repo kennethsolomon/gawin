@@ -22,6 +22,7 @@ final class TaskCompletionService {
             task.completedAt = .now
             task.syncStatus  = .pending
             task.updatedAt   = .now
+            logActivity(task: task, action: "Completed")
 
             spawnNextRecurrence(for: task)
             try? modelContext.save()
@@ -39,6 +40,7 @@ final class TaskCompletionService {
             task.completedAt = nil
             task.syncStatus  = .pending
             task.updatedAt   = .now
+            logActivity(task: task, action: "Reopened")
             try? modelContext.save()
         }
 
@@ -60,10 +62,17 @@ final class TaskCompletionService {
 
     func deleteTask(_ task: GawinTask) {
         HapticManager.taskDeleted()
+        logActivity(task: task, action: "Deleted")
         task.deletedAt = .now
         task.updatedAt = .now
         task.syncStatus = .pending
         updateBadgeCount()
+    }
+
+    private func logActivity(task: GawinTask, action: String, detail: String = "") {
+        let log = ActivityLog(action: action, detail: detail)
+        task.activityLogs.append(log)
+        modelContext.insert(log)
     }
 
     // MARK: - Recurrence

@@ -44,6 +44,9 @@ final class GawinTask {
     @Relationship(deleteRule: .cascade)
     var comments: [Comment]
 
+    @Relationship(deleteRule: .cascade)
+    var activityLogs: [ActivityLog]
+
     @Relationship(deleteRule: .nullify)
     var location: Location?
 
@@ -79,5 +82,6 @@ final class GawinTask {
         self.attachments = []
         self.subtasks = []
         self.comments = []
+        self.activityLogs = []
     }
 }

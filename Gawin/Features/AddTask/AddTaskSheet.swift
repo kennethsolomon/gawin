@@ -479,6 +479,9 @@ struct AddTaskSheet: View {
             modelContext.insert(rule)
         }
 
+        let createLog = ActivityLog(action: "Created")
+        task.activityLogs.append(createLog)
+        modelContext.insert(createLog)
         modelContext.insert(task)
         try? modelContext.save()
 

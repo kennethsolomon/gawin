@@ -59,6 +59,8 @@ struct TaskDetailView: View {
                 }
             }
 
+            activityLogSection
+
             Section {
                 Button {
                     showFocusTimer = true
@@ -441,6 +443,50 @@ struct TaskDetailView: View {
                         .foregroundStyle(.secondary)
                 }
             }
+        }
+    }
+
+    // MARK: - Activity Log
+
+    @ViewBuilder
+    private var activityLogSection: some View {
+        if !task.activityLogs.isEmpty {
+            Section {
+                ForEach(task.activityLogs.sorted(by: { $0.createdAt > $1.createdAt }).prefix(10), id: \.id) { log in
+                    HStack(spacing: 8) {
+                        Image(systemName: iconForAction(log.action))
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                            .frame(width: 20)
+                        VStack(alignment: .leading, spacing: 2) {
+                            Text(log.action)
+                                .font(.subheadline)
+                            if !log.detail.isEmpty {
+                                Text(log.detail)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
+                        }
+                        Spacer()
+                        Text(log.createdAt, style: .relative)
+                            .font(.caption2)
+                            .foregroundStyle(.tertiary)
+                    }
+                }
+            } header: {
+                Text("Activity")
+            }
+        }
+    }
+
+    private func iconForAction(_ action: String) -> String {
+        switch action {
+        case "Completed": return "checkmark.circle"
+        case "Reopened": return "arrow.uturn.backward"
+        case "Deleted": return "trash"
+        case "Created": return "plus.circle"
+        case "Rescheduled": return "calendar.badge.clock"
+        default: return "pencil"
         }
     }
 

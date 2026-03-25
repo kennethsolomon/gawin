@@ -3,6 +3,7 @@ options:
   bundleIdPrefix: com.gawin
   deploymentTarget:
     iOS: "18.0"
+    watchOS: "11.0"
   xcodeVersion: "16.0"
   generateEmptyDirectories: true
 
@@ -33,6 +34,12 @@ schemes:
     build:
       targets:
         GawinWidgetExtension: all
+    run:
+      config: Debug
+  GawinWatch:
+    build:
+      targets:
+        GawinWatch: all
     run:
       config: Debug
 
@@ -86,3 +93,21 @@ targets:
         CODE_SIGN_IDENTITY: "Apple Development"
         CODE_SIGN_ENTITLEMENTS: GawinWidget/GawinWidget.entitlements
         INFOPLIST_FILE: GawinWidget/Info.plist
+
+  GawinWatch:
+    type: application
+    platform: watchOS
+    sources:
+      - path: GawinWatch
+        excludes:
+          - "**/.DS_Store"
+      - path: Gawin/Core/Models
+      - path: Gawin/Core/Extensions
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gawin.app.watch
+        DEVELOPMENT_TEAM: CL4Z3C7CSV
+        CODE_SIGN_STYLE: Automatic
+        GENERATE_INFOPLIST_FILE: true
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.gawin.app
+        SWIFT_EMIT_LOC_STRINGS: true
