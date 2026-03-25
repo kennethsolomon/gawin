@@ -19,6 +19,7 @@ struct AddTaskSheet: View {
     @State private var selectedRecurrence: SelectedRecurrence?
     @State private var showDatePicker = false
     @State private var isInputFocused = true
+    @State private var sheetHeight: CGFloat = 200
     @FocusState private var isDescriptionFocused: Bool
 
     // MARK: - Token Detection
@@ -85,13 +86,21 @@ struct AddTaskSheet: View {
 
     var body: some View {
         NavigationStack {
-            VStack(spacing: 16) {
-                Spacer(minLength: 0)
+            VStack(alignment: .leading, spacing: 12) {
                 taskInputFields
                 autocompleteSection
                 metadataSection
             }
             .padding()
+            .background(
+                GeometryReader { geo in
+                    Color.clear
+                        .onAppear { sheetHeight = geo.size.height + 100 }
+                        .onChange(of: geo.size.height) { _, h in
+                            withAnimation(.spring(response: 0.25)) { sheetHeight = h + 100 }
+                        }
+                }
+            )
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 controlsRow
                     .padding(.horizontal)
@@ -111,7 +120,7 @@ struct AddTaskSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium, .large])
+        .presentationDetents([.height(sheetHeight), .large])
         .presentationDragIndicator(.visible)
         .onAppear { isInputFocused = true }
         .onChange(of: isDescriptionFocused) { _, focused in
@@ -132,24 +141,26 @@ struct AddTaskSheet: View {
 
     @ViewBuilder
     private var taskInputFields: some View {
-        SmartTextView(
-            text: $inputText,
-            placeholder: "Task name",
-            tokens: textTokens,
-            shouldFocus: isInputFocused,
-            onReturn: { if !cleanTitle.isEmpty { saveAndDismiss() } },
-            onTokenDeleted: { _ in },
-            onTokenTapped: { token in
-                dismissedKeywords.insert(token.text.lowercased())
-            }
-        )
-        .frame(minHeight: 28)
+        VStack(alignment: .leading, spacing: 4) {
+            SmartTextView(
+                text: $inputText,
+                placeholder: "Task name",
+                tokens: textTokens,
+                shouldFocus: isInputFocused,
+                onReturn: { if !cleanTitle.isEmpty { saveAndDismiss() } },
+                onTokenDeleted: { _ in },
+                onTokenTapped: { token in
+                    dismissedKeywords.insert(token.text.lowercased())
+                }
+            )
+            .frame(minHeight: 28, maxHeight: 80)
 
-        TextField("Description", text: $taskDescription, axis: .vertical)
-            .font(.subheadline)
-            .foregroundStyle(.secondary)
-            .lineLimit(1...3)
-            .focused($isDescriptionFocused)
+            TextField("Description", text: $taskDescription, axis: .vertical)
+                .font(.subheadline)
+                .foregroundStyle(.secondary)
+                .lineLimit(1...)
+                .focused($isDescriptionFocused)
+        }
     }
 
     // MARK: - Metadata (pills for menu-selected items only)
