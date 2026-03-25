@@ -395,9 +395,8 @@ final class SupabaseSyncService {
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue(apiKey, forHTTPHeaderField: "apikey")
-        // Use user JWT when available, fall back to apiKey for anonymous access
-        let bearer = accessToken.isEmpty ? apiKey : accessToken
-        req.setValue("Bearer \(bearer)", forHTTPHeaderField: "Authorization")
+        // Always use service role key — RLS is "Allow all", user filtering is in code
+        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("return=representation", forHTTPHeaderField: "Prefer")
         headers.forEach { req.setValue($1, forHTTPHeaderField: $0) }
