@@ -177,7 +177,7 @@ struct BrowseView: View {
                 } label: {
                     HStack {
                         Image(systemName: "tray")
-                            .foregroundStyle(Color(hex: "#7BA898"))
+                            .foregroundStyle(Color("GawinSecondary"))
                         Text("Inbox")
                         Spacer()
                         Text("\(inboxTasks.count)")

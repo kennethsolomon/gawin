@@ -10,7 +10,7 @@ struct LoginView: View {
 
     var body: some View {
         ZStack {
-            Color(hex: "#1C2E2B").ignoresSafeArea()
+            Color("GawinBackground").ignoresSafeArea()
 
             ScrollView {
                 VStack(spacing: 0) {
@@ -39,7 +39,7 @@ struct LoginView: View {
         VStack(spacing: 12) {
             Image(systemName: "checkmark.circle.fill")
                 .font(.system(size: 72, weight: .light))
-                .foregroundStyle(Color(hex: "#C5DED5"))
+                .foregroundStyle(Color("GawinMint"))
 
             Text("Gawin")
                 .font(.system(size: 36, weight: .bold, design: .rounded))
@@ -47,7 +47,7 @@ struct LoginView: View {
 
             Text(isSignUp ? "Create your account" : "Welcome back")
                 .font(.subheadline)
-                .foregroundStyle(Color(hex: "#7BA898"))
+                .foregroundStyle(Color("GawinSecondary"))
         }
     }
 
@@ -92,7 +92,7 @@ struct LoginView: View {
             }
             .frame(maxWidth: .infinity)
             .padding(.vertical, 16)
-            .background(isFormValid ? Color(hex: "#3D6B5E") : Color(hex: "#3D6B5E").opacity(0.5))
+            .background(isFormValid ? Color("GawinPrimary") : Color("GawinPrimary").opacity(0.5))
             .clipShape(RoundedRectangle(cornerRadius: 14))
             .foregroundStyle(.white)
         }
@@ -106,7 +106,7 @@ struct LoginView: View {
         } label: {
             Text(isSignUp ? "Already have an account? Sign in" : "No account? Create one")
                 .font(.footnote)
-                .foregroundStyle(Color(hex: "#7BA898"))
+                .foregroundStyle(Color("GawinSecondary"))
         }
     }
 
@@ -135,10 +135,10 @@ struct LoginView: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 14)
-        .background(Color(hex: "#243830"))
+        .background(Color("GawinSurface"))
         .clipShape(RoundedRectangle(cornerRadius: 12))
         .foregroundStyle(.white)
-        .tint(Color(hex: "#C5DED5"))
+        .tint(Color("GawinMint"))
     }
 
     // MARK: - Submit
