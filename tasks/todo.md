@@ -114,7 +114,7 @@ Branch: `feature/offline-first-auth-sync`
 
 ### Phase D — Documentation
 
-- [ ] D1: Document all features in docs/features.md
+- [x] D1: Document all features in docs/features.md + README.md
 
 ---
 
