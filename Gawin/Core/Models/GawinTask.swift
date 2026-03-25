@@ -13,11 +13,11 @@ final class GawinTask {
     var isInbox: Bool
     var sortOrder: Int
     var supabaseId: String?
-    var syncStatusRaw: String
-    var updatedAt: Date
+    var syncStatusRaw: String?
+    var updatedAt: Date?
 
     var syncStatus: SyncStatus {
-        get { SyncStatus(rawValue: syncStatusRaw) ?? .pending }
+        get { syncStatusRaw.flatMap(SyncStatus.init) ?? .pending }
         set { syncStatusRaw = newValue.rawValue }
     }
 

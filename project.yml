@@ -14,6 +14,28 @@ settings:
     GENERATE_INFOPLIST_FILE: true
     TARGETED_DEVICE_FAMILY: "1,2"
 
+schemes:
+  Gawin:
+    build:
+      targets:
+        Gawin: all
+    run:
+      config: Debug
+    test:
+      config: Debug
+    profile:
+      config: Release
+    analyze:
+      config: Debug
+    archive:
+      config: Release
+  GawinWidgetExtension:
+    build:
+      targets:
+        GawinWidgetExtension: all
+    run:
+      config: Debug
+
 targets:
   Gawin:
     type: application

@@ -64,3 +64,6 @@ Secrets.xcconfig
 # Claude Code session artifacts
 .claude/sessions/
 tasks/agent-audit.log
+
+# ShipKit local config
+.shipkit/
