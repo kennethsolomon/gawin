@@ -232,7 +232,7 @@ struct ProfileView: View {
             userId: auth.userId,
             accessToken: auth.accessToken
         )
-        await syncService.syncAll()
+        await syncService.pushAll()
         lastSyncDate = .now
         refreshSyncCounts()
         isSyncing = false

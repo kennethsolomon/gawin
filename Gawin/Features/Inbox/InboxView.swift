@@ -56,7 +56,7 @@ struct InboxView: View {
                     }
                 }
                 .listStyle(.plain)
-                .refreshable { await syncFromRemote() }
+                .refreshable { await pushToRemote() }
             }
         }
         .navigationTitle("Inbox")
@@ -84,13 +84,13 @@ struct InboxView: View {
         }
     }
 
-    private func syncFromRemote() async {
+    private func pushToRemote() async {
         let syncService = SupabaseSyncService(
             modelContext: modelContext,
             userId: auth.userId,
             accessToken: auth.accessToken
         )
-        await syncService.syncAll()
+        await syncService.pushAll()
     }
 }
 

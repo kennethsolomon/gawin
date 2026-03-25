@@ -138,7 +138,7 @@ struct UpcomingView: View {
                         }
                     }
                     .listStyle(.plain)
-                    .refreshable { await syncFromRemote() }
+                    .refreshable { await pushToRemote() }
                     .environment(\.editMode, $editMode)
                     .onChange(of: selectedDate) { _, newDate in
                         withAnimation {
@@ -179,13 +179,13 @@ struct UpcomingView: View {
         }
     }
 
-    private func syncFromRemote() async {
+    private func pushToRemote() async {
         let syncService = SupabaseSyncService(
             modelContext: modelContext,
             userId: auth.userId,
             accessToken: auth.accessToken
         )
-        await syncService.syncAll()
+        await syncService.pushAll()
     }
 
     private func moveTasks(_ tasks: [GawinTask], from source: IndexSet, to destination: Int) {

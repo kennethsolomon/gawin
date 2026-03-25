@@ -73,7 +73,7 @@ struct GawinApp: App {
             userId: authManager.userId,
             accessToken: authManager.accessToken
         )
-        Task { await syncService.syncAll() }
+        Task { await syncService.pushAll() }
     }
 
     @MainActor
