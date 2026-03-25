@@ -13,14 +13,6 @@ struct UpcomingView: View {
     @State private var completionService: TaskCompletionService?
     @State private var editMode: EditMode = .inactive
 
-    private var weekDates: [Date] {
-        let calendar = Calendar.current
-        let today = Date.now.startOfDay
-        let weekday = calendar.component(.weekday, from: today)
-        let startOfWeek = calendar.date(byAdding: .day, value: -(weekday - 1), to: today)!
-        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: startOfWeek) }
-    }
-
     private var overdueTasks: [GawinTask] {
         allDueTasks.filter { $0.isOverdue }
     }
@@ -30,7 +22,7 @@ struct UpcomingView: View {
         let now = Date.now.startOfDay
         var groups: [(date: Date, projectGroups: [(projectName: String, projectColor: String, projectIcon: String, tasks: [GawinTask])])] = []
 
-        for dayOffset in 0..<30 {
+        for dayOffset in 0..<90 {
             guard let date = calendar.date(byAdding: .day, value: dayOffset, to: now) else { continue }
             let dayEnd = date.endOfDay
             let dayTasks = allDueTasks.filter { task in
@@ -53,8 +45,7 @@ struct UpcomingView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            CompactWeekCalendarView(weekDates: weekDates, selectedDate: $selectedDate)
-                .padding(.horizontal)
+            CompactWeekCalendarView(selectedDate: $selectedDate)
                 .background(Color(.systemBackground))
 
             Divider()
