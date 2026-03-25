@@ -7,6 +7,7 @@ struct SmartTextView: UIViewRepresentable {
     var font: UIFont = .preferredFont(forTextStyle: .title3)
     var tokens: [TextToken]
     var shouldFocus: Bool = false
+    var onReturn: (() -> Void)?
     var onTokenDeleted: ((TextToken) -> Void)?
     var onTokenTapped: ((TextToken) -> Void)?
 
@@ -74,7 +75,10 @@ struct SmartTextView: UIViewRepresentable {
         }
 
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText: String) -> Bool {
-            if replacementText == "\n" { return false }
+            if replacementText == "\n" {
+                parent.onReturn?()
+                return false
+            }
 
             // Atomic deletion: backspace into a token deletes the whole token
             guard replacementText.isEmpty, range.length > 0 else { return true }

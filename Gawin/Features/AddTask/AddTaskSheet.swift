@@ -85,15 +85,13 @@ struct AddTaskSheet: View {
 
     var body: some View {
         NavigationStack {
-            ScrollView {
-                VStack(spacing: 16) {
-                    taskInputFields
-                    autocompleteSection
-                    metadataSection
-                }
-                .padding()
+            VStack(spacing: 16) {
+                Spacer(minLength: 0)
+                taskInputFields
+                autocompleteSection
+                metadataSection
             }
-            .scrollDismissesKeyboard(.interactively)
+            .padding()
             .safeAreaInset(edge: .bottom, spacing: 0) {
                 controlsRow
                     .padding(.horizontal)
@@ -139,6 +137,7 @@ struct AddTaskSheet: View {
             placeholder: "Task name",
             tokens: textTokens,
             shouldFocus: isInputFocused,
+            onReturn: { if !cleanTitle.isEmpty { saveAndDismiss() } },
             onTokenDeleted: { _ in },
             onTokenTapped: { token in
                 dismissedKeywords.insert(token.text.lowercased())
