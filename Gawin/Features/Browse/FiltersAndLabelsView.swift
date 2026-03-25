@@ -33,11 +33,12 @@ struct FiltersAndLabelsView: View {
                             }
                         }
                         .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                modelContext.delete(filter)
-                                try? modelContext.save()
-                            } label: {
-                                SwiftUI.Label("Delete", systemImage: "trash")
+                            if filter.isLocked != true {
+                                Button(role: .destructive) {
+                                    modelContext.delete(filter)
+                                } label: {
+                                    SwiftUI.Label("Delete", systemImage: "trash")
+                                }
                             }
                         }
                         .swipeActions(edge: .leading) {
@@ -69,15 +70,19 @@ struct FiltersAndLabelsView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(labels) { label in
-                        HStack {
-                            Image(systemName: "tag")
-                                .foregroundStyle(Color(hex: label.colorHex))
-                            Text(label.name)
-                            Spacer()
-                            if label.isFavorite {
-                                Image(systemName: "star.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.yellow)
+                        NavigationLink {
+                            LabelDetailView(label: label)
+                        } label: {
+                            HStack {
+                                Image(systemName: "tag")
+                                    .foregroundStyle(Color(hex: label.colorHex))
+                                Text(label.name)
+                                Spacer()
+                                if label.isFavorite {
+                                    Image(systemName: "star.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.yellow)
+                                }
                             }
                         }
                         .swipeActions(edge: .trailing) {

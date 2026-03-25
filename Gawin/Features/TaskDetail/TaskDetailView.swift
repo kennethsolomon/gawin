@@ -21,8 +21,9 @@ struct TaskDetailView: View {
     var body: some View {
         Form {
             Section {
-                TextField("Task name", text: $task.title)
+                TextField("Task name", text: $task.title, axis: .vertical)
                     .font(.title3)
+                    .lineLimit(1...5)
 
                 TextField("Description", text: $task.taskDescription, axis: .vertical)
                     .lineLimit(2...5)

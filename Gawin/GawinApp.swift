@@ -165,7 +165,9 @@ struct GawinApp: App {
 
         guard hasData == 0 else { return }
 
+        // Projects (Inbox is locked)
         let inbox = Project(name: "Inbox", colorHex: "#7BA898", icon: "tray")
+        inbox.isLocked = true
         let work = Project(name: "Work", colorHex: "#3D6B5E", icon: "briefcase")
         work.isFavorite = true
         let personal = Project(name: "Personal", colorHex: "#5B9BD5", icon: "person")
@@ -177,22 +179,28 @@ struct GawinApp: App {
         context.insert(personal)
         context.insert(health)
 
-        let urgent = TaskLabel(name: "urgent", colorHex: "#E06C75", isFavorite: true)
+        // Labels
+        let urgentLabel = TaskLabel(name: "urgent", colorHex: "#E06C75", isFavorite: true)
         let errand = TaskLabel(name: "errand", colorHex: "#D19A66")
         let meeting = TaskLabel(name: "meeting", colorHex: "#3D6B5E")
         let home = TaskLabel(name: "home", colorHex: "#7BA898")
         let focus = TaskLabel(name: "focus", colorHex: "#C678DD")
 
-        context.insert(urgent)
+        context.insert(urgentLabel)
         context.insert(errand)
         context.insert(meeting)
         context.insert(home)
         context.insert(focus)
 
-        let highPriority = Filter(name: "High Priority", criteriaJSON: "{\"priorityRawValue\":3}", isFavorite: true)
-        let overdueFilter = Filter(name: "Overdue", criteriaJSON: "{\"dueDateRange\":\"overdue\"}", isFavorite: true)
-        context.insert(highPriority)
-        context.insert(overdueFilter)
+        // Priority filters (locked, !!1-4 mapping)
+        let lowFilter = Filter(name: "Low", criteriaJSON: "{\"priorityRawValue\":1}", isLocked: true, sortOrder: 0)
+        let medFilter = Filter(name: "Medium", criteriaJSON: "{\"priorityRawValue\":2}", isLocked: true, sortOrder: 1)
+        let highFilter = Filter(name: "High", criteriaJSON: "{\"priorityRawValue\":3}", isLocked: true, sortOrder: 2)
+        let urgentFilter = Filter(name: "Urgent", criteriaJSON: "{\"priorityRawValue\":4}", isLocked: true, sortOrder: 3)
+        context.insert(lowFilter)
+        context.insert(medFilter)
+        context.insert(highFilter)
+        context.insert(urgentFilter)
 
         try? context.save()
     }

@@ -89,13 +89,14 @@ struct InboxView: View {
             }
         }
         .toolbar {
-            if editMode == .active && !selectedTasks.isEmpty {
+            if editMode == .active {
                 ToolbarItemGroup(placement: .bottomBar) {
                     Button {
                         completeSelected()
                     } label: {
                         SwiftUI.Label("Complete", systemImage: "checkmark.circle")
                     }
+                    .disabled(selectedTasks.isEmpty)
 
                     Spacer()
 
@@ -104,6 +105,7 @@ struct InboxView: View {
                     } label: {
                         SwiftUI.Label("Move", systemImage: "folder")
                     }
+                    .disabled(selectedTasks.isEmpty)
 
                     Spacer()
 
@@ -112,6 +114,13 @@ struct InboxView: View {
                     } label: {
                         SwiftUI.Label("Delete", systemImage: "trash")
                     }
+                    .disabled(selectedTasks.isEmpty)
+
+                    Spacer()
+
+                    Text("\(selectedTasks.count) selected")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
                 }
             }
         }

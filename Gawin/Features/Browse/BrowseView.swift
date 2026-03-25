@@ -8,8 +8,10 @@ struct BrowseView: View {
     private var favoriteLabels: [TaskLabel]
     @Query(filter: #Predicate<Filter> { $0.isFavorite }, sort: \Filter.name)
     private var favoriteFilters: [Filter]
-    @Query(filter: #Predicate<GawinTask> { $0.isInbox && !$0.isCompleted })
+    @Query(filter: #Predicate<GawinTask> { $0.isInbox && !$0.isCompleted && $0.deletedAt == nil })
     private var inboxTasks: [GawinTask]
+    @Query(filter: #Predicate<GawinTask> { !$0.isCompleted && $0.dueDate != nil && $0.deletedAt == nil })
+    private var dueTasks: [GawinTask]
 
     @State private var showAddProject = false
     @State private var editMode: EditMode = .inactive
@@ -20,6 +22,10 @@ struct BrowseView: View {
 
     private var favoriteProjects: [Project] {
         userProjects.filter(\.isFavorite)
+    }
+
+    private var overdueCount: Int {
+        dueTasks.filter { $0.isOverdue }.count
     }
 
     private var hasFavorites: Bool {
@@ -39,6 +45,29 @@ struct BrowseView: View {
                     FiltersAndLabelsView()
                 } label: {
                     SwiftUI.Label("Filters & Labels", systemImage: "line.3.horizontal.decrease.circle")
+                }
+
+                NavigationLink {
+                    OverdueTasksView()
+                } label: {
+                    SwiftUI.Label {
+                        HStack {
+                            Text("Overdue")
+                            Spacer()
+                            if overdueCount > 0 {
+                                Text("\(overdueCount)")
+                                    .font(.caption)
+                                    .foregroundStyle(.white)
+                                    .padding(.horizontal, 6)
+                                    .padding(.vertical, 2)
+                                    .background(.red)
+                                    .clipShape(Capsule())
+                            }
+                        }
+                    } icon: {
+                        Image(systemName: "exclamationmark.circle")
+                            .foregroundStyle(.red)
+                    }
                 }
 
                 NavigationLink {
@@ -69,17 +98,17 @@ struct BrowseView: View {
                             projectRow(project)
                         }
                         .swipeActions(edge: .trailing) {
-                            Button(role: .destructive) {
-                                modelContext.delete(project)
-                                try? modelContext.save()
-                            } label: {
-                                SwiftUI.Label("Delete", systemImage: "trash")
+                            if project.isLocked != true {
+                                Button(role: .destructive) {
+                                    modelContext.delete(project)
+                                } label: {
+                                    SwiftUI.Label("Delete", systemImage: "trash")
+                                }
                             }
                         }
                         .swipeActions(edge: .leading) {
                             Button {
                                 project.isFavorite = false
-                                try? modelContext.save()
                             } label: {
                                 SwiftUI.Label("Unfavorite", systemImage: "star.slash")
                             }
@@ -164,17 +193,17 @@ struct BrowseView: View {
                         projectRow(project)
                     }
                     .swipeActions(edge: .trailing) {
-                        Button(role: .destructive) {
-                            modelContext.delete(project)
-                            try? modelContext.save()
-                        } label: {
-                            SwiftUI.Label("Delete", systemImage: "trash")
+                        if project.isLocked != true {
+                            Button(role: .destructive) {
+                                modelContext.delete(project)
+                            } label: {
+                                SwiftUI.Label("Delete", systemImage: "trash")
+                            }
                         }
                     }
                     .swipeActions(edge: .leading) {
                         Button {
                             project.isFavorite.toggle()
-                            try? modelContext.save()
                         } label: {
                             SwiftUI.Label(
                                 project.isFavorite ? "Unfavorite" : "Favorite",

@@ -8,6 +8,7 @@ final class Project {
     var icon: String
     var isFavorite: Bool
     var sortOrder: Int
+    var isLocked: Bool?
     var supabaseId: String?
     var syncStatusRaw: String?
     var updatedAt: Date?
