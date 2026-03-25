@@ -1,15 +1,17 @@
 -- Gawin — Auth & User-Isolation Migration
 -- Run this in your Supabase SQL Editor
 
--- 1. Add user_id to all tables
-ALTER TABLE projects ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE labels  ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE tasks   ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
-ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+-- 1. Add user_id to all tables (must come before any policies that reference it)
+ALTER TABLE projects       ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE labels         ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE tasks          ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE subtasks       ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
+ALTER TABLE task_templates ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;
 
 -- 2. Add updated_at to subtasks (already exists on tasks/projects/labels)
 ALTER TABLE subtasks ADD COLUMN IF NOT EXISTS updated_at TIMESTAMPTZ NOT NULL DEFAULT now();
-CREATE TRIGGER update_subtasks_modtime
+
+CREATE OR REPLACE TRIGGER update_subtasks_modtime
     BEFORE UPDATE ON subtasks
     FOR EACH ROW EXECUTE FUNCTION update_modified_column();
 
@@ -42,6 +44,9 @@ CREATE POLICY "own_tasks" ON tasks
 CREATE POLICY "own_subtasks" ON subtasks
     FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
 
+CREATE POLICY "own_task_templates" ON task_templates
+    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
+
 -- task_labels: access follows parent task ownership
 CREATE POLICY "own_task_labels" ON task_labels
     FOR ALL USING (
@@ -50,7 +55,7 @@ CREATE POLICY "own_task_labels" ON task_labels
         EXISTS (SELECT 1 FROM tasks WHERE tasks.id = task_labels.task_id AND tasks.user_id = auth.uid())
     );
 
--- recurring_rules + reminders: access follows parent task
+-- recurring_rules: access follows parent task
 CREATE POLICY "own_recurring_rules" ON recurring_rules
     FOR ALL USING (
         EXISTS (SELECT 1 FROM tasks WHERE tasks.id = recurring_rules.task_id AND tasks.user_id = auth.uid())
@@ -58,15 +63,10 @@ CREATE POLICY "own_recurring_rules" ON recurring_rules
         EXISTS (SELECT 1 FROM tasks WHERE tasks.id = recurring_rules.task_id AND tasks.user_id = auth.uid())
     );
 
+-- reminders: access follows parent task
 CREATE POLICY "own_reminders" ON reminders
     FOR ALL USING (
         EXISTS (SELECT 1 FROM tasks WHERE tasks.id = reminders.task_id AND tasks.user_id = auth.uid())
     ) WITH CHECK (
         EXISTS (SELECT 1 FROM tasks WHERE tasks.id = reminders.task_id AND tasks.user_id = auth.uid())
     );
-
-CREATE POLICY "own_task_templates" ON task_templates
-    FOR ALL USING (auth.uid() = user_id) WITH CHECK (auth.uid() = user_id);
-
--- Add user_id to task_templates too
-ALTER TABLE task_templates ADD COLUMN IF NOT EXISTS user_id UUID REFERENCES auth.users(id) ON DELETE CASCADE;

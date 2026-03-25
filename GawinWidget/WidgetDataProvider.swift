@@ -18,7 +18,11 @@ enum WidgetDataProvider {
             Location.self,
         ])
         let config = ModelConfiguration(schema: schema, groupContainer: .identifier(appGroupID))
-        return try! ModelContainer(for: schema, configurations: [config])
+        if let container = try? ModelContainer(for: schema, configurations: [config]) {
+            return container
+        }
+        // Fallback: local store when App Group isn't provisioned (e.g. simulator without entitlements)
+        return try! ModelContainer(for: schema)
     }
 
     @MainActor
