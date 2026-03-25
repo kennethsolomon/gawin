@@ -311,8 +311,6 @@ async function main() {
     const app = express();
     const port = parseInt(process.env.PORT || "3000", 10);
 
-    app.use(express.json());
-
     const API_TOKEN = process.env.MCP_API_TOKEN;
 
     app.get("/health", (_req, res) => {
@@ -321,7 +319,7 @@ async function main() {
 
     const transports = new Map<string, StreamableHTTPServerTransport>();
 
-    app.all("/mcp", async (req, res) => {
+    app.all("/mcp", express.json(), async (req, res) => {
       if (API_TOKEN) {
         const auth = req.headers["authorization"];
         if (auth !== `Bearer ${API_TOKEN}`) {
