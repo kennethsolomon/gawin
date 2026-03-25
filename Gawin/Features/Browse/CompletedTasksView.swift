@@ -4,12 +4,13 @@ import SwiftUI
 struct CompletedTasksView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(
-        filter: #Predicate<GawinTask> { $0.isCompleted },
+        filter: #Predicate<GawinTask> { $0.isCompleted && $0.deletedAt == nil },
         sort: \GawinTask.completedAt, order: .reverse
     )
     private var completedTasks: [GawinTask]
 
     @State private var completionService: TaskCompletionService?
+    @State private var selectedTask: GawinTask?
 
     private var grouped: [(title: String, tasks: [GawinTask])] {
         let calendar = Calendar.current
@@ -57,13 +58,14 @@ struct CompletedTasksView: View {
                     ForEach(grouped, id: \.title) { group in
                         Section(group.title) {
                             ForEach(group.tasks) { task in
-                                NavigationLink {
-                                    TaskDetailView(task: task)
+                                Button {
+                                    selectedTask = task
                                 } label: {
                                     TaskRowView(task: task) {
                                         completionService?.uncompleteTask(task)
                                     }
                                 }
+                                .tint(.primary)
                                 .swipeActions(edge: .leading) {
                                     Button {
                                         completionService?.uncompleteTask(task)
@@ -86,6 +88,9 @@ struct CompletedTasksView: View {
                     }
                 }
                 .listStyle(.insetGrouped)
+                .navigationDestination(item: $selectedTask) { task in
+                    TaskDetailView(task: task)
+                }
             }
         }
         .navigationTitle("Completed")
