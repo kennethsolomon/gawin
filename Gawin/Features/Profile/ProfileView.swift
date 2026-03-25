@@ -143,6 +143,13 @@ struct ProfileView: View {
                     }
                     .disabled(isSyncing)
                 }
+
+                Button {
+                    Task { await pullFromCloud() }
+                } label: {
+                    SwiftUI.Label("Pull from Cloud", systemImage: "icloud.and.arrow.down")
+                }
+                .disabled(isSyncing)
             }
 
             shortcutsSection
@@ -233,6 +240,19 @@ struct ProfileView: View {
             accessToken: auth.accessToken
         )
         await syncService.pushAll()
+        lastSyncDate = .now
+        refreshSyncCounts()
+        isSyncing = false
+    }
+
+    private func pullFromCloud() async {
+        isSyncing = true
+        let syncService = SupabaseSyncService(
+            modelContext: modelContext,
+            userId: auth.userId,
+            accessToken: auth.accessToken
+        )
+        await syncService.pullAll()
         lastSyncDate = .now
         refreshSyncCounts()
         isSyncing = false

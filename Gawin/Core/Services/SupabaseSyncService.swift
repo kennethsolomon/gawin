@@ -65,6 +65,24 @@ final class SupabaseSyncService {
         isSyncing = false
     }
 
+    func pullAll() async {
+        guard !isSyncing, !userId.isEmpty else { return }
+        isSyncing = true
+        lastError = nil
+
+        do {
+            try await pullProjects()
+            try await pullLabels()
+            try await pullTasks()
+            try await pullSubtasks()
+            lastSyncDate = .now
+        } catch {
+            lastError = error.localizedDescription
+        }
+
+        isSyncing = false
+    }
+
     func deleteRemoteTask(supabaseId: String) async {
         guard !userId.isEmpty else { return }
         try? await deleteWhere(table: "task_labels", column: "task_id", value: supabaseId)
