@@ -14,6 +14,7 @@ enum SharedModelContainer {
         Subtask.self,
         TaskTemplate.self,
         Location.self,
+        Comment.self,
     ])
 
     static func makeContainer() -> ModelContainer {

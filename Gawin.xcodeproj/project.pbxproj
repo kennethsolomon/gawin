@@ -10,6 +10,7 @@
 		043F5E4EA3FA2BAF92BB7AFD /* NetworkMonitor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD1F0350B0E1725CE9E1E6BC /* NetworkMonitor.swift */; };
 		07F61CBD1A719979E68C17F5 /* SmartTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7550872A57DCE2CA9ADA4FCC /* SmartTextView.swift */; };
 		09FD67812E3328C4B1DB399F /* TabRootView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 113192E7347D57A708630CFF /* TabRootView.swift */; };
+		0EC5B0B2E49DC76BC440CB8E /* FocusTimerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 243C637BF4EF3571A803952A /* FocusTimerView.swift */; };
 		10078A8B5732FB6DCAE6D1D9 /* CompletedTasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B079ADFB77EC0B32B79B5F5 /* CompletedTasksView.swift */; };
 		11F7027C0B91A15A032C36E9 /* GawinTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF93963C4EFEBA459D56D3A /* GawinTask.swift */; };
 		1440126AAE31C8BEBD716FE8 /* Priority.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE08D068256AE9FEA19DF14 /* Priority.swift */; };
@@ -33,6 +34,7 @@
 		4977D033B812541BDF891BA0 /* InboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5B7ABDA498DE431841D693 /* InboxView.swift */; };
 		4B4B5A9F55A0311195DEC88E /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29FB40D58672E64BA2B3B70 /* Attachment.swift */; };
 		4BB6DA725504CD122001A154 /* Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0A4DDFBDADCE693F5B2605 /* Location.swift */; };
+		4D5E7B4206B4DD30602E0A1E /* KanbanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C5A22741246983EFD239BC /* KanbanView.swift */; };
 		4E2BC682F73886531B675170 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B005A5BE3B09A6BD91992A /* KeychainService.swift */; };
 		524ADD80826C8B4E557FBF26 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2813CC75D9780087B77F9A30 /* Assets.xcassets */; };
 		55EF76D12EE6AD28A8C8A733 /* RecurrenceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1727BAAD20CA0D1E303F9C76 /* RecurrenceEngine.swift */; };
@@ -140,6 +142,7 @@
 		1EC6A46636BFDCDC3893CF29 /* GawinWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GawinWidget.entitlements; sourceTree = "<group>"; };
 		206143673702BF8547477F87 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		20E01E8A36522653E5E11A54 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		243C637BF4EF3571A803952A /* FocusTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerView.swift; sourceTree = "<group>"; };
 		25EA5C5B5017C6BF2D6F3A58 /* UpcomingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingView.swift; sourceTree = "<group>"; };
 		2813CC75D9780087B77F9A30 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		2868BE3D7A8E4CD2C186928C /* Gawin.app */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.application; path = Gawin.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -197,6 +200,7 @@
 		DD1F0350B0E1725CE9E1E6BC /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
 		E5E5EAD697E2A55F7BF45108 /* ProjectDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDetailView.swift; sourceTree = "<group>"; };
 		E6135F7F0C203846B9928C92 /* TaskTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskTemplate.swift; sourceTree = "<group>"; };
+		E6C5A22741246983EFD239BC /* KanbanView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KanbanView.swift; sourceTree = "<group>"; };
 		E7ACB652F4568FB33B9D50BF /* WidgetDataProvider.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WidgetDataProvider.swift; sourceTree = "<group>"; };
 		E8B5B9657E7EA8D0F3B811ED /* AppDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppDelegate.swift; sourceTree = "<group>"; };
 		EA9E3B6E0B158A2860836B75 /* FloatingAddButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingAddButton.swift; sourceTree = "<group>"; };
@@ -276,7 +280,9 @@
 				2D047E56EFF208CEADFFBC0F /* AddTask */,
 				28BDF8A065BE875602454B76 /* Auth */,
 				0662849F3BB871D063D4C11D /* Browse */,
+				E9F6393EE97CC077799454BE /* Focus */,
 				772AB561D46FEC8E4D1C9EA2 /* Inbox */,
+				AF03FC7A841D1E29EB086ECE /* Kanban */,
 				0A30B63A5E87AF19138E215D /* Profile */,
 				DFB30A54E9A12C2E039818A2 /* Search */,
 				262E653E2EB0F140241453AE /* TaskDetail */,
@@ -386,6 +392,14 @@
 			path = Upcoming;
 			sourceTree = "<group>";
 		};
+		AF03FC7A841D1E29EB086ECE /* Kanban */ = {
+			isa = PBXGroup;
+			children = (
+				E6C5A22741246983EFD239BC /* KanbanView.swift */,
+			);
+			path = Kanban;
+			sourceTree = "<group>";
+		};
 		B8E5519443BEB56AAE1AE668 = {
 			isa = PBXGroup;
 			children = (
@@ -456,6 +470,14 @@
 				865466BB70EDBF3DC97CA719 /* SearchView.swift */,
 			);
 			path = Search;
+			sourceTree = "<group>";
+		};
+		E9F6393EE97CC077799454BE /* Focus */ = {
+			isa = PBXGroup;
+			children = (
+				243C637BF4EF3571A803952A /* FocusTimerView.swift */,
+			);
+			path = Focus;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -607,10 +629,12 @@
 				B7953BB3BF588922D8D4B81D /* FiltersAndLabelsView.swift in Sources */,
 				B607D35991EB1FBE2A408275 /* FloatingAddButton.swift in Sources */,
 				9BCB413E40F9B4F7CD991B5B /* FocusFilterIntent.swift in Sources */,
+				0EC5B0B2E49DC76BC440CB8E /* FocusTimerView.swift in Sources */,
 				D0D4CEECE268561FDDB28FEB /* GawinApp.swift in Sources */,
 				11F7027C0B91A15A032C36E9 /* GawinTask.swift in Sources */,
 				C50CF0990D2C7B602A4E4711 /* HapticManager.swift in Sources */,
 				4977D033B812541BDF891BA0 /* InboxView.swift in Sources */,
+				4D5E7B4206B4DD30602E0A1E /* KanbanView.swift in Sources */,
 				7D90C4446BDE28DFEC13FC06 /* KeyboardObserver.swift in Sources */,
 				4E2BC682F73886531B675170 /* KeychainService.swift in Sources */,
 				3CE1577DBE74BB7AF4B52D83 /* LabelChip.swift in Sources */,

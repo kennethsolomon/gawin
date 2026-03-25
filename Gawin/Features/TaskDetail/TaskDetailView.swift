@@ -13,6 +13,7 @@ struct TaskDetailView: View {
     @State private var newCommentText = ""
     @State private var showReminderPicker = false
     @State private var reminderDate = Date.now
+    @State private var showFocusTimer = false
 
     var body: some View {
         Form {
@@ -54,6 +55,15 @@ struct TaskDetailView: View {
 
             Section {
                 Button {
+                    showFocusTimer = true
+                } label: {
+                    SwiftUI.Label("Focus Mode", systemImage: "timer")
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+
+            Section {
+                Button {
                     completionService?.toggleCompletion(task)
                 } label: {
                     SwiftUI.Label(
@@ -70,6 +80,9 @@ struct TaskDetailView: View {
             completionService?.updateBadgeCount()
         }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
+        .fullScreenCover(isPresented: $showFocusTimer) {
+            FocusTimerView(task: task)
+        }
     }
 
     @ViewBuilder

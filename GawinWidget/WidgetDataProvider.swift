@@ -16,6 +16,7 @@ enum WidgetDataProvider {
             Subtask.self,
             TaskTemplate.self,
             Location.self,
+            Comment.self,
         ])
         let config = ModelConfiguration(schema: schema, groupContainer: .identifier(appGroupID))
         if let container = try? ModelContainer(for: schema, configurations: [config]) {

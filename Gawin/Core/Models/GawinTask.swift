@@ -12,6 +12,7 @@ final class GawinTask {
     var isCompleted: Bool
     var isInbox: Bool
     var sortOrder: Int
+    var isInProgress: Bool?
     var supabaseId: String?
     var syncStatusRaw: String?
     var updatedAt: Date?

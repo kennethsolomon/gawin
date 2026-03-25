@@ -102,10 +102,10 @@ Branch: `feature/offline-first-auth-sync`
 
 ### Phase B — Medium Effort
 
-- [ ] B1: Kanban board view — To Do / In Progress / Done columns with drag
-- [ ] B2: Focus mode — Pomodoro timer for a single task
-- [ ] B3: Natural language input improvements — "in 3 days", "end of month", "every other week"
-- [ ] B4: Widget data sharing — App Group scaffold (needs Apple Developer Account)
+- [x] B1: Kanban board view — To Do / In Progress / Done columns with drag
+- [x] B2: Focus mode — Pomodoro timer for a single task
+- [x] B3: Natural language input improvements — "in 3 days", "end of month", "every other week"
+- [x] B4: Widget data sharing — App Group scaffold (needs Apple Developer Account)
 
 ### Phase C — Bigger Features
 

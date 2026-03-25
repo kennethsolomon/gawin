@@ -48,6 +48,12 @@ struct BrowseView: View {
                 }
 
                 NavigationLink {
+                    KanbanView()
+                } label: {
+                    SwiftUI.Label("Board", systemImage: "rectangle.split.3x1")
+                }
+
+                NavigationLink {
                     TemplatesView()
                 } label: {
                     SwiftUI.Label("Templates", systemImage: "doc.on.doc")

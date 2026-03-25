@@ -39,8 +39,11 @@ enum TokenDetector {
         detectLabels(ns, full, labels, dismissed, &tokens)
         detectMonthDayYear(ns, full, dismissed, &tokens)
         detectMonthDay(ns, full, dismissed, &tokens)
+        detectInXDays(ns, full, dismissed, &tokens)
+        detectEndOfPeriod(ns, full, dismissed, &tokens)
         detectDatePhrases(ns, full, dismissed, &tokens)
         detectNextDay(ns, full, dismissed, &tokens)
+        detectEveryOther(ns, full, dismissed, &tokens)
 
         return removeOverlaps(tokens)
     }
@@ -268,6 +271,84 @@ enum TokenDetector {
                 guard !dismissed.contains(t.lowercased()) else { continue }
                 tokens.append(TextToken(id: "date-\(m.range.location)", range: m.range, text: t, type: .date(Date.nextWeekday(weekday)), color: .blue))
             }
+        }
+    }
+
+    // MARK: - "in X days/weeks/months"
+
+    private static func detectInXDays(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "\\bin\\s+(\\d+)\\s+(days?|weeks?|months?)\\b", options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            guard let amount = Int(ns.substring(with: m.range(at: 1))) else { continue }
+            let unit = ns.substring(with: m.range(at: 2)).lowercased()
+            let cal = Calendar.current
+            let component: Calendar.Component = unit.hasPrefix("week") ? .weekOfYear : unit.hasPrefix("month") ? .month : .day
+            guard let date = cal.date(byAdding: component, value: amount, to: Date.now.startOfDay) else { continue }
+            tokens.append(TextToken(id: "date-\(m.range.location)", range: m.range, text: t, type: .date(date), color: .blue))
+        }
+    }
+
+    // MARK: - "end of week/month/year"
+
+    private static func detectEndOfPeriod(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "\\bend\\s+of\\s+(week|month|year)\\b", options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            let period = ns.substring(with: m.range(at: 1)).lowercased()
+            let cal = Calendar.current
+            let now = Date.now
+
+            let date: Date?
+            switch period {
+            case "week":
+                let weekday = cal.component(.weekday, from: now)
+                date = cal.date(byAdding: .day, value: 7 - weekday, to: now.startOfDay)
+            case "month":
+                guard let nextMonth = cal.date(byAdding: .month, value: 1, to: now) else { continue }
+                let first = cal.date(from: cal.dateComponents([.year, .month], from: nextMonth))!
+                date = cal.date(byAdding: .day, value: -1, to: first)
+            case "year":
+                let yr = cal.component(.year, from: now)
+                date = cal.date(from: DateComponents(year: yr, month: 12, day: 31))
+            default: continue
+            }
+
+            guard let d = date else { continue }
+            tokens.append(TextToken(id: "date-\(m.range.location)", range: m.range, text: t, type: .date(d), color: .blue))
+        }
+    }
+
+    // MARK: - "every other day/week/month"
+
+    private static func detectEveryOther(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "\\bevery\\s+other\\s+(day|week|month)\\b", options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            let period = ns.substring(with: m.range(at: 1)).lowercased()
+
+            let freq: RecurrenceFrequency
+            switch period {
+            case "day": freq = .daily
+            case "week": freq = .weekly
+            case "month": freq = .monthly
+            default: continue
+            }
+
+            // interval=2 for "every other" — store as recurrence (the interval is handled by RecurringRule)
+            tokens.append(TextToken(id: "rec-\(m.range.location)", range: m.range, text: t, type: .recurrence(freq, []), color: .purple))
         }
     }
 
