@@ -84,37 +84,26 @@ struct AddTaskSheet: View {
     }
 
     var body: some View {
-        NavigationStack {
-            VStack(alignment: .leading, spacing: 0) {
-                taskInputFields
-                    .padding(.bottom, 16)
-                autocompleteSection
-                metadataSection
-            }
-            .padding(.horizontal, 16)
-            .padding(.top, 16)
-            .padding(.bottom, 8)
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                controlsRow
-                    .padding(.horizontal)
-                    .padding(.vertical, 8)
-                    .background(.ultraThinMaterial)
-            }
-            .navigationTitle("New Task")
-            .navigationBarTitleDisplayMode(.inline)
-            .toolbar {
-                ToolbarItem(placement: .cancellationAction) {
-                    Button("Cancel") { dismiss() }
-                }
-                ToolbarItem(placement: .confirmationAction) {
-                    Button("Add") { saveAndDismiss() }
-                        .fontWeight(.semibold)
-                        .disabled(cleanTitle.isEmpty)
-                }
-            }
+        VStack(alignment: .leading, spacing: 0) {
+            taskInputFields
+                .padding(.bottom, 20)
+
+            autocompleteSection
+
+            metadataSection
+
+            actionPillsRow
+                .padding(.bottom, 12)
+
+            Divider()
+
+            bottomBar
+                .padding(.vertical, 10)
         }
+        .padding(.horizontal, 16)
+        .padding(.top, 16)
         .presentationSizing(.fitted)
-        .presentationDragIndicator(.visible)
+        .presentationDragIndicator(.hidden)
         .onAppear { isInputFocused = true }
         .onChange(of: isDescriptionFocused) { _, focused in
             if focused { isInputFocused = false }
@@ -134,7 +123,7 @@ struct AddTaskSheet: View {
 
     @ViewBuilder
     private var taskInputFields: some View {
-        VStack(alignment: .leading, spacing: 2) {
+        VStack(alignment: .leading, spacing: 4) {
             SmartTextView(
                 text: $inputText,
                 placeholder: "Task name",
@@ -176,37 +165,41 @@ struct AddTaskSheet: View {
         )
     }
 
-    // MARK: - Controls
+    // MARK: - Action Pills (Todoist-style)
 
     @ViewBuilder
-    private var controlsRow: some View {
-        HStack(spacing: 16) {
-            dateButton
-            priorityMenu
-            projectMenu
-            labelMenu
-            Spacer()
+    private var actionPillsRow: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                datePill
+                priorityPill
+                labelPill
+            }
         }
     }
 
-    private var dateButton: some View {
-        let hasDate = effectiveDate != nil || effectiveRecurrence != nil
-        let color: Color = hasDate ? Color.accentColor : .secondary
+    private var datePill: some View {
+        let isActive = effectiveDate != nil || effectiveRecurrence != nil
         return Button { showDatePicker = true } label: {
-            Image(systemName: hasDate ? "calendar.circle.fill" : "calendar")
-                .foregroundStyle(color)
-                .frame(width: 36, height: 36)
-                .background(Color(.systemGray6))
-                .clipShape(Circle())
+            actionPillLabel(
+                icon: isActive ? "calendar.circle.fill" : "calendar",
+                text: datePillText,
+                isActive: isActive
+            )
         }
     }
 
-    private var priorityMenu: some View {
+    private var datePillText: String {
+        if let date = effectiveDate { return date.formattedRelative }
+        if effectiveRecurrence != nil { return "Recurring" }
+        return "Date"
+    }
+
+    private var priorityPill: some View {
         Menu {
             ForEach(Priority.allCases) { p in
                 Button {
                     selectedPriority = p
-                    // Dismiss conflicting inline priority token
                     if let token = textTokens.first(where: { if case .priority = $0.type { return true }; return false }) {
                         dismissedKeywords.insert(token.text.lowercased())
                     }
@@ -215,15 +208,70 @@ struct AddTaskSheet: View {
                 }
             }
         } label: {
-            Image(systemName: effectivePriority == .none ? "flag" : "flag.fill")
-                .foregroundStyle(effectivePriority.color)
-                .frame(width: 36, height: 36)
-                .background(Color(.systemGray6))
-                .clipShape(Circle())
+            actionPillLabel(
+                icon: effectivePriority == .none ? "flag" : "flag.fill",
+                text: effectivePriority == .none ? "Priority" : effectivePriority.label,
+                isActive: effectivePriority != .none,
+                activeColor: effectivePriority.color
+            )
         }
     }
 
-    private var projectMenu: some View {
+    private var labelPill: some View {
+        Menu {
+            ForEach(allLabels) { label in
+                Button {
+                    if selectedLabels.contains(where: { $0.id == label.id }) {
+                        selectedLabels.removeAll { $0.id == label.id }
+                    } else {
+                        selectedLabels.append(label)
+                    }
+                } label: {
+                    HStack {
+                        SwiftUI.Label(label.name, systemImage: "tag")
+                        if effectiveLabels.contains(where: { $0.id == label.id }) {
+                            Image(systemName: "checkmark")
+                        }
+                    }
+                }
+            }
+        } label: {
+            actionPillLabel(
+                icon: "tag",
+                text: effectiveLabels.isEmpty ? "Label" : effectiveLabels.map(\.name).joined(separator: ", "),
+                isActive: !effectiveLabels.isEmpty
+            )
+        }
+    }
+
+    private func actionPillLabel(
+        icon: String, text: String, isActive: Bool, activeColor: Color = Color.accentColor
+    ) -> some View {
+        HStack(spacing: 4) {
+            Image(systemName: icon)
+                .font(.subheadline)
+            Text(text)
+                .font(.subheadline)
+        }
+        .padding(.horizontal, 12)
+        .padding(.vertical, 8)
+        .foregroundStyle(isActive ? activeColor : .secondary)
+        .background(Color(.systemGray5))
+        .clipShape(Capsule())
+    }
+
+    // MARK: - Bottom Bar (Project selector + Send)
+
+    @ViewBuilder
+    private var bottomBar: some View {
+        HStack {
+            projectSelector
+            Spacer()
+            sendButton
+        }
+    }
+
+    private var projectSelector: some View {
         let color: Color = effectiveProject.map { Color(hex: $0.colorHex) } ?? .secondary
         return Menu {
             Button("Inbox") {
@@ -244,40 +292,27 @@ struct AddTaskSheet: View {
                 }
             }
         } label: {
-            Image(systemName: effectiveProject?.icon ?? "tray")
-                .foregroundStyle(color)
-                .frame(width: 36, height: 36)
-                .background(Color(.systemGray6))
-                .clipShape(Circle())
+            HStack(spacing: 4) {
+                Image(systemName: effectiveProject?.icon ?? "tray")
+                Text(effectiveProject?.name ?? "Inbox")
+                    .font(.subheadline)
+                Image(systemName: "chevron.down")
+                    .font(.caption2)
+            }
+            .foregroundStyle(color)
         }
     }
 
-    private var labelMenu: some View {
-        let color: Color = effectiveLabels.isEmpty ? .secondary : Color.accentColor
-        return Menu {
-            ForEach(allLabels) { label in
-                Button {
-                    if selectedLabels.contains(where: { $0.id == label.id }) {
-                        selectedLabels.removeAll { $0.id == label.id }
-                    } else {
-                        selectedLabels.append(label)
-                    }
-                } label: {
-                    HStack {
-                        SwiftUI.Label(label.name, systemImage: "tag")
-                        if effectiveLabels.contains(where: { $0.id == label.id }) {
-                            Image(systemName: "checkmark")
-                        }
-                    }
-                }
-            }
-        } label: {
-            Image(systemName: "tag")
-                .foregroundStyle(color)
+    private var sendButton: some View {
+        Button { saveAndDismiss() } label: {
+            Image(systemName: "arrow.up")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(.white)
                 .frame(width: 36, height: 36)
-                .background(Color(.systemGray6))
+                .background(cleanTitle.isEmpty ? Color(.systemGray4) : Color.accentColor)
                 .clipShape(Circle())
         }
+        .disabled(cleanTitle.isEmpty)
     }
 
     // MARK: - Autocomplete
