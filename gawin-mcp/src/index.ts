@@ -2,7 +2,7 @@
 
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
-import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { SSEServerTransport } from "@modelcontextprotocol/sdk/server/sse.js";
 import { z } from "zod";
 import { createClient, SupabaseClient } from "@supabase/supabase-js";
 import express from "express";
@@ -311,74 +311,37 @@ async function main() {
     const app = express();
     const port = parseInt(process.env.PORT || "3000", 10);
 
-    const API_TOKEN = process.env.MCP_API_TOKEN;
-
     app.get("/health", (_req, res) => {
       res.json({ status: "ok", server: "gawin-mcp" });
     });
 
-    const transports = new Map<string, StreamableHTTPServerTransport>();
+    const transports = new Map<string, SSEServerTransport>();
 
-    app.all("/mcp", express.json(), async (req, res) => {
-      if (API_TOKEN) {
-        const auth = req.headers["authorization"];
-        if (auth !== `Bearer ${API_TOKEN}`) {
-          res.status(401).json({ error: "Unauthorized" });
-          return;
-        }
-      }
-      const sessionId = req.headers["mcp-session-id"] as string | undefined;
+    app.get("/sse", async (_req, res) => {
+      const transport = new SSEServerTransport("/messages", res);
+      transports.set(transport.sessionId, transport);
 
-      if (req.method === "GET") {
-        const transport = sessionId ? transports.get(sessionId) : undefined;
-        if (!transport) {
-          res.status(400).json({ error: "No session. Send POST first." });
-          return;
-        }
-        await transport.handleRequest(req, res, req.body);
+      const mcpInstance = new McpServer({ name: "gawin", version: "1.0.0" });
+      registerTools(mcpInstance);
+      await mcpInstance.connect(transport);
+
+      transport.onclose = () => {
+        transports.delete(transport.sessionId);
+      };
+    });
+
+    app.post("/messages", express.json(), async (req, res) => {
+      const sessionId = req.query.sessionId as string;
+      const transport = transports.get(sessionId);
+      if (!transport) {
+        res.status(400).json({ error: "No session found" });
         return;
       }
-
-      if (req.method === "POST") {
-        if (sessionId && transports.has(sessionId)) {
-          await transports.get(sessionId)!.handleRequest(req, res);
-          return;
-        }
-
-        const transport = new StreamableHTTPServerTransport({
-          sessionIdGenerator: () => crypto.randomUUID(),
-          onsessioninitialized: (id) => {
-            transports.set(id, transport);
-          },
-        });
-
-        transport.onclose = () => {
-          const id = [...transports.entries()].find(([, t]) => t === transport)?.[0];
-          if (id) transports.delete(id);
-        };
-
-        const mcpInstance = new McpServer({ name: "gawin", version: "1.0.0" });
-        registerTools(mcpInstance);
-        await mcpInstance.connect(transport);
-        await transport.handleRequest(req, res, req.body);
-        return;
-      }
-
-      if (req.method === "DELETE") {
-        if (sessionId && transports.has(sessionId)) {
-          await transports.get(sessionId)!.handleRequest(req, res);
-          transports.delete(sessionId);
-          return;
-        }
-        res.status(400).json({ error: "No session to close." });
-        return;
-      }
-
-      res.status(405).json({ error: "Method not allowed" });
+      await transport.handlePostMessage(req, res);
     });
 
     app.listen(port, () => {
-      console.log(`Gawin MCP server running on http://0.0.0.0:${port}/mcp`);
+      console.log(`Gawin MCP server running on http://0.0.0.0:${port}/sse`);
     });
   } else {
     const server = new McpServer({ name: "gawin", version: "1.0.0" });
