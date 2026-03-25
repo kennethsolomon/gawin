@@ -61,7 +61,6 @@ final class TaskCompletionService {
     func deleteTask(_ task: GawinTask) {
         let remoteId = task.supabaseId
         modelContext.delete(task)
-        try? modelContext.save()
 
         Task { @MainActor in
             HapticManager.taskDeleted()

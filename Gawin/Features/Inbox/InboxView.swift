@@ -75,9 +75,9 @@ struct InboxView: View {
     private func deleteTask(_ task: GawinTask) {
         let remoteId = task.supabaseId
         modelContext.delete(task)
-        try? modelContext.save()
-        Task {
-            if let remoteId {
+        // Don't call save() — let SwiftData autosave to avoid crash during swipe animation
+        if let remoteId {
+            Task {
                 let syncService = SupabaseSyncService(modelContext: modelContext, userId: auth.userId, accessToken: auth.accessToken)
                 await syncService.deleteRemoteTask(supabaseId: remoteId)
             }

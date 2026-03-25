@@ -76,7 +76,6 @@ struct CompletedTasksView: View {
                                     Button(role: .destructive) {
                                         let remoteId = task.supabaseId
                                         modelContext.delete(task)
-                                        try? modelContext.save()
                                         if let remoteId {
                                             Task {
                                                 let syncService = SupabaseSyncService(modelContext: modelContext)
