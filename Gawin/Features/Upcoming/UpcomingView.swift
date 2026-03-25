@@ -11,6 +11,7 @@ struct UpcomingView: View {
 
     @State private var selectedDate: Date = Date.now.startOfDay
     @State private var completionService: TaskCompletionService?
+    @State private var editMode: EditMode = .inactive
 
     private var weekDates: [Date] {
         let calendar = Calendar.current
@@ -75,6 +76,24 @@ struct UpcomingView: View {
                                     } label: {
                                         TaskRowView(task: task) { completionService?.completeTask(task) }
                                     }
+                                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                        Button(role: .destructive) {
+                                            completionService?.deleteTask(task)
+                                        } label: {
+                                            SwiftUI.Label("Delete", systemImage: "trash")
+                                        }
+                                    }
+                                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                        Button {
+                                            completionService?.completeTask(task)
+                                        } label: {
+                                            SwiftUI.Label("Done", systemImage: "checkmark")
+                                        }
+                                        .tint(.green)
+                                    }
+                                }
+                                .onMove { source, destination in
+                                    moveTasks(overdueTasks, from: source, to: destination)
                                 }
                             } header: {
                                 SectionHeaderView(title: "Overdue", icon: "exclamationmark.circle", tint: .red)
@@ -100,6 +119,24 @@ struct UpcomingView: View {
                                         } label: {
                                             TaskRowView(task: task) { completionService?.completeTask(task) }
                                         }
+                                        .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                                            Button(role: .destructive) {
+                                                completionService?.deleteTask(task)
+                                            } label: {
+                                                SwiftUI.Label("Delete", systemImage: "trash")
+                                            }
+                                        }
+                                        .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                                            Button {
+                                                completionService?.completeTask(task)
+                                            } label: {
+                                                SwiftUI.Label("Done", systemImage: "checkmark")
+                                            }
+                                            .tint(.green)
+                                        }
+                                    }
+                                    .onMove { source, destination in
+                                        moveTasks(projectGroup.tasks, from: source, to: destination)
                                     }
                                 }
                             } header: {
@@ -109,6 +146,7 @@ struct UpcomingView: View {
                         }
                     }
                     .listStyle(.plain)
+                    .environment(\.editMode, $editMode)
                     .onChange(of: selectedDate) { _, newDate in
                         withAnimation {
                             proxy.scrollTo(newDate, anchor: .top)
@@ -119,6 +157,13 @@ struct UpcomingView: View {
         }
         .navigationTitle("Upcoming")
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(editMode == .active ? "Done" : "Edit") {
+                    withAnimation {
+                        editMode = editMode == .active ? .inactive : .active
+                    }
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     ProfileView()
@@ -128,6 +173,15 @@ struct UpcomingView: View {
             }
         }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
+    }
+
+    private func moveTasks(_ tasks: [GawinTask], from source: IndexSet, to destination: Int) {
+        var ordered = tasks
+        ordered.move(fromOffsets: source, toOffset: destination)
+        for (index, task) in ordered.enumerated() {
+            task.sortOrder = index
+        }
+        try? modelContext.save()
     }
 }
 
