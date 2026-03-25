@@ -12,6 +12,7 @@ struct BrowseView: View {
     private var inboxTasks: [GawinTask]
 
     @State private var showAddProject = false
+    @State private var editMode: EditMode = .inactive
 
     private var userProjects: [Project] {
         projects.filter { $0.name != "Inbox" }
@@ -78,6 +79,9 @@ struct BrowseView: View {
                             }
                             .tint(.yellow)
                         }
+                    }
+                    .onMove { source, destination in
+                        moveFavoriteProjects(from: source, to: destination)
                     }
 
                     ForEach(favoriteLabels) { label in
@@ -174,6 +178,9 @@ struct BrowseView: View {
                         .tint(.yellow)
                     }
                 }
+                .onMove { source, destination in
+                    moveProjects(from: source, to: destination)
+                }
 
                 Button {
                     showAddProject = true
@@ -184,8 +191,16 @@ struct BrowseView: View {
             }
         }
         .listStyle(.insetGrouped)
+        .environment(\.editMode, $editMode)
         .navigationTitle("Browse")
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button(editMode == .active ? "Done" : "Edit") {
+                    withAnimation {
+                        editMode = editMode == .active ? .inactive : .active
+                    }
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     ProfileView()
@@ -197,6 +212,24 @@ struct BrowseView: View {
         .sheet(isPresented: $showAddProject) {
             AddProjectSheet()
         }
+    }
+
+    private func moveProjects(from source: IndexSet, to destination: Int) {
+        var ordered = userProjects
+        ordered.move(fromOffsets: source, toOffset: destination)
+        for (index, project) in ordered.enumerated() {
+            project.sortOrder = index
+        }
+        try? modelContext.save()
+    }
+
+    private func moveFavoriteProjects(from source: IndexSet, to destination: Int) {
+        var ordered = favoriteProjects
+        ordered.move(fromOffsets: source, toOffset: destination)
+        for (index, project) in ordered.enumerated() {
+            project.sortOrder = index
+        }
+        try? modelContext.save()
     }
 
     private func projectRow(_ project: Project) -> some View {
