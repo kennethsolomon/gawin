@@ -86,22 +86,22 @@ struct AddTaskSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             taskInputFields
-                .padding(.bottom, 20)
+                .padding(.bottom, 12)
 
             autocompleteSection
 
             metadataSection
 
             actionPillsRow
-                .padding(.bottom, 12)
+                .padding(.bottom, 8)
 
             Divider()
 
             bottomBar
-                .padding(.vertical, 10)
+                .padding(.vertical, 8)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 16)
+        .padding(.top, 12)
         .presentationSizing(.fitted)
         .presentationDragIndicator(.hidden)
         .onAppear { isInputFocused = true }
@@ -253,8 +253,8 @@ struct AddTaskSheet: View {
             Text(text)
                 .font(.subheadline)
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.horizontal, 10)
+        .padding(.vertical, 6)
         .foregroundStyle(isActive ? activeColor : .secondary)
         .background(Color(.systemGray5))
         .clipShape(Capsule())

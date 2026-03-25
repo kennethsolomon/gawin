@@ -204,3 +204,12 @@
 ### [2026-03-25 12:53:04] Session ended
 - Branch: main
 - Commits this session: 5
+
+### [2026-03-25 13:01:04] Session ended
+- Branch: main
+- Commits this session: 5
+
+### [2026-03-25 13:09:03] UI spacing tweak
+- Compared quick-add layout against `/Users/kennethsolomon/Downloads/todoist.png`
+- Tightened AddTaskSheet vertical spacing and pill padding to match Todoist compact rhythm
+- Verified build with `xcodebuild -project Gawin.xcodeproj -scheme Gawin -destination 'generic/platform=iOS Simulator' build` (BUILD SUCCEEDED)
