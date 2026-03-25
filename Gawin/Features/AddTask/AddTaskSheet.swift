@@ -3,8 +3,8 @@ import SwiftUI
 
 struct AddTaskSheet: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Project.name) private var allProjects: [Project]
-    @Query(sort: \TaskLabel.name) private var allLabels: [TaskLabel]
+    @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.name) private var allProjects: [Project]
+    @Query(filter: #Predicate<TaskLabel> { $0.deletedAt == nil }, sort: \TaskLabel.name) private var allLabels: [TaskLabel]
     @Query(sort: \Filter.name) private var allFilters: [Filter]
 
     @Binding var isPresented: Bool
@@ -337,6 +337,7 @@ struct AddTaskSheet: View {
                 .clipShape(Circle())
         }
         .disabled(cleanTitle.isEmpty)
+        .accessibilityLabel("Create task")
     }
 
     // MARK: - Autocomplete

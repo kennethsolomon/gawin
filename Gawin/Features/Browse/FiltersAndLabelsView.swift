@@ -4,7 +4,7 @@ import SwiftUI
 struct FiltersAndLabelsView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Filter.name) private var allFilters: [Filter]
-    @Query(sort: \TaskLabel.name) private var labels: [TaskLabel]
+    @Query(filter: #Predicate<TaskLabel> { $0.deletedAt == nil }, sort: \TaskLabel.name) private var labels: [TaskLabel]
 
     @State private var showAddFilter = false
     @State private var showAddLabel = false

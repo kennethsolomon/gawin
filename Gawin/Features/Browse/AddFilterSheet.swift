@@ -4,8 +4,8 @@ import SwiftUI
 struct AddFilterSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \Project.name) private var projects: [Project]
-    @Query(sort: \TaskLabel.name) private var labels: [TaskLabel]
+    @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.name) private var projects: [Project]
+    @Query(filter: #Predicate<TaskLabel> { $0.deletedAt == nil }, sort: \TaskLabel.name) private var labels: [TaskLabel]
 
     @State private var name = ""
     @State private var selectedPriority: Priority?

@@ -3,8 +3,8 @@ import SwiftUI
 
 struct BrowseView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Project.sortOrder) private var projects: [Project]
-    @Query(filter: #Predicate<TaskLabel> { $0.isFavorite }, sort: \TaskLabel.name)
+    @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.sortOrder) private var projects: [Project]
+    @Query(filter: #Predicate<TaskLabel> { $0.isFavorite && $0.deletedAt == nil }, sort: \TaskLabel.name)
     private var favoriteLabels: [TaskLabel]
     @Query(filter: #Predicate<Filter> { $0.isFavorite }, sort: \Filter.name)
     private var favoriteFilters: [Filter]

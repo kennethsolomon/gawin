@@ -4,8 +4,8 @@ import SwiftUI
 struct TemplatesView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \TaskTemplate.name) private var templates: [TaskTemplate]
-    @Query(sort: \Project.name) private var allProjects: [Project]
-    @Query(sort: \TaskLabel.name) private var allLabels: [TaskLabel]
+    @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.name) private var allProjects: [Project]
+    @Query(filter: #Predicate<TaskLabel> { $0.deletedAt == nil }, sort: \TaskLabel.name) private var allLabels: [TaskLabel]
 
     @State private var showCreateTemplate = false
 
@@ -104,7 +104,7 @@ struct TemplatesView: View {
 struct CreateTemplateSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
-    @Query(sort: \Project.name) private var allProjects: [Project]
+    @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.name) private var allProjects: [Project]
 
     @State private var name = ""
     @State private var taskTitle = ""

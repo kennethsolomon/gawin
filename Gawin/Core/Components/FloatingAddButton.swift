@@ -13,6 +13,7 @@ struct FloatingAddButton: View {
                 .clipShape(Circle())
                 .shadow(color: .accentColor.opacity(0.3), radius: 8, y: 4)
         }
+        .accessibilityLabel("Add new task")
     }
 }
 

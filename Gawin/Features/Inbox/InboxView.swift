@@ -9,7 +9,7 @@ struct InboxView: View {
         sort: \GawinTask.sortOrder
     )
     private var tasks: [GawinTask]
-    @Query(sort: \Project.sortOrder) private var allProjects: [Project]
+    @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.sortOrder) private var allProjects: [Project]
 
     @State private var completionService: TaskCompletionService?
     @State private var editMode: EditMode = .inactive

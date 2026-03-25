@@ -25,6 +25,7 @@ struct TaskRowView: View {
                     .scaleEffect(checkScale)
             }
             .buttonStyle(.plain)
+            .accessibilityLabel(task.isCompleted ? "Mark \(task.title) incomplete" : "Complete \(task.title)")
 
             VStack(alignment: .leading, spacing: 4) {
                 Text(task.title)

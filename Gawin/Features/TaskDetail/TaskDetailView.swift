@@ -4,8 +4,8 @@ import SwiftUI
 
 struct TaskDetailView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \Project.name) private var allProjects: [Project]
-    @Query(sort: \TaskLabel.name) private var allLabels: [TaskLabel]
+    @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.name) private var allProjects: [Project]
+    @Query(filter: #Predicate<TaskLabel> { $0.deletedAt == nil }, sort: \TaskLabel.name) private var allLabels: [TaskLabel]
 
     @Bindable var task: GawinTask
 
