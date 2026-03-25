@@ -77,6 +77,7 @@ struct TaskRowView: View {
             }
         }
         .padding(.vertical, 4)
+        .transition(.move(edge: .top).combined(with: .opacity))
     }
 
     private var priorityColor: Color {

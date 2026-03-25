@@ -15,7 +15,7 @@ final class TaskCompletionService {
     // MARK: - Complete
 
     func completeTask(_ task: GawinTask) {
-        HapticManager.success()
+        HapticManager.taskCompleted()
 
         withAnimation(.snappy(duration: 0.35)) {
             task.isCompleted = true
@@ -59,6 +59,7 @@ final class TaskCompletionService {
     // MARK: - Delete
 
     func deleteTask(_ task: GawinTask) {
+        HapticManager.taskDeleted()
         withAnimation {
             modelContext.delete(task)
             try? modelContext.save()

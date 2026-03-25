@@ -433,6 +433,7 @@ struct AddTaskSheet: View {
     private func saveAndDismiss() {
         let title = cleanTitle
         guard !title.isEmpty else { return }
+        HapticManager.taskAdded()
 
         let task = GawinTask(
             title: title,
