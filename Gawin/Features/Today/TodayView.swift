@@ -3,6 +3,7 @@ import SwiftUI
 
 struct TodayView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(AuthStateManager.self) private var auth
     @Query(
         filter: #Predicate<GawinTask> { !$0.isCompleted && $0.dueDate != nil },
         sort: \GawinTask.dueDate
@@ -116,6 +117,16 @@ struct TodayView: View {
             }
         }
         .listStyle(.plain)
+        .refreshable { await syncFromRemote() }
+    }
+
+    private func syncFromRemote() async {
+        let syncService = SupabaseSyncService(
+            modelContext: modelContext,
+            userId: auth.userId,
+            accessToken: auth.accessToken
+        )
+        await syncService.syncAll()
     }
 }
 

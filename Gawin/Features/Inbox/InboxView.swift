@@ -3,6 +3,7 @@ import SwiftUI
 
 struct InboxView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(AuthStateManager.self) private var auth
     @Query(
         filter: #Predicate<GawinTask> { $0.isInbox && !$0.isCompleted },
         sort: \GawinTask.sortOrder
@@ -55,6 +56,7 @@ struct InboxView: View {
                     }
                 }
                 .listStyle(.plain)
+                .refreshable { await syncFromRemote() }
             }
         }
         .navigationTitle("Inbox")
@@ -68,6 +70,15 @@ struct InboxView: View {
             }
         }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
+    }
+
+    private func syncFromRemote() async {
+        let syncService = SupabaseSyncService(
+            modelContext: modelContext,
+            userId: auth.userId,
+            accessToken: auth.accessToken
+        )
+        await syncService.syncAll()
     }
 }
 

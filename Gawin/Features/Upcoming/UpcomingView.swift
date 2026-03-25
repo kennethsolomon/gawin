@@ -3,6 +3,7 @@ import SwiftUI
 
 struct UpcomingView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(AuthStateManager.self) private var auth
     @Query(
         filter: #Predicate<GawinTask> { !$0.isCompleted && $0.dueDate != nil },
         sort: \GawinTask.dueDate
@@ -137,6 +138,7 @@ struct UpcomingView: View {
                         }
                     }
                     .listStyle(.plain)
+                    .refreshable { await syncFromRemote() }
                     .environment(\.editMode, $editMode)
                     .onChange(of: selectedDate) { _, newDate in
                         withAnimation {
@@ -164,6 +166,15 @@ struct UpcomingView: View {
             }
         }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
+    }
+
+    private func syncFromRemote() async {
+        let syncService = SupabaseSyncService(
+            modelContext: modelContext,
+            userId: auth.userId,
+            accessToken: auth.accessToken
+        )
+        await syncService.syncAll()
     }
 
     private func moveTasks(_ tasks: [GawinTask], from source: IndexSet, to destination: Int) {
