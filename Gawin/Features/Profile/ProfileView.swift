@@ -132,6 +132,17 @@ struct ProfileView: View {
                     SwiftUI.Label("Sync Now", systemImage: "arrow.clockwise")
                 }
                 .disabled(isSyncing)
+
+                if failedCount > 0 {
+                    Button {
+                        retryFailed()
+                        Task { await syncNow() }
+                    } label: {
+                        SwiftUI.Label("Retry Failed", systemImage: "arrow.counterclockwise")
+                            .foregroundStyle(.orange)
+                    }
+                    .disabled(isSyncing)
+                }
             }
 
             shortcutsSection
@@ -179,11 +190,39 @@ struct ProfileView: View {
         let tasksFailed = FetchDescriptor<GawinTask>(predicate: #Predicate { $0.syncStatusRaw == failed })
         let projectsPending = FetchDescriptor<Project>(predicate: #Predicate { $0.syncStatusRaw == pending })
         let projectsFailed = FetchDescriptor<Project>(predicate: #Predicate { $0.syncStatusRaw == failed })
+        let labelsPending = FetchDescriptor<TaskLabel>(predicate: #Predicate { $0.syncStatusRaw == pending })
+        let labelsFailed = FetchDescriptor<TaskLabel>(predicate: #Predicate { $0.syncStatusRaw == failed })
+        let subtasksPending = FetchDescriptor<Subtask>(predicate: #Predicate { $0.syncStatusRaw == pending })
+        let subtasksFailed = FetchDescriptor<Subtask>(predicate: #Predicate { $0.syncStatusRaw == failed })
 
         pendingCount = (try? modelContext.fetchCount(tasksPending)) ?? 0
         pendingCount += (try? modelContext.fetchCount(projectsPending)) ?? 0
+        pendingCount += (try? modelContext.fetchCount(labelsPending)) ?? 0
+        pendingCount += (try? modelContext.fetchCount(subtasksPending)) ?? 0
         failedCount = (try? modelContext.fetchCount(tasksFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(projectsFailed)) ?? 0
+        failedCount += (try? modelContext.fetchCount(labelsFailed)) ?? 0
+        failedCount += (try? modelContext.fetchCount(subtasksFailed)) ?? 0
+    }
+
+    private func retryFailed() {
+        let failed = SyncStatus.failed.rawValue
+        let pendingRaw = SyncStatus.pending.rawValue
+
+        if let tasks = try? modelContext.fetch(FetchDescriptor<GawinTask>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            for task in tasks { task.syncStatusRaw = pendingRaw }
+        }
+        if let projects = try? modelContext.fetch(FetchDescriptor<Project>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            for project in projects { project.syncStatusRaw = pendingRaw }
+        }
+        if let labels = try? modelContext.fetch(FetchDescriptor<TaskLabel>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            for label in labels { label.syncStatusRaw = pendingRaw }
+        }
+        if let subtasks = try? modelContext.fetch(FetchDescriptor<Subtask>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            for subtask in subtasks { subtask.syncStatusRaw = pendingRaw }
+        }
+        try? modelContext.save()
+        refreshSyncCounts()
     }
 
     private func syncNow() async {
