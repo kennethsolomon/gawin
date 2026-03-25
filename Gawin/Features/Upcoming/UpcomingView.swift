@@ -25,7 +25,8 @@ struct UpcomingView: View {
         let now = Date.now.startOfDay
         var groups: [(date: Date, projectGroups: [(projectName: String, projectColor: String, projectIcon: String, tasks: [GawinTask])])] = []
 
-        for dayOffset in 0..<90 {
+        // Include past 180 days + future 90 days for full calendar coverage
+        for dayOffset in -180..<90 {
             guard let date = calendar.date(byAdding: .day, value: dayOffset, to: now) else { continue }
             let dayEnd = date.endOfDay
             let dayTasks = allDueTasks.filter { task in

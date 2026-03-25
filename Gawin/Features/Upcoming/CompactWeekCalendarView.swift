@@ -5,22 +5,45 @@ struct CompactWeekCalendarView: View {
 
     private let calendar = Calendar.current
     private let today = Date.now.startOfDay
-    private let weekCount = 13 // ~3 months of weeks
+    private let pastWeeks = 26   // ~6 months back
+    private let futureWeeks = 26 // ~6 months forward
 
-    @State private var currentWeekIndex: Int = 0
+    private var totalWeeks: Int { pastWeeks + 1 + futureWeeks }
+    private var todayWeekIndex: Int { pastWeeks }
 
-    private var weeks: [[Date]] {
+    @State private var currentWeekIndex: Int
+
+    init(selectedDate: Binding<Date>) {
+        self._selectedDate = selectedDate
+        self._currentWeekIndex = State(initialValue: 26) // pastWeeks
+    }
+
+    private var startOfCurrentWeek: Date {
         let weekday = calendar.component(.weekday, from: today)
-        let startOfWeek = calendar.date(byAdding: .day, value: -(weekday - 1), to: today)!
+        return calendar.date(byAdding: .day, value: -(weekday - 1), to: today)!
+    }
 
-        return (0..<weekCount).map { weekOffset in
-            let weekStart = calendar.date(byAdding: .weekOfYear, value: weekOffset, to: startOfWeek)!
-            return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: weekStart) }
-        }
+    private func weekDates(for weekIndex: Int) -> [Date] {
+        let offset = weekIndex - todayWeekIndex
+        let weekStart = calendar.date(byAdding: .weekOfYear, value: offset, to: startOfCurrentWeek)!
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: weekStart) }
+    }
+
+    private var currentMonthLabel: String {
+        let dates = weekDates(for: currentWeekIndex)
+        guard let mid = dates[safe: 3] else { return "" }
+        return mid.formatted(.dateTime.month(.wide).year())
     }
 
     var body: some View {
         VStack(spacing: 4) {
+            // Month + year label
+            Text(currentMonthLabel)
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(.secondary)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(.horizontal, 8)
+
             // Day-of-week header
             HStack(spacing: 0) {
                 ForEach(calendar.veryShortWeekdaySymbols, id: \.self) { symbol in
@@ -34,8 +57,8 @@ struct CompactWeekCalendarView: View {
 
             // Swipeable weeks
             TabView(selection: $currentWeekIndex) {
-                ForEach(Array(weeks.enumerated()), id: \.offset) { index, week in
-                    weekRow(week)
+                ForEach(0..<totalWeeks, id: \.self) { index in
+                    weekRow(weekDates(for: index))
                         .tag(index)
                 }
             }
@@ -63,6 +86,7 @@ struct CompactWeekCalendarView: View {
             ForEach(dates, id: \.self) { date in
                 let isSelected = calendar.isDate(date, inSameDayAs: selectedDate)
                 let isToday = calendar.isDateInToday(date)
+                let isPast = date < today && !isToday
 
                 Button {
                     withAnimation(.easeOut(duration: 0.2)) {
@@ -80,7 +104,11 @@ struct CompactWeekCalendarView: View {
                                 Circle().strokeBorder(Color.accentColor, lineWidth: 1.5)
                             }
                         }
-                        .foregroundStyle(isSelected ? .white : (isToday ? Color.accentColor : .primary))
+                        .foregroundStyle(
+                            isSelected ? .white :
+                            isToday ? Color.accentColor :
+                            isPast ? .secondary : .primary
+                        )
                 }
                 .buttonStyle(.plain)
             }
@@ -89,10 +117,15 @@ struct CompactWeekCalendarView: View {
     }
 
     private func weekIndexForDate(_ date: Date) -> Int {
-        let weekday = calendar.component(.weekday, from: today)
-        let startOfWeek = calendar.date(byAdding: .day, value: -(weekday - 1), to: today)!
-        let days = calendar.dateComponents([.day], from: startOfWeek, to: date).day ?? 0
-        return max(0, min(weekCount - 1, days / 7))
+        let days = calendar.dateComponents([.day], from: startOfCurrentWeek, to: date).day ?? 0
+        let weekOffset = days >= 0 ? days / 7 : (days - 6) / 7
+        return max(0, min(totalWeeks - 1, todayWeekIndex + weekOffset))
+    }
+}
+
+private extension Array {
+    subscript(safe index: Int) -> Element? {
+        indices.contains(index) ? self[index] : nil
     }
 }
 
