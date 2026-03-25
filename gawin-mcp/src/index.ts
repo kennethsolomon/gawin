@@ -313,6 +313,8 @@ async function main() {
 
     app.use(express.json());
 
+    const API_TOKEN = process.env.MCP_API_TOKEN;
+
     app.get("/health", (_req, res) => {
       res.json({ status: "ok", server: "gawin-mcp" });
     });
@@ -320,6 +322,13 @@ async function main() {
     const transports = new Map<string, StreamableHTTPServerTransport>();
 
     app.all("/mcp", async (req, res) => {
+      if (API_TOKEN) {
+        const auth = req.headers["authorization"];
+        if (auth !== `Bearer ${API_TOKEN}`) {
+          res.status(401).json({ error: "Unauthorized" });
+          return;
+        }
+      }
       const sessionId = req.headers["mcp-session-id"] as string | undefined;
 
       if (req.method === "GET") {
