@@ -88,9 +88,9 @@ struct InboxView: View {
                 }
             }
         }
-        .toolbar {
+        .safeAreaInset(edge: .bottom) {
             if editMode == .active {
-                ToolbarItemGroup(placement: .bottomBar) {
+                HStack {
                     Button {
                         completeSelected()
                     } label: {
@@ -122,6 +122,9 @@ struct InboxView: View {
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .background(.ultraThinMaterial)
             }
         }
         .sheet(isPresented: $showMoveSheet) {
