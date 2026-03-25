@@ -7,6 +7,13 @@ final class TaskLabel {
     var colorHex: String
     var isFavorite: Bool
     var supabaseId: String?
+    var syncStatusRaw: String
+    var updatedAt: Date
+
+    var syncStatus: SyncStatus {
+        get { SyncStatus(rawValue: syncStatusRaw) ?? .pending }
+        set { syncStatusRaw = newValue.rawValue }
+    }
 
     @Relationship(deleteRule: .nullify)
     var tasks: [GawinTask]
@@ -19,6 +26,8 @@ final class TaskLabel {
         self.name = name
         self.colorHex = colorHex
         self.isFavorite = isFavorite
+        self.syncStatusRaw = SyncStatus.pending.rawValue
+        self.updatedAt = .now
         self.tasks = []
     }
 }

@@ -20,6 +20,8 @@ final class TaskCompletionService {
         withAnimation(.snappy(duration: 0.35)) {
             task.isCompleted = true
             task.completedAt = .now
+            task.syncStatus  = .pending
+            task.updatedAt   = .now
 
             spawnNextRecurrence(for: task)
             try? modelContext.save()
@@ -35,6 +37,8 @@ final class TaskCompletionService {
         withAnimation {
             task.isCompleted = false
             task.completedAt = nil
+            task.syncStatus  = .pending
+            task.updatedAt   = .now
             try? modelContext.save()
         }
 
@@ -118,4 +122,5 @@ final class TaskCompletionService {
         let syncService = SupabaseSyncService(modelContext: modelContext)
         Task { await syncService.pushAll() }
     }
+
 }

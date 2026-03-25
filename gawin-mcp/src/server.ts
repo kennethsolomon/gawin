@@ -4,9 +4,15 @@ import { createClient } from "@supabase/supabase-js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY;
+const GAWIN_USER_ID = process.env.GAWIN_USER_ID;
 
 if (!SUPABASE_URL || !SUPABASE_KEY) {
   console.error("Missing SUPABASE_URL or SUPABASE_SERVICE_ROLE_KEY environment variables");
+  process.exit(1);
+}
+
+if (!GAWIN_USER_ID) {
+  console.error("Missing GAWIN_USER_ID environment variable — set this to your Supabase auth user UUID");
   process.exit(1);
 }
 
@@ -20,65 +26,60 @@ const priorityMap: Record<string, number> = {
 };
 
 export function createServer(): McpServer {
-  const server = new McpServer({ name: "gawin", version: "1.0.0" });
+  const server = new McpServer({ name: "gawin", version: "2.0.0" });
+
+  // ─── list_tasks ───────────────────────────────────────────────────────────
 
   server.tool(
     "list_tasks",
     "List tasks from Gawin. Filter by project, completion status, or due date.",
     {
-      project: z.string().optional().describe("Filter by project name"),
+      project:   z.string().optional().describe("Filter by project name"),
       completed: z.boolean().optional().describe("Filter by completion status (default: false)"),
-      overdue: z.boolean().optional().describe("Show only overdue tasks"),
-      today: z.boolean().optional().describe("Show only today's tasks"),
-      limit: z.number().optional().describe("Max number of tasks to return (default: 50)"),
+      overdue:   z.boolean().optional().describe("Show only overdue tasks"),
+      today:     z.boolean().optional().describe("Show only today's tasks"),
+      limit:     z.number().optional().describe("Max number of tasks to return (default: 50)"),
     },
     async ({ project, completed, overdue, today, limit }) => {
       let query = supabase
         .from("tasks")
         .select("*, projects(name, color_hex, icon)")
+        .eq("user_id", GAWIN_USER_ID!)
         .order("due_date", { ascending: true, nullsFirst: false })
         .limit(limit ?? 50);
 
-      if (completed !== undefined) {
-        query = query.eq("is_completed", completed);
-      } else {
-        query = query.eq("is_completed", false);
-      }
+      query = query.eq("is_completed", completed !== undefined ? completed : false);
 
       if (project) {
-        const { data: proj } = await supabase.from("projects").select("id").eq("name", project).single();
+        const { data: proj } = await supabase
+          .from("projects").select("id").eq("name", project).eq("user_id", GAWIN_USER_ID!).single();
         if (proj) query = query.eq("project_id", proj.id);
       }
 
       if (overdue) {
-        const startOfDay = new Date();
-        startOfDay.setHours(0, 0, 0, 0);
+        const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
         query = query.not("due_date", "is", null).lt("due_date", startOfDay.toISOString());
       }
 
       if (today) {
-        const startOfDay = new Date();
-        startOfDay.setHours(0, 0, 0, 0);
-        const endOfDay = new Date(startOfDay);
-        endOfDay.setDate(endOfDay.getDate() + 1);
-        query = query
-          .gte("due_date", startOfDay.toISOString())
-          .lt("due_date", endOfDay.toISOString());
+        const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+        const endOfDay   = new Date(startOfDay); endOfDay.setDate(endOfDay.getDate() + 1);
+        query = query.gte("due_date", startOfDay.toISOString()).lt("due_date", endOfDay.toISOString());
       }
 
       const { data, error } = await query;
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
 
       const result = (data ?? []).map((t: any) => ({
-        id: t.id,
-        title: t.title,
+        id:          t.id,
+        title:       t.title,
         description: t.description || "",
-        dueDate: t.due_date,
-        priority: priorityLabels[t.priority] || "none",
+        dueDate:     t.due_date,
+        priority:    priorityLabels[t.priority] || "none",
         isCompleted: t.is_completed,
-        isInbox: t.is_inbox,
-        project: t.projects?.name || null,
-        createdAt: t.created_at,
+        isInbox:     t.is_inbox,
+        project:     t.projects?.name || null,
+        createdAt:   t.created_at,
         completedAt: t.completed_at,
       }));
 
@@ -86,32 +87,37 @@ export function createServer(): McpServer {
     }
   );
 
+  // ─── add_task ─────────────────────────────────────────────────────────────
+
   server.tool(
     "add_task",
     "Add a new task to Gawin",
     {
-      title: z.string().describe("Task title"),
+      title:       z.string().describe("Task title"),
       description: z.string().optional().describe("Task description"),
-      dueDate: z.string().optional().describe("Due date in ISO 8601 format (e.g. 2026-03-25)"),
-      priority: z.enum(["none", "low", "medium", "high", "urgent"]).optional(),
-      project: z.string().optional().describe("Project name to assign to"),
+      dueDate:     z.string().optional().describe("Due date in ISO 8601 format (e.g. 2026-03-25)"),
+      priority:    z.enum(["none", "low", "medium", "high", "urgent"]).optional(),
+      project:     z.string().optional().describe("Project name to assign to"),
     },
     async ({ title, description, dueDate, priority, project }) => {
       let projectId: string | null = null;
       let isInbox = true;
 
       if (project) {
-        const { data: proj } = await supabase.from("projects").select("id").eq("name", project).single();
+        const { data: proj } = await supabase
+          .from("projects").select("id").eq("name", project).eq("user_id", GAWIN_USER_ID!).single();
         if (proj) { projectId = proj.id; isInbox = false; }
       }
 
       const { data, error } = await supabase.from("tasks").insert({
         title,
-        description: description ?? "",
-        due_date: dueDate ? new Date(dueDate.includes("T") ? dueDate : dueDate + "T00:00:00Z").toISOString() : null,
-        priority: priorityMap[priority ?? "none"] ?? 0,
-        project_id: projectId,
-        is_inbox: isInbox,
+        description:  description ?? "",
+        due_date:     dueDate ? new Date(dueDate.includes("T") ? dueDate : dueDate + "T00:00:00Z").toISOString() : null,
+        priority:     priorityMap[priority ?? "none"] ?? 0,
+        project_id:   projectId,
+        is_inbox:     isInbox,
+        user_id:      GAWIN_USER_ID,
+        sync_status:  "synced",
       }).select("id").single();
 
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
@@ -119,86 +125,88 @@ export function createServer(): McpServer {
     }
   );
 
+  // ─── complete_task ────────────────────────────────────────────────────────
+
   server.tool(
     "complete_task",
     "Mark a task as complete",
     { id: z.string().describe("Task UUID") },
     async ({ id }) => {
-      const { error } = await supabase.from("tasks").update({
-        is_completed: true,
-        completed_at: new Date().toISOString(),
-      }).eq("id", id);
-
+      const { error } = await supabase.from("tasks")
+        .update({ is_completed: true, completed_at: new Date().toISOString() })
+        .eq("id", id).eq("user_id", GAWIN_USER_ID!);
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
       return { content: [{ type: "text" as const, text: `Task ${id} marked complete` }] };
     }
   );
+
+  // ─── uncomplete_task ──────────────────────────────────────────────────────
 
   server.tool(
     "uncomplete_task",
     "Mark a completed task as incomplete",
     { id: z.string().describe("Task UUID") },
     async ({ id }) => {
-      const { error } = await supabase.from("tasks").update({
-        is_completed: false,
-        completed_at: null,
-      }).eq("id", id);
-
+      const { error } = await supabase.from("tasks")
+        .update({ is_completed: false, completed_at: null })
+        .eq("id", id).eq("user_id", GAWIN_USER_ID!);
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
       return { content: [{ type: "text" as const, text: `Task ${id} marked incomplete` }] };
     }
   );
+
+  // ─── delete_task ──────────────────────────────────────────────────────────
 
   server.tool(
     "delete_task",
     "Delete a task permanently",
     { id: z.string().describe("Task UUID") },
     async ({ id }) => {
-      const { error } = await supabase.from("tasks").delete().eq("id", id);
+      const { error } = await supabase.from("tasks").delete().eq("id", id).eq("user_id", GAWIN_USER_ID!);
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
       return { content: [{ type: "text" as const, text: `Task ${id} deleted` }] };
     }
   );
 
+  // ─── update_task ──────────────────────────────────────────────────────────
+
   server.tool(
     "update_task",
     "Update a task's properties",
     {
-      id: z.string().describe("Task UUID"),
-      title: z.string().optional(),
+      id:          z.string().describe("Task UUID"),
+      title:       z.string().optional(),
       description: z.string().optional(),
-      dueDate: z.string().nullable().optional().describe("ISO 8601 date or null to clear"),
-      priority: z.enum(["none", "low", "medium", "high", "urgent"]).optional(),
-      project: z.string().nullable().optional().describe("Project name or null for inbox"),
+      dueDate:     z.string().nullable().optional().describe("ISO 8601 date or null to clear"),
+      priority:    z.enum(["none", "low", "medium", "high", "urgent"]).optional(),
+      project:     z.string().nullable().optional().describe("Project name or null for inbox"),
     },
     async ({ id, title, description, dueDate, priority, project }) => {
       const updates: Record<string, any> = {};
-
-      if (title !== undefined) updates.title = title;
+      if (title       !== undefined) updates.title       = title;
       if (description !== undefined) updates.description = description;
-      if (dueDate !== undefined) {
-        updates.due_date = dueDate ? new Date(dueDate.includes("T") ? dueDate : dueDate + "T00:00:00Z").toISOString() : null;
-      }
-      if (priority !== undefined) updates.priority = priorityMap[priority] ?? 0;
-      if (project !== undefined) {
+      if (dueDate     !== undefined) updates.due_date    = dueDate
+        ? new Date(dueDate.includes("T") ? dueDate : dueDate + "T00:00:00Z").toISOString() : null;
+      if (priority    !== undefined) updates.priority    = priorityMap[priority] ?? 0;
+      if (project     !== undefined) {
         if (project === null) {
-          updates.project_id = null;
-          updates.is_inbox = true;
+          updates.project_id = null; updates.is_inbox = true;
         } else {
-          const { data: proj } = await supabase.from("projects").select("id").eq("name", project).single();
+          const { data: proj } = await supabase
+            .from("projects").select("id").eq("name", project).eq("user_id", GAWIN_USER_ID!).single();
           if (proj) { updates.project_id = proj.id; updates.is_inbox = false; }
         }
       }
-
       if (Object.keys(updates).length === 0) {
         return { content: [{ type: "text" as const, text: "No updates provided" }] };
       }
-
-      const { error } = await supabase.from("tasks").update(updates).eq("id", id);
+      const { error } = await supabase.from("tasks").update(updates).eq("id", id).eq("user_id", GAWIN_USER_ID!);
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
       return { content: [{ type: "text" as const, text: `Task ${id} updated` }] };
     }
   );
+
+  // ─── list_projects ────────────────────────────────────────────────────────
 
   server.tool(
     "list_projects",
@@ -206,92 +214,182 @@ export function createServer(): McpServer {
     {},
     async () => {
       const { data: projects, error } = await supabase
-        .from("projects")
-        .select("*")
-        .order("sort_order");
-
+        .from("projects").select("*").eq("user_id", GAWIN_USER_ID!).order("sort_order");
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
 
       const result = [];
       for (const p of projects ?? []) {
-        const { count } = await supabase
-          .from("tasks")
+        const { count } = await supabase.from("tasks")
           .select("*", { count: "exact", head: true })
-          .eq("project_id", p.id)
-          .eq("is_completed", false);
-
-        result.push({
-          id: p.id,
-          name: p.name,
-          colorHex: p.color_hex,
-          icon: p.icon,
-          isFavorite: p.is_favorite,
-          activeTaskCount: count ?? 0,
-        });
+          .eq("project_id", p.id).eq("is_completed", false).eq("user_id", GAWIN_USER_ID!);
+        result.push({ id: p.id, name: p.name, colorHex: p.color_hex, icon: p.icon, isFavorite: p.is_favorite, activeTaskCount: count ?? 0 });
       }
 
       return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
     }
   );
+
+  // ─── list_labels ──────────────────────────────────────────────────────────
 
   server.tool(
     "list_labels",
     "List all labels in Gawin",
     {},
     async () => {
-      const { data, error } = await supabase.from("labels").select("*").order("name");
+      const { data, error } = await supabase
+        .from("labels").select("*").eq("user_id", GAWIN_USER_ID!).order("name");
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
-
-      const result = (data ?? []).map((l: any) => ({
-        id: l.id,
-        name: l.name,
-        colorHex: l.color_hex,
-        isFavorite: l.is_favorite,
-      }));
-
+      const result = (data ?? []).map((l: any) => ({ id: l.id, name: l.name, colorHex: l.color_hex, isFavorite: l.is_favorite }));
       return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
     }
   );
+
+  // ─── get_summary ──────────────────────────────────────────────────────────
 
   server.tool(
     "get_summary",
     "Get a summary of tasks — counts for inbox, today, overdue, and by project",
     {},
     async () => {
-      const startOfDay = new Date();
-      startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay = new Date(startOfDay);
-      endOfDay.setDate(endOfDay.getDate() + 1);
+      const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+      const endOfDay   = new Date(startOfDay); endOfDay.setDate(endOfDay.getDate() + 1);
+
+      const base = () => supabase.from("tasks").select("*", { count: "exact", head: true }).eq("user_id", GAWIN_USER_ID!);
 
       const [inbox, todayRes, overdueRes, totalActive, totalCompleted] = await Promise.all([
-        supabase.from("tasks").select("*", { count: "exact", head: true }).eq("is_inbox", true).eq("is_completed", false),
-        supabase.from("tasks").select("*", { count: "exact", head: true }).eq("is_completed", false).gte("due_date", startOfDay.toISOString()).lt("due_date", endOfDay.toISOString()),
-        supabase.from("tasks").select("*", { count: "exact", head: true }).eq("is_completed", false).not("due_date", "is", null).lt("due_date", startOfDay.toISOString()),
-        supabase.from("tasks").select("*", { count: "exact", head: true }).eq("is_completed", false),
-        supabase.from("tasks").select("*", { count: "exact", head: true }).eq("is_completed", true),
+        base().eq("is_inbox", true).eq("is_completed", false),
+        base().eq("is_completed", false).gte("due_date", startOfDay.toISOString()).lt("due_date", endOfDay.toISOString()),
+        base().eq("is_completed", false).not("due_date", "is", null).lt("due_date", startOfDay.toISOString()),
+        base().eq("is_completed", false),
+        base().eq("is_completed", true),
       ]);
 
-      const { data: projects } = await supabase.from("projects").select("id, name");
+      const { data: projects } = await supabase.from("projects").select("id, name").eq("user_id", GAWIN_USER_ID!);
       const byProject = [];
       for (const p of projects ?? []) {
-        const { count } = await supabase.from("tasks").select("*", { count: "exact", head: true }).eq("project_id", p.id).eq("is_completed", false);
+        const { count } = await base().eq("project_id", p.id).eq("is_completed", false);
         if ((count ?? 0) > 0) byProject.push({ project: p.name, count: count ?? 0 });
       }
-      const { count: inboxOrphan } = await supabase.from("tasks").select("*", { count: "exact", head: true }).is("project_id", null).eq("is_completed", false);
+      const { count: inboxOrphan } = await base().is("project_id", null).eq("is_completed", false);
       if ((inboxOrphan ?? 0) > 0) byProject.unshift({ project: "Inbox", count: inboxOrphan ?? 0 });
-
       byProject.sort((a, b) => b.count - a.count);
 
-      const summary = {
-        inbox: inbox.count ?? 0,
-        today: todayRes.count ?? 0,
-        overdue: overdueRes.count ?? 0,
-        totalActive: totalActive.count ?? 0,
+      return { content: [{ type: "text" as const, text: JSON.stringify({
+        inbox:          inbox.count          ?? 0,
+        today:          todayRes.count       ?? 0,
+        overdue:        overdueRes.count     ?? 0,
+        totalActive:    totalActive.count    ?? 0,
         totalCompleted: totalCompleted.count ?? 0,
         byProject,
-      };
+      }, null, 2) }] };
+    }
+  );
 
-      return { content: [{ type: "text" as const, text: JSON.stringify(summary, null, 2) }] };
+  // ─── add_project ──────────────────────────────────────────────────────────
+
+  server.tool(
+    "add_project",
+    "Create a new project in Gawin",
+    {
+      name:       z.string().describe("Project name"),
+      colorHex:   z.string().optional().describe("Color hex code (e.g. #3D6B5E)"),
+      icon:       z.string().optional().describe("SF Symbol name (e.g. folder, briefcase)"),
+      isFavorite: z.boolean().optional().describe("Pin to favorites"),
+    },
+    async ({ name, colorHex, icon, isFavorite }) => {
+      const { data, error } = await supabase.from("projects").insert({
+        name,
+        color_hex:   colorHex   ?? "#7BA898",
+        icon:        icon       ?? "folder",
+        is_favorite: isFavorite ?? false,
+        user_id:     GAWIN_USER_ID,
+      }).select("id").single();
+
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+      return { content: [{ type: "text" as const, text: `Project "${name}" created (id: ${data.id})` }] };
+    }
+  );
+
+  // ─── add_label ────────────────────────────────────────────────────────────
+
+  server.tool(
+    "add_label",
+    "Create a new label in Gawin",
+    {
+      name:       z.string().describe("Label name"),
+      colorHex:   z.string().optional().describe("Color hex code (e.g. #E06C75)"),
+      isFavorite: z.boolean().optional().describe("Pin to favorites"),
+    },
+    async ({ name, colorHex, isFavorite }) => {
+      const { data, error } = await supabase.from("labels").insert({
+        name,
+        color_hex:   colorHex   ?? "#7BA898",
+        is_favorite: isFavorite ?? false,
+        user_id:     GAWIN_USER_ID,
+      }).select("id").single();
+
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+      return { content: [{ type: "text" as const, text: `Label "${name}" created (id: ${data.id})` }] };
+    }
+  );
+
+  // ─── list_subtasks ────────────────────────────────────────────────────────
+
+  server.tool(
+    "list_subtasks",
+    "List all subtasks for a given task",
+    { taskId: z.string().describe("Parent task UUID") },
+    async ({ taskId }) => {
+      // Verify task belongs to user
+      const { data: task } = await supabase
+        .from("tasks").select("id").eq("id", taskId).eq("user_id", GAWIN_USER_ID!).single();
+      if (!task) return { content: [{ type: "text" as const, text: "Task not found" }] };
+
+      const { data, error } = await supabase
+        .from("subtasks").select("*").eq("task_id", taskId).order("sort_order");
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+
+      const result = (data ?? []).map((s: any) => ({
+        id:          s.id,
+        title:       s.title,
+        isCompleted: s.is_completed,
+        sortOrder:   s.sort_order,
+      }));
+      return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+    }
+  );
+
+  // ─── update_subtask ───────────────────────────────────────────────────────
+
+  server.tool(
+    "update_subtask",
+    "Update a subtask's title or completion status",
+    {
+      id:          z.string().describe("Subtask UUID"),
+      title:       z.string().optional(),
+      isCompleted: z.boolean().optional(),
+    },
+    async ({ id, title, isCompleted }) => {
+      const updates: Record<string, any> = {};
+      if (title       !== undefined) updates.title        = title;
+      if (isCompleted !== undefined) updates.is_completed = isCompleted;
+
+      if (Object.keys(updates).length === 0) {
+        return { content: [{ type: "text" as const, text: "No updates provided" }] };
+      }
+
+      // Verify ownership via parent task
+      const { data: subtask } = await supabase
+        .from("subtasks").select("task_id").eq("id", id).single();
+      if (!subtask) return { content: [{ type: "text" as const, text: "Subtask not found" }] };
+
+      const { data: task } = await supabase
+        .from("tasks").select("id").eq("id", subtask.task_id).eq("user_id", GAWIN_USER_ID!).single();
+      if (!task) return { content: [{ type: "text" as const, text: "Access denied" }] };
+
+      const { error } = await supabase.from("subtasks").update(updates).eq("id", id);
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+      return { content: [{ type: "text" as const, text: `Subtask ${id} updated` }] };
     }
   );
 

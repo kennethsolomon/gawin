@@ -8,6 +8,13 @@ final class Subtask {
     var sortOrder: Int
     var createdAt: Date
     var supabaseId: String?
+    var syncStatusRaw: String
+    var updatedAt: Date
+
+    var syncStatus: SyncStatus {
+        get { SyncStatus(rawValue: syncStatusRaw) ?? .pending }
+        set { syncStatusRaw = newValue.rawValue }
+    }
 
     @Relationship(inverse: \GawinTask.subtasks)
     var task: GawinTask?
@@ -17,5 +24,7 @@ final class Subtask {
         self.isCompleted = false
         self.sortOrder = sortOrder
         self.createdAt = .now
+        self.syncStatusRaw = SyncStatus.pending.rawValue
+        self.updatedAt = .now
     }
 }

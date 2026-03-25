@@ -1,10 +1,12 @@
 import SwiftUI
 
 struct ProfileView: View {
+    @Environment(AuthStateManager.self) private var auth
     @AppStorage("appearanceMode") private var appearanceMode = "system"
     @AppStorage("accentColorHex") private var accentColorHex = ""
     @AppStorage("iCloudSyncEnabled") private var iCloudSyncEnabled = false
     @State private var showRestartAlert = false
+    @State private var showSignOutConfirm = false
 
     private static let accentColors: [(name: String, hex: String)] = [
         ("Default", ""),
@@ -20,6 +22,33 @@ struct ProfileView: View {
 
     var body: some View {
         Form {
+            // MARK: Account Section
+            Section("Account") {
+                HStack {
+                    Image(systemName: "person.circle.fill")
+                        .font(.system(size: 44))
+                        .foregroundStyle(Color.accentColor)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(auth.userEmail.isEmpty ? "Signed in" : auth.userEmail)
+                            .font(.subheadline.weight(.medium))
+                        Text("Gawin Account")
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    }
+                }
+                .padding(.vertical, 4)
+
+                Button(role: .destructive) {
+                    showSignOutConfirm = true
+                } label: {
+                    Label("Sign Out", systemImage: "rectangle.portrait.and.arrow.right")
+                }
+            }
+            .confirmationDialog("Sign out of Gawin?", isPresented: $showSignOutConfirm, titleVisibility: .visible) {
+                Button("Sign Out", role: .destructive) { Task { await auth.signOut() } }
+                Button("Cancel", role: .cancel) { }
+            }
+
             Section {
                 HStack {
                     Image(systemName: "person.circle.fill")
