@@ -5,41 +5,83 @@ import SwiftData
 final class SupabaseSyncService {
     private let modelContext: ModelContext
     private let baseURL: String
+    private let mcpBaseURL: String
     private let apiKey: String
-    private let accessToken: String
     private let userId: String
     private let session = URLSession.shared
 
     var isSyncing = false
     var lastSyncDate: Date?
     var lastError: String?
+    var appliedRemoteChanges = 0
+
+    // Debounce
+    private var syncDebounceTask: Task<Void, Never>?
+
+    // Periodic polling
+    private var periodicTask: Task<Void, Never>?
+
+    private static let isoFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
+
+    private static let isoFormatterBasic: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime]
+        return f
+    }()
+
+    private static let clockSkewBuffer: TimeInterval = -120 // 2 minutes
 
     init(modelContext: ModelContext, userId: String = "", accessToken: String = "") {
         self.modelContext = modelContext
         let url = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String ?? ""
-        self.baseURL     = "\(url)/rest/v1"
-        self.apiKey      = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_KEY") as? String ?? ""
-        self.userId      = userId.isEmpty ? (KeychainService.load(forKey: KeychainService.userIdKey) ?? "") : userId
-        self.accessToken = accessToken.isEmpty ? (KeychainService.load(forKey: KeychainService.accessTokenKey) ?? "") : accessToken
+        self.baseURL    = "\(url)/rest/v1"
+        self.mcpBaseURL = "https://gawin-production.up.railway.app"
+        self.apiKey     = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_KEY") as? String ?? ""
+        self.userId     = userId.isEmpty ? (KeychainService.load(forKey: KeychainService.userIdKey) ?? "") : userId
     }
 
-    // MARK: - Full Sync
+    // MARK: - Sync Cursor (UserDefaults, server-provided timestamp)
+
+    private static let lastSyncKey = "gawin_last_sync_date"
+
+    private func loadLastSync() -> Date? {
+        guard let str = UserDefaults.standard.string(forKey: Self.lastSyncKey) else { return nil }
+        return Self.isoFormatter.date(from: str) ?? Self.isoFormatterBasic.date(from: str)
+    }
+
+    private func saveLastSync(_ date: Date) {
+        UserDefaults.standard.set(Self.isoFormatter.string(from: date), forKey: Self.lastSyncKey)
+        lastSyncDate = date
+    }
+
+    // MARK: - Full Sync (Pull-Before-Push)
 
     func syncAll() async {
         guard !isSyncing, !userId.isEmpty else { return }
         isSyncing = true
         lastError = nil
+        appliedRemoteChanges = 0
 
         do {
-            try await pushProjects()
-            try await pushLabels()
-            try await pushTasks()
-            try await pushSubtasks()
-            try await pullProjects()
-            try await pullLabels()
-            try await pullTasks()
-            try await pullSubtasks()
-            lastSyncDate = .now
+            // 1. Pull remote changes FIRST (establishes remote state)
+            let serverTime = try await pullRemote()
+
+            // 2. Push local pending changes (after remote state is known)
+            try await pushPending()
+
+            // 3. Push tombstones (soft-deleted local records)
+            try await pushTombstones()
+
+            // 4. Use SERVER timestamp as next sync cursor (avoids clock skew)
+            if let serverTime {
+                saveLastSync(serverTime)
+            } else {
+                saveLastSync(.now)
+            }
         } catch {
             lastError = error.localizedDescription
         }
@@ -53,11 +95,8 @@ final class SupabaseSyncService {
         lastError = nil
 
         do {
-            try await pushProjects()
-            try await pushLabels()
-            try await pushTasks()
-            try await pushSubtasks()
-            lastSyncDate = .now
+            try await pushPending()
+            try await pushTombstones()
         } catch {
             lastError = error.localizedDescription
         }
@@ -69,19 +108,431 @@ final class SupabaseSyncService {
         guard !isSyncing, !userId.isEmpty else { return }
         isSyncing = true
         lastError = nil
+        appliedRemoteChanges = 0
 
         do {
-            try await pullProjects()
-            try await pullLabels()
-            try await pullTasks()
-            try await pullSubtasks()
-            lastSyncDate = .now
+            let serverTime = try await pullRemote()
+            if let serverTime { saveLastSync(serverTime) }
         } catch {
             lastError = error.localizedDescription
         }
 
         isSyncing = false
     }
+
+    // MARK: - Debounced Sync
+
+    func scheduleDebouncedSync() {
+        syncDebounceTask?.cancel()
+        syncDebounceTask = Task {
+            try? await Task.sleep(for: .seconds(1))
+            guard !Task.isCancelled else { return }
+            await syncAll()
+        }
+    }
+
+    // MARK: - Periodic Polling (15s with lightweight check)
+
+    func startPeriodicSync(interval: TimeInterval = 15) {
+        stopPeriodicSync()
+        periodicTask = Task {
+            while !Task.isCancelled {
+                try? await Task.sleep(for: .seconds(interval))
+                guard !Task.isCancelled else { return }
+                let hasChanges = await checkForChanges()
+                guard !Task.isCancelled else { return }
+                if hasChanges {
+                    await syncAll()
+                }
+            }
+        }
+    }
+
+    func stopPeriodicSync() {
+        periodicTask?.cancel()
+        periodicTask = nil
+    }
+
+    func checkForChanges() async -> Bool {
+        guard !userId.isEmpty else { return false }
+        do {
+            var urlStr = "\(mcpBaseURL)/sync/check"
+            if let lastSync = loadLastSync() {
+                let buffered = lastSync.addingTimeInterval(Self.clockSkewBuffer)
+                let since = Self.isoFormatter.string(from: buffered)
+                urlStr += "?since=\(since)"
+            }
+            guard let url = URL(string: urlStr) else { return true }
+            var req = URLRequest(url: url)
+            req.timeoutInterval = 10
+            let (data, _) = try await session.data(for: req)
+            guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return true }
+            return (json["hasChanges"] as? Bool) ?? true
+        } catch {
+            return true // On error, assume changes exist
+        }
+    }
+
+    // MARK: - Pull Remote (with clock-skew buffer + LWW)
+
+    private func pullRemote() async throws -> Date? {
+        var serverTime: Date?
+
+        // Fetch server time for cursor
+        if let url = URL(string: "\(mcpBaseURL)/sync/time") {
+            let (data, _) = try await session.data(for: URLRequest(url: url))
+            if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
+               let timeStr = json["serverTime"] as? String {
+                serverTime = Self.isoFormatter.date(from: timeStr) ?? Self.isoFormatterBasic.date(from: timeStr)
+            }
+        }
+
+        // Pull each table with buffered since cursor
+        let since = loadLastSync().map { $0.addingTimeInterval(Self.clockSkewBuffer) }
+
+        try await pullProjectsLWW(since: since)
+        try await pullLabelsLWW(since: since)
+        try await pullTasksLWW(since: since)
+        try await pullSubtasksLWW(since: since)
+
+        return serverTime
+    }
+
+    // MARK: - Pull Projects (LWW)
+
+    private func pullProjectsLWW(since: Date?) async throws {
+        let remote = try await fetchSince(table: "projects", since: since)
+        let local = try modelContext.fetch(FetchDescriptor<Project>())
+        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { p in p.supabaseId.map { ($0, p) } })
+
+        for row in remote {
+            guard let id = row["id"] as? String else { continue }
+            let remoteUpdatedAt = parseDate(row["updated_at"]) ?? .distantPast
+            let remoteDeletedAt = parseDate(row["deleted_at"])
+
+            if let existing = localById[id] {
+                // Tombstone: remote deleted
+                if let remoteDeletedAt, remoteDeletedAt >= (existing.updatedAt ?? .distantPast) {
+                    modelContext.delete(existing)
+                    appliedRemoteChanges += 1
+                    continue
+                }
+                // Skip if local has pending changes
+                if existing.syncStatusRaw == SyncStatus.pending.rawValue { continue }
+                // LWW: remote wins if strictly newer
+                guard remoteUpdatedAt > (existing.updatedAt ?? .distantPast) else { continue }
+                existing.name       = row["name"]        as? String ?? existing.name
+                existing.colorHex   = row["color_hex"]   as? String ?? existing.colorHex
+                existing.icon       = row["icon"]        as? String ?? existing.icon
+                existing.isFavorite = row["is_favorite"] as? Bool   ?? existing.isFavorite
+                existing.sortOrder  = row["sort_order"]  as? Int    ?? existing.sortOrder
+                existing.updatedAt  = remoteUpdatedAt
+                existing.syncStatus = .synced
+                appliedRemoteChanges += 1
+            } else {
+                if remoteDeletedAt != nil { continue } // Don't insert tombstones
+                let project = Project(
+                    name:       row["name"]        as? String ?? "Untitled",
+                    colorHex:   row["color_hex"]   as? String ?? "#7BA898",
+                    icon:       row["icon"]        as? String ?? "folder",
+                    isFavorite: row["is_favorite"] as? Bool   ?? false
+                )
+                project.sortOrder  = row["sort_order"] as? Int ?? 0
+                project.supabaseId = id
+                project.updatedAt  = remoteUpdatedAt
+                project.syncStatus = .synced
+                modelContext.insert(project)
+                appliedRemoteChanges += 1
+            }
+        }
+        try modelContext.save()
+    }
+
+    // MARK: - Pull Labels (LWW)
+
+    private func pullLabelsLWW(since: Date?) async throws {
+        let remote = try await fetchSince(table: "labels", since: since)
+        let local = try modelContext.fetch(FetchDescriptor<TaskLabel>())
+        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { l in l.supabaseId.map { ($0, l) } })
+
+        for row in remote {
+            guard let id = row["id"] as? String else { continue }
+            let remoteUpdatedAt = parseDate(row["updated_at"]) ?? .distantPast
+            let remoteDeletedAt = parseDate(row["deleted_at"])
+
+            if let existing = localById[id] {
+                if let remoteDeletedAt, remoteDeletedAt >= (existing.updatedAt ?? .distantPast) {
+                    modelContext.delete(existing)
+                    appliedRemoteChanges += 1
+                    continue
+                }
+                if existing.syncStatusRaw == SyncStatus.pending.rawValue { continue }
+                guard remoteUpdatedAt > (existing.updatedAt ?? .distantPast) else { continue }
+                existing.name       = row["name"]        as? String ?? existing.name
+                existing.colorHex   = row["color_hex"]   as? String ?? existing.colorHex
+                existing.isFavorite = row["is_favorite"] as? Bool   ?? existing.isFavorite
+                existing.updatedAt  = remoteUpdatedAt
+                existing.syncStatus = .synced
+                appliedRemoteChanges += 1
+            } else {
+                if remoteDeletedAt != nil { continue }
+                let label = TaskLabel(
+                    name:       row["name"]        as? String ?? "Untitled",
+                    colorHex:   row["color_hex"]   as? String ?? "#34C759",
+                    isFavorite: row["is_favorite"] as? Bool   ?? false
+                )
+                label.supabaseId = id
+                label.updatedAt  = remoteUpdatedAt
+                label.syncStatus = .synced
+                modelContext.insert(label)
+                appliedRemoteChanges += 1
+            }
+        }
+        try modelContext.save()
+    }
+
+    // MARK: - Pull Tasks (LWW)
+
+    private func pullTasksLWW(since: Date?) async throws {
+        let remote = try await fetchSince(table: "tasks", since: since)
+        let local = try modelContext.fetch(FetchDescriptor<GawinTask>())
+        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { t in t.supabaseId.map { ($0, t) } })
+        let projects = try modelContext.fetch(FetchDescriptor<Project>())
+        let projectById = Dictionary(uniqueKeysWithValues: projects.compactMap { p in p.supabaseId.map { ($0, p) } })
+
+        for row in remote {
+            guard let id = row["id"] as? String else { continue }
+            let remoteUpdatedAt = parseDate(row["updated_at"]) ?? .distantPast
+            let remoteDeletedAt = parseDate(row["deleted_at"])
+
+            if let existing = localById[id] {
+                if let remoteDeletedAt, remoteDeletedAt >= (existing.updatedAt ?? .distantPast) {
+                    modelContext.delete(existing)
+                    appliedRemoteChanges += 1
+                    continue
+                }
+                if existing.syncStatusRaw == SyncStatus.pending.rawValue { continue }
+                guard remoteUpdatedAt > (existing.updatedAt ?? .distantPast) else { continue }
+
+                existing.title           = row["title"]        as? String ?? existing.title
+                existing.taskDescription = row["description"]  as? String ?? existing.taskDescription
+                existing.priority        = Priority(rawValue: row["priority"] as? Int ?? 0) ?? existing.priority
+                existing.isCompleted     = row["is_completed"] as? Bool ?? existing.isCompleted
+                existing.isInbox         = row["is_inbox"]     as? Bool ?? existing.isInbox
+                existing.sortOrder       = row["sort_order"]   as? Int  ?? existing.sortOrder
+                existing.dueDate         = parseDate(row["due_date"])
+                existing.completedAt     = parseDate(row["completed_at"])
+                existing.updatedAt       = remoteUpdatedAt
+                existing.syncStatus      = .synced
+                if let pid = row["project_id"] as? String { existing.project = projectById[pid] }
+                appliedRemoteChanges += 1
+            } else {
+                if remoteDeletedAt != nil { continue }
+                let title    = row["title"]        as? String ?? "Untitled"
+                let desc     = row["description"]  as? String ?? ""
+                let priority = Priority(rawValue: row["priority"] as? Int ?? 0) ?? .none
+                let isInbox  = row["is_inbox"]     as? Bool ?? true
+                let task = GawinTask(title: title, taskDescription: desc, dueDate: parseDate(row["due_date"]), priority: priority, isInbox: isInbox)
+                task.isCompleted = row["is_completed"] as? Bool ?? false
+                task.completedAt = parseDate(row["completed_at"])
+                task.sortOrder   = row["sort_order"]   as? Int ?? 0
+                task.supabaseId  = id
+                task.createdAt   = parseDate(row["created_at"]) ?? .now
+                task.updatedAt   = remoteUpdatedAt
+                task.syncStatus  = .synced
+                if let pid = row["project_id"] as? String { task.project = projectById[pid] }
+                modelContext.insert(task)
+                appliedRemoteChanges += 1
+            }
+        }
+        try modelContext.save()
+    }
+
+    // MARK: - Pull Subtasks (LWW)
+
+    private func pullSubtasksLWW(since: Date?) async throws {
+        let remote = try await fetchSince(table: "subtasks", since: since)
+        let local = try modelContext.fetch(FetchDescriptor<Subtask>())
+        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { s in s.supabaseId.map { ($0, s) } })
+        let tasks = try modelContext.fetch(FetchDescriptor<GawinTask>())
+        let taskById = Dictionary(uniqueKeysWithValues: tasks.compactMap { t in t.supabaseId.map { ($0, t) } })
+
+        for row in remote {
+            guard let id = row["id"] as? String,
+                  let taskId = row["task_id"] as? String,
+                  let parentTask = taskById[taskId] else { continue }
+            let remoteUpdatedAt = parseDate(row["updated_at"]) ?? .distantPast
+            let remoteDeletedAt = parseDate(row["deleted_at"])
+
+            if let existing = localById[id] {
+                if let remoteDeletedAt, remoteDeletedAt >= (existing.updatedAt ?? .distantPast) {
+                    modelContext.delete(existing)
+                    appliedRemoteChanges += 1
+                    continue
+                }
+                if existing.syncStatusRaw == SyncStatus.pending.rawValue { continue }
+                guard remoteUpdatedAt > (existing.updatedAt ?? .distantPast) else { continue }
+                existing.title       = row["title"]        as? String ?? existing.title
+                existing.isCompleted = row["is_completed"] as? Bool   ?? existing.isCompleted
+                existing.sortOrder   = row["sort_order"]   as? Int    ?? existing.sortOrder
+                existing.task        = parentTask
+                existing.updatedAt   = remoteUpdatedAt
+                existing.syncStatus  = .synced
+                appliedRemoteChanges += 1
+            } else {
+                if remoteDeletedAt != nil { continue }
+                let subtask = Subtask(title: row["title"] as? String ?? "Untitled", sortOrder: row["sort_order"] as? Int ?? 0)
+                subtask.isCompleted = row["is_completed"] as? Bool ?? false
+                subtask.supabaseId  = id
+                subtask.task        = parentTask
+                subtask.updatedAt   = remoteUpdatedAt
+                subtask.syncStatus  = .synced
+                modelContext.insert(subtask)
+                appliedRemoteChanges += 1
+            }
+        }
+        try modelContext.save()
+    }
+
+    // MARK: - Push Pending
+
+    private func pushPending() async throws {
+        try await pushPendingProjects()
+        try await pushPendingLabels()
+        try await pushPendingTasks()
+        try await pushPendingSubtasks()
+    }
+
+    private func pushPendingProjects() async throws {
+        let pending = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<Project>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
+        let projects = try modelContext.fetch(descriptor)
+        for project in projects {
+            let body: [String: Any] = [
+                "name": project.name, "color_hex": project.colorHex, "icon": project.icon,
+                "is_favorite": project.isFavorite, "sort_order": project.sortOrder, "user_id": userId,
+            ]
+            do {
+                if let sid = project.supabaseId { try await upsert(table: "projects", id: sid, body: body) }
+                else { project.supabaseId = try await insert(table: "projects", body: body) }
+                project.syncStatus = .synced
+                project.updatedAt  = .now
+            } catch { project.syncStatus = .failed }
+        }
+        try modelContext.save()
+    }
+
+    private func pushPendingLabels() async throws {
+        let pending = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<TaskLabel>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
+        let labels = try modelContext.fetch(descriptor)
+        for label in labels {
+            let body: [String: Any] = [
+                "name": label.name, "color_hex": label.colorHex, "is_favorite": label.isFavorite, "user_id": userId,
+            ]
+            do {
+                if let sid = label.supabaseId { try await upsert(table: "labels", id: sid, body: body) }
+                else { label.supabaseId = try await insert(table: "labels", body: body) }
+                label.syncStatus = .synced
+                label.updatedAt  = .now
+            } catch { label.syncStatus = .failed }
+        }
+        try modelContext.save()
+    }
+
+    private func pushPendingTasks() async throws {
+        let pending = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<GawinTask>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
+        let tasks = try modelContext.fetch(descriptor)
+        for task in tasks {
+            var body: [String: Any] = [
+                "title": task.title, "description": task.taskDescription,
+                "priority": task.priority.rawValue, "is_completed": task.isCompleted,
+                "is_inbox": task.isInbox, "sort_order": task.sortOrder,
+                "created_at": iso8601(task.createdAt), "user_id": userId,
+            ]
+            body["due_date"]     = task.dueDate.map { iso8601($0) } ?? NSNull()
+            body["completed_at"] = task.completedAt.map { iso8601($0) } ?? NSNull()
+            body["project_id"]   = task.project?.supabaseId ?? NSNull()
+
+            do {
+                if let sid = task.supabaseId { try await upsert(table: "tasks", id: sid, body: body) }
+                else { task.supabaseId = try await insert(table: "tasks", body: body) }
+                task.syncStatus = .synced
+                task.updatedAt  = .now
+
+                if let taskId = task.supabaseId {
+                    try await deleteWhere(table: "task_labels", column: "task_id", value: taskId)
+                    for label in task.labels where label.supabaseId != nil {
+                        _ = try? await insert(table: "task_labels", body: ["task_id": taskId, "label_id": label.supabaseId!])
+                    }
+                }
+            } catch { task.syncStatus = .failed }
+        }
+        try modelContext.save()
+    }
+
+    private func pushPendingSubtasks() async throws {
+        let pending = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<Subtask>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
+        let subtasks = try modelContext.fetch(descriptor)
+        for subtask in subtasks {
+            guard let taskSid = subtask.task?.supabaseId else { continue }
+            let body: [String: Any] = [
+                "title": subtask.title, "is_completed": subtask.isCompleted,
+                "sort_order": subtask.sortOrder, "task_id": taskSid, "user_id": userId,
+            ]
+            do {
+                if let sid = subtask.supabaseId { try await upsert(table: "subtasks", id: sid, body: body) }
+                else { subtask.supabaseId = try await insert(table: "subtasks", body: body) }
+                subtask.syncStatus = .synced
+                subtask.updatedAt  = .now
+            } catch { subtask.syncStatus = .failed }
+        }
+        try modelContext.save()
+    }
+
+    // MARK: - Push Tombstones (soft-deleted records)
+
+    private func pushTombstones() async throws {
+        // Tasks with deletedAt set — push tombstone then hard-delete locally
+        let tasks = try modelContext.fetch(FetchDescriptor<GawinTask>()).filter { $0.deletedAt != nil }
+        for task in tasks {
+            if let sid = task.supabaseId {
+                let tombstone: [String: Any] = ["deleted_at": iso8601(task.deletedAt!)]
+                try? await upsert(table: "tasks", id: sid, body: tombstone)
+            }
+            modelContext.delete(task) // Hard-delete locally after pushing tombstone
+        }
+
+        let projects = try modelContext.fetch(FetchDescriptor<Project>()).filter { $0.deletedAt != nil }
+        for project in projects {
+            if let sid = project.supabaseId {
+                try? await upsert(table: "projects", id: sid, body: ["deleted_at": iso8601(project.deletedAt!)])
+            }
+            modelContext.delete(project)
+        }
+
+        let labels = try modelContext.fetch(FetchDescriptor<TaskLabel>()).filter { $0.deletedAt != nil }
+        for label in labels {
+            if let sid = label.supabaseId {
+                try? await upsert(table: "labels", id: sid, body: ["deleted_at": iso8601(label.deletedAt!)])
+            }
+            modelContext.delete(label)
+        }
+
+        let subtasks = try modelContext.fetch(FetchDescriptor<Subtask>()).filter { $0.deletedAt != nil }
+        for subtask in subtasks {
+            if let sid = subtask.supabaseId {
+                try? await upsert(table: "subtasks", id: sid, body: ["deleted_at": iso8601(subtask.deletedAt!)])
+            }
+            modelContext.delete(subtask)
+        }
+
+        try modelContext.save()
+    }
+
+    // MARK: - Delete (Tombstone-based)
 
     func deleteRemoteTask(supabaseId: String) async {
         guard !userId.isEmpty else { return }
@@ -92,320 +543,21 @@ final class SupabaseSyncService {
         try? await deleteWhere(table: "tasks", column: "id", value: supabaseId)
     }
 
-    // MARK: - Push Projects
-
-    private func pushProjects() async throws {
-        let descriptor = FetchDescriptor<Project>(
-            predicate: #Predicate { $0.syncStatusRaw == "pending" }
-        )
-        let projects = try modelContext.fetch(descriptor)
-        for project in projects {
-            let body: [String: Any] = [
-                "name": project.name,
-                "color_hex": project.colorHex,
-                "icon": project.icon,
-                "is_favorite": project.isFavorite,
-                "sort_order": project.sortOrder,
-                "user_id": userId,
-            ]
-            do {
-                if let supabaseId = project.supabaseId {
-                    try await upsert(table: "projects", id: supabaseId, body: body)
-                } else {
-                    let id = try await insert(table: "projects", body: body)
-                    project.supabaseId = id
-                }
-                project.syncStatus = .synced
-                project.updatedAt  = .now
-            } catch {
-                project.syncStatus = .failed
-            }
-        }
-        try modelContext.save()
-    }
-
-    // MARK: - Push Labels
-
-    private func pushLabels() async throws {
-        let descriptor = FetchDescriptor<TaskLabel>(
-            predicate: #Predicate { $0.syncStatusRaw == "pending" }
-        )
-        let labels = try modelContext.fetch(descriptor)
-        for label in labels {
-            let body: [String: Any] = [
-                "name": label.name,
-                "color_hex": label.colorHex,
-                "is_favorite": label.isFavorite,
-                "user_id": userId,
-            ]
-            do {
-                if let supabaseId = label.supabaseId {
-                    try await upsert(table: "labels", id: supabaseId, body: body)
-                } else {
-                    let id = try await insert(table: "labels", body: body)
-                    label.supabaseId = id
-                }
-                label.syncStatus = .synced
-                label.updatedAt  = .now
-            } catch {
-                label.syncStatus = .failed
-            }
-        }
-        try modelContext.save()
-    }
-
-    // MARK: - Push Tasks
-
-    private func pushTasks() async throws {
-        let descriptor = FetchDescriptor<GawinTask>(
-            predicate: #Predicate { $0.syncStatusRaw == "pending" }
-        )
-        let tasks = try modelContext.fetch(descriptor)
-        for task in tasks {
-            var body: [String: Any] = [
-                "title": task.title,
-                "description": task.taskDescription,
-                "priority": task.priority.rawValue,
-                "is_completed": task.isCompleted,
-                "is_inbox": task.isInbox,
-                "sort_order": task.sortOrder,
-                "created_at": iso8601(task.createdAt),
-                "user_id": userId,
-            ]
-            body["due_date"]     = task.dueDate.map { iso8601($0) } ?? NSNull()
-            body["completed_at"] = task.completedAt.map { iso8601($0) } ?? NSNull()
-            body["project_id"]   = task.project?.supabaseId ?? NSNull()
-
-            do {
-                if let supabaseId = task.supabaseId {
-                    try await upsert(table: "tasks", id: supabaseId, body: body)
-                } else {
-                    let id = try await insert(table: "tasks", body: body)
-                    task.supabaseId = id
-                }
-                task.syncStatus = .synced
-                task.updatedAt  = .now
-
-                // Push task-label associations
-                if let taskId = task.supabaseId {
-                    try await deleteWhere(table: "task_labels", column: "task_id", value: taskId)
-                    for label in task.labels where label.supabaseId != nil {
-                        _ = try? await insert(table: "task_labels", body: [
-                            "task_id":  taskId,
-                            "label_id": label.supabaseId!,
-                        ])
-                    }
-                }
-            } catch {
-                task.syncStatus = .failed
-            }
-        }
-        try modelContext.save()
-    }
-
-    // MARK: - Push Subtasks
-
-    private func pushSubtasks() async throws {
-        let descriptor = FetchDescriptor<Subtask>(
-            predicate: #Predicate { $0.syncStatusRaw == "pending" }
-        )
-        let subtasks = try modelContext.fetch(descriptor)
-        for subtask in subtasks {
-            guard let taskSupabaseId = subtask.task?.supabaseId else { continue }
-            let body: [String: Any] = [
-                "title": subtask.title,
-                "is_completed": subtask.isCompleted,
-                "sort_order": subtask.sortOrder,
-                "task_id": taskSupabaseId,
-                "user_id": userId,
-            ]
-            do {
-                if let supabaseId = subtask.supabaseId {
-                    try await upsert(table: "subtasks", id: supabaseId, body: body)
-                } else {
-                    let id = try await insert(table: "subtasks", body: body)
-                    subtask.supabaseId = id
-                }
-                subtask.syncStatus = .synced
-                subtask.updatedAt  = .now
-            } catch {
-                subtask.syncStatus = .failed
-            }
-        }
-        try modelContext.save()
-    }
-
-    // MARK: - Pull Projects
-
-    private func pullProjects() async throws {
-        let remote: [[String: Any]] = try await fetchAll(table: "projects")
-        let local = try modelContext.fetch(FetchDescriptor<Project>())
-        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { p in p.supabaseId.map { ($0, p) } })
-
-        for row in remote {
-            guard let id = row["id"] as? String else { continue }
-            if let existing = localById[id] {
-                // Conflict resolution: skip if local changes are pending
-                guard existing.syncStatusRaw != SyncStatus.pending.rawValue else { continue }
-                existing.name       = row["name"]        as? String ?? existing.name
-                existing.colorHex   = row["color_hex"]   as? String ?? existing.colorHex
-                existing.icon       = row["icon"]        as? String ?? existing.icon
-                existing.isFavorite = row["is_favorite"] as? Bool   ?? existing.isFavorite
-                existing.sortOrder  = row["sort_order"]  as? Int    ?? existing.sortOrder
-                existing.syncStatus = .synced
-            } else {
-                let project = Project(
-                    name:       row["name"]        as? String ?? "Untitled",
-                    colorHex:   row["color_hex"]   as? String ?? "#7BA898",
-                    icon:       row["icon"]        as? String ?? "folder",
-                    isFavorite: row["is_favorite"] as? Bool   ?? false
-                )
-                project.sortOrder   = row["sort_order"] as? Int ?? 0
-                project.supabaseId  = id
-                project.syncStatus  = .synced
-                modelContext.insert(project)
-            }
-        }
-        try modelContext.save()
-    }
-
-    // MARK: - Pull Labels
-
-    private func pullLabels() async throws {
-        let remote: [[String: Any]] = try await fetchAll(table: "labels")
-        let local = try modelContext.fetch(FetchDescriptor<TaskLabel>())
-        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { l in l.supabaseId.map { ($0, l) } })
-
-        for row in remote {
-            guard let id = row["id"] as? String else { continue }
-            if let existing = localById[id] {
-                guard existing.syncStatusRaw != SyncStatus.pending.rawValue else { continue }
-                existing.name       = row["name"]        as? String ?? existing.name
-                existing.colorHex   = row["color_hex"]   as? String ?? existing.colorHex
-                existing.isFavorite = row["is_favorite"] as? Bool   ?? existing.isFavorite
-                existing.syncStatus = .synced
-            } else {
-                let label = TaskLabel(
-                    name:       row["name"]        as? String ?? "Untitled",
-                    colorHex:   row["color_hex"]   as? String ?? "#34C759",
-                    isFavorite: row["is_favorite"] as? Bool   ?? false
-                )
-                label.supabaseId  = id
-                label.syncStatus  = .synced
-                modelContext.insert(label)
-            }
-        }
-        try modelContext.save()
-    }
-
-    // MARK: - Pull Tasks
-
-    private func pullTasks() async throws {
-        let remote: [[String: Any]] = try await fetchAll(table: "tasks")
-        let local = try modelContext.fetch(FetchDescriptor<GawinTask>())
-        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { t in t.supabaseId.map { ($0, t) } })
-
-        let projects   = try modelContext.fetch(FetchDescriptor<Project>())
-        let projectById = Dictionary(uniqueKeysWithValues: projects.compactMap { p in p.supabaseId.map { ($0, p) } })
-
-        for row in remote {
-            guard let id = row["id"] as? String else { continue }
-
-            let title       = row["title"]        as? String ?? "Untitled"
-            let description = row["description"]  as? String ?? ""
-            let priority    = Priority(rawValue: row["priority"] as? Int ?? 0) ?? .none
-            let isCompleted = row["is_completed"] as? Bool ?? false
-            let isInbox     = row["is_inbox"]     as? Bool ?? true
-            let sortOrder   = row["sort_order"]   as? Int  ?? 0
-            let dueDate     = parseDate(row["due_date"])
-            let completedAt = parseDate(row["completed_at"])
-            let createdAt   = parseDate(row["created_at"]) ?? .now
-            let projectId   = row["project_id"]   as? String
-
-            if let existing = localById[id] {
-                guard existing.syncStatusRaw != SyncStatus.pending.rawValue else { continue }
-                existing.title           = title
-                existing.taskDescription = description
-                existing.priority        = priority
-                existing.isCompleted     = isCompleted
-                existing.isInbox         = isInbox
-                existing.sortOrder       = sortOrder
-                existing.dueDate         = dueDate
-                existing.completedAt     = completedAt
-                existing.syncStatus      = .synced
-                if let pid = projectId { existing.project = projectById[pid] }
-            } else {
-                let task = GawinTask(title: title, taskDescription: description, dueDate: dueDate, priority: priority, isInbox: isInbox)
-                task.isCompleted     = isCompleted
-                task.completedAt     = completedAt
-                task.sortOrder       = sortOrder
-                task.supabaseId      = id
-                task.createdAt       = createdAt
-                task.syncStatus      = .synced
-                if let pid = projectId { task.project = projectById[pid] }
-                modelContext.insert(task)
-            }
-        }
-        try modelContext.save()
-    }
-
-    // MARK: - Pull Subtasks
-
-    private func pullSubtasks() async throws {
-        let remote: [[String: Any]] = try await fetchAll(table: "subtasks")
-        let local  = try modelContext.fetch(FetchDescriptor<Subtask>())
-        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { s in s.supabaseId.map { ($0, s) } })
-
-        let tasks  = try modelContext.fetch(FetchDescriptor<GawinTask>())
-        let taskById = Dictionary(uniqueKeysWithValues: tasks.compactMap { t in t.supabaseId.map { ($0, t) } })
-
-        for row in remote {
-            guard let id = row["id"] as? String,
-                  let taskId = row["task_id"] as? String,
-                  let parentTask = taskById[taskId] else { continue }
-
-            let title       = row["title"]        as? String ?? "Untitled"
-            let isCompleted = row["is_completed"] as? Bool   ?? false
-            let sortOrder   = row["sort_order"]   as? Int    ?? 0
-
-            if let existing = localById[id] {
-                guard existing.syncStatusRaw != SyncStatus.pending.rawValue else { continue }
-                existing.title       = title
-                existing.isCompleted = isCompleted
-                existing.sortOrder   = sortOrder
-                existing.task        = parentTask
-                existing.syncStatus  = .synced
-            } else {
-                let subtask = Subtask(title: title, sortOrder: sortOrder)
-                subtask.isCompleted = isCompleted
-                subtask.supabaseId  = id
-                subtask.task        = parentTask
-                subtask.syncStatus  = .synced
-                modelContext.insert(subtask)
-            }
-        }
-        try modelContext.save()
-    }
-
     // MARK: - HTTP Helpers
 
     private func request(path: String, method: String, body: Data? = nil, headers: [String: String] = [:]) async throws -> Data {
         guard let url = URL(string: "\(baseURL)/\(path)") else { throw SyncError.invalidURL }
-
         var req = URLRequest(url: url)
         req.httpMethod = method
         req.setValue(apiKey, forHTTPHeaderField: "apikey")
-        // Always use service role key — RLS is "Allow all", user filtering is in code
         req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("return=representation", forHTTPHeaderField: "Prefer")
         headers.forEach { req.setValue($1, forHTTPHeaderField: $0) }
         if let body { req.httpBody = body }
-
         let (data, response) = try await session.data(for: req)
         if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            let message = String(data: data, encoding: .utf8) ?? "Unknown error"
-            throw SyncError.serverError(http.statusCode, message)
+            throw SyncError.serverError(http.statusCode, String(data: data, encoding: .utf8) ?? "Unknown")
         }
         return data
     }
@@ -422,9 +574,11 @@ final class SupabaseSyncService {
         _ = try await request(path: "\(table)?id=eq.\(id)", method: "PATCH", body: try JSONSerialization.data(withJSONObject: body))
     }
 
-    private func fetchAll(table: String) async throws -> [[String: Any]] {
-        // Filter by user_id so we only pull our own records
-        let path = userId.isEmpty ? table : "\(table)?user_id=eq.\(userId)"
+    private func fetchSince(table: String, since: Date?) async throws -> [[String: Any]] {
+        var path = "\(table)?user_id=eq.\(userId)&order=updated_at.asc"
+        if let since {
+            path += "&updated_at=gte.\(Self.isoFormatter.string(from: since))"
+        }
         let data = try await request(path: path, method: "GET")
         return (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
     }
@@ -436,16 +590,12 @@ final class SupabaseSyncService {
     // MARK: - Date Helpers
 
     private func iso8601(_ date: Date) -> String {
-        ISO8601DateFormatter().string(from: date)
+        Self.isoFormatter.string(from: date)
     }
 
     private func parseDate(_ value: Any?) -> Date? {
         guard let string = value as? String else { return nil }
-        let formatter = ISO8601DateFormatter()
-        formatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
-        if let date = formatter.date(from: string) { return date }
-        formatter.formatOptions = [.withInternetDateTime]
-        return formatter.date(from: string)
+        return Self.isoFormatter.date(from: string) ?? Self.isoFormatterBasic.date(from: string)
     }
 }
 
@@ -456,9 +606,9 @@ enum SyncError: LocalizedError {
 
     var errorDescription: String? {
         switch self {
-        case .invalidURL:                       return "Invalid Supabase URL"
-        case .missingId:                        return "Server response missing ID"
-        case .serverError(let code, let msg):   return "Server error \(code): \(msg)"
+        case .invalidURL:                     return "Invalid Supabase URL"
+        case .missingId:                      return "Server response missing ID"
+        case .serverError(let code, let msg): return "Server error \(code): \(msg)"
         }
     }
 }

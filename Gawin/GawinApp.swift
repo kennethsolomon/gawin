@@ -13,6 +13,8 @@ struct GawinApp: App {
     let container: ModelContainer
     @State private var authManager = AuthStateManager()
     @State private var networkMonitor = NetworkMonitor.shared
+    @State private var showSyncToast = false
+    @State private var syncService: SupabaseSyncService?
 
     init() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
@@ -24,19 +26,31 @@ struct GawinApp: App {
         WindowGroup {
             Group {
                 if authManager.isAuthenticated {
-                    TabRootView()
-                        .onAppear {
-                            updateBadge()
-                            triggerSync()
+                    ZStack(alignment: .top) {
+                        TabRootView()
+                            .onAppear {
+                                updateBadge()
+                                startSync()
+                            }
+                            .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                                updateBadge()
+                                startSync()
+                            }
+                            .onReceive(NotificationCenter.default.publisher(for: UIApplication.didEnterBackgroundNotification)) { _ in
+                                syncService?.stopPeriodicSync()
+                            }
+                            .onChange(of: networkMonitor.isConnected) { _, isConnected in
+                                if isConnected { triggerSync() }
+                            }
+                            .onOpenURL { url in handleURL(url) }
+
+                        // Sync toast
+                        if showSyncToast {
+                            syncToastView
+                                .transition(.move(edge: .top).combined(with: .opacity))
+                                .zIndex(100)
                         }
-                        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-                            updateBadge()
-                            triggerSync()
-                        }
-                        .onChange(of: networkMonitor.isConnected) { _, isConnected in
-                            if isConnected { triggerSync() }
-                        }
-                        .onOpenURL { url in handleURL(url) }
+                    }
                 } else {
                     LoginView()
                 }
@@ -45,6 +59,77 @@ struct GawinApp: App {
             .task { await authManager.restoreSession() }
         }
         .modelContainer(container)
+    }
+
+    // MARK: - Sync Toast
+
+    private var syncToastView: some View {
+        HStack(spacing: 8) {
+            Image(systemName: "arrow.triangle.2.circlepath")
+                .font(.caption)
+            Text("Updated from cloud")
+                .font(.caption.weight(.medium))
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 8)
+        .background(.ultraThinMaterial)
+        .clipShape(Capsule())
+        .shadow(color: .black.opacity(0.1), radius: 4, y: 2)
+        .padding(.top, 8)
+    }
+
+    private func showSyncToastBriefly() {
+        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
+            showSyncToast = true
+        }
+        Task {
+            try? await Task.sleep(for: .seconds(3))
+            withAnimation(.easeOut(duration: 0.3)) {
+                showSyncToast = false
+            }
+        }
+    }
+
+    // MARK: - Sync
+
+    @MainActor
+    private func startSync() {
+        let service = makeSyncService()
+        syncService = service
+
+        // Initial sync
+        Task {
+            await service.syncAll()
+            if service.appliedRemoteChanges > 0 {
+                showSyncToastBriefly()
+            }
+            updateBadge()
+        }
+
+        // Start 15-second periodic polling
+        service.startPeriodicSync()
+    }
+
+    @MainActor
+    private func triggerSync() {
+        guard authManager.isAuthenticated else { return }
+        let service = syncService ?? makeSyncService()
+        Task {
+            await service.syncAll()
+            if service.appliedRemoteChanges > 0 {
+                showSyncToastBriefly()
+            }
+            updateBadge()
+        }
+    }
+
+    @MainActor
+    private func makeSyncService() -> SupabaseSyncService {
+        SupabaseSyncService(
+            modelContext: container.mainContext,
+            userId: authManager.userId,
+            accessToken: authManager.accessToken
+        )
     }
 
     @MainActor
@@ -66,17 +151,6 @@ struct GawinApp: App {
     }
 
     @MainActor
-    private func triggerSync() {
-        guard authManager.isAuthenticated else { return }
-        let syncService = SupabaseSyncService(
-            modelContext: container.mainContext,
-            userId: authManager.userId,
-            accessToken: authManager.accessToken
-        )
-        Task { await syncService.pushAll() }
-    }
-
-    @MainActor
     private func updateBadge() {
         let service = TaskCompletionService(modelContext: container.mainContext)
         service.updateBadgeCount()
@@ -91,7 +165,6 @@ struct GawinApp: App {
 
         guard hasData == 0 else { return }
 
-        // Seed projects
         let inbox = Project(name: "Inbox", colorHex: "#7BA898", icon: "tray")
         let work = Project(name: "Work", colorHex: "#3D6B5E", icon: "briefcase")
         work.isFavorite = true
@@ -104,7 +177,6 @@ struct GawinApp: App {
         context.insert(personal)
         context.insert(health)
 
-        // Seed labels
         let urgent = TaskLabel(name: "urgent", colorHex: "#E06C75", isFavorite: true)
         let errand = TaskLabel(name: "errand", colorHex: "#D19A66")
         let meeting = TaskLabel(name: "meeting", colorHex: "#3D6B5E")
@@ -117,7 +189,6 @@ struct GawinApp: App {
         context.insert(home)
         context.insert(focus)
 
-        // Seed filters
         let highPriority = Filter(name: "High Priority", criteriaJSON: "{\"priorityRawValue\":3}", isFavorite: true)
         let overdueFilter = Filter(name: "Overdue", criteriaJSON: "{\"dueDateRange\":\"overdue\"}", isFavorite: true)
         context.insert(highPriority)

@@ -59,17 +59,11 @@ final class TaskCompletionService {
     // MARK: - Delete
 
     func deleteTask(_ task: GawinTask) {
-        let remoteId = task.supabaseId
-        modelContext.delete(task)
-
-        Task { @MainActor in
-            HapticManager.taskDeleted()
-            updateBadgeCount()
-            if let remoteId {
-                let syncService = SupabaseSyncService(modelContext: modelContext)
-                await syncService.deleteRemoteTask(supabaseId: remoteId)
-            }
-        }
+        HapticManager.taskDeleted()
+        task.deletedAt = .now
+        task.updatedAt = .now
+        task.syncStatus = .pending
+        updateBadgeCount()
     }
 
     // MARK: - Recurrence
@@ -107,7 +101,7 @@ final class TaskCompletionService {
 
         let descriptor = FetchDescriptor<GawinTask>(
             predicate: #Predicate<GawinTask> { task in
-                !task.isCompleted && task.dueDate != nil
+                !task.isCompleted && task.dueDate != nil && task.deletedAt == nil
             }
         )
 

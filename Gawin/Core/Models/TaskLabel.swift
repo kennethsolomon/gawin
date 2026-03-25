@@ -9,6 +9,7 @@ final class TaskLabel {
     var supabaseId: String?
     var syncStatusRaw: String?
     var updatedAt: Date?
+    var deletedAt: Date?
 
     var syncStatus: SyncStatus {
         get { syncStatusRaw.flatMap(SyncStatus.init) ?? .pending }

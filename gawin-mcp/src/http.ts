@@ -1,12 +1,60 @@
 import express from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
+import { createClient } from "@supabase/supabase-js";
 import { createServer } from "./server.js";
+
+const SUPABASE_URL = process.env.SUPABASE_URL!;
+const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY!;
+const GAWIN_USER_ID = process.env.GAWIN_USER_ID!;
+
+const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
 
 const app = express();
 app.use(express.json());
 
 app.get("/health", (_req, res) => {
   res.json({ ok: true, service: "gawin-mcp" });
+});
+
+// Lightweight sync check — returns whether any records changed since `since` timestamp
+// Also returns server time for clock-skew-safe sync cursor
+app.get("/sync/check", async (req, res) => {
+  try {
+    const since = req.query.since as string | undefined;
+    const serverTime = new Date().toISOString();
+
+    if (!since) {
+      // No cursor — assume changes exist (first sync)
+      return res.json({ hasChanges: true, serverTime });
+    }
+
+    // Check each table for records updated after `since` for this user
+    const tables = ["tasks", "projects", "labels", "subtasks"];
+    let hasChanges = false;
+
+    for (const table of tables) {
+      const { count } = await supabase
+        .from(table)
+        .select("*", { count: "exact", head: true })
+        .eq("user_id", GAWIN_USER_ID)
+        .gt("updated_at", since);
+
+      if ((count ?? 0) > 0) {
+        hasChanges = true;
+        break;
+      }
+    }
+
+    res.json({ hasChanges, serverTime });
+  } catch (error) {
+    const msg = error instanceof Error ? error.message : String(error);
+    res.status(500).json({ error: msg, hasChanges: true, serverTime: new Date().toISOString() });
+  }
+});
+
+// Server time endpoint — for initial sync cursor
+app.get("/sync/time", (_req, res) => {
+  res.json({ serverTime: new Date().toISOString() });
 });
 
 app.all("/mcp", async (req, res) => {

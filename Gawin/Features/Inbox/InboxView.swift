@@ -5,7 +5,7 @@ struct InboxView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AuthStateManager.self) private var auth
     @Query(
-        filter: #Predicate<GawinTask> { $0.isInbox && !$0.isCompleted },
+        filter: #Predicate<GawinTask> { $0.isInbox && !$0.isCompleted && $0.deletedAt == nil },
         sort: \GawinTask.sortOrder
     )
     private var tasks: [GawinTask]
@@ -185,14 +185,10 @@ struct InboxView: View {
     // MARK: - Single Delete
 
     private func deleteTask(_ task: GawinTask) {
-        let remoteId = task.supabaseId
-        modelContext.delete(task)
-        if let remoteId {
-            Task {
-                let syncService = SupabaseSyncService(modelContext: modelContext, userId: auth.userId, accessToken: auth.accessToken)
-                await syncService.deleteRemoteTask(supabaseId: remoteId)
-            }
-        }
+        // Tombstone: soft-delete locally, push will send tombstone then hard-delete
+        task.deletedAt = .now
+        task.updatedAt = .now
+        task.syncStatus = .pending
     }
 
     private func pushToRemote() async {

@@ -5,7 +5,7 @@ struct UpcomingView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AuthStateManager.self) private var auth
     @Query(
-        filter: #Predicate<GawinTask> { !$0.isCompleted && $0.dueDate != nil },
+        filter: #Predicate<GawinTask> { !$0.isCompleted && $0.dueDate != nil && $0.deletedAt == nil },
         sort: \GawinTask.dueDate
     )
     private var allDueTasks: [GawinTask]
@@ -222,14 +222,9 @@ struct UpcomingView: View {
     }
 
     private func deleteTask(_ task: GawinTask) {
-        let remoteId = task.supabaseId
-        modelContext.delete(task)
-        if let remoteId {
-            Task {
-                let syncService = SupabaseSyncService(modelContext: modelContext, userId: auth.userId, accessToken: auth.accessToken)
-                await syncService.deleteRemoteTask(supabaseId: remoteId)
-            }
-        }
+        task.deletedAt = .now
+        task.updatedAt = .now
+        task.syncStatus = .pending
     }
 
     private func pushToRemote() async {
