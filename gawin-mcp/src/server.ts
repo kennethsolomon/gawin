@@ -117,7 +117,6 @@ export function createServer(): McpServer {
         project_id:   projectId,
         is_inbox:     isInbox,
         user_id:      GAWIN_USER_ID,
-        sync_status:  "synced",
       }).select("id").single();
 
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
