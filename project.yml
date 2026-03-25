@@ -1,0 +1,61 @@
+name: Gawin
+options:
+  bundleIdPrefix: com.gawin
+  deploymentTarget:
+    iOS: "18.0"
+  xcodeVersion: "16.0"
+  generateEmptyDirectories: true
+
+settings:
+  base:
+    SWIFT_VERSION: "5.9"
+    MARKETING_VERSION: "1.0.0"
+    CURRENT_PROJECT_VERSION: "1"
+    GENERATE_INFOPLIST_FILE: true
+    TARGETED_DEVICE_FAMILY: "1,2"
+
+targets:
+  Gawin:
+    type: application
+    platform: iOS
+    sources:
+      - path: Gawin
+        excludes:
+          - "**/.DS_Store"
+    dependencies:
+      - target: GawinWidgetExtension
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gawin.app
+        INFOPLIST_KEY_CFBundleDisplayName: Gawin
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
+        INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: true
+        INFOPLIST_KEY_UILaunchScreen_Generation: true
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: UIInterfaceOrientationPortrait
+        INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        SWIFT_EMIT_LOC_STRINGS: true
+        DEVELOPMENT_TEAM: CL4Z3C7CSV
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "Apple Development"
+        INFOPLIST_FILE: Gawin/Info.plist
+        CODE_SIGN_ENTITLEMENTS: Gawin/Gawin.entitlements
+
+  GawinWidgetExtension:
+    type: app-extension
+    platform: iOS
+    sources:
+      - path: GawinWidget
+        excludes:
+          - "**/.DS_Store"
+      - path: Gawin/Core/Models
+      - path: Gawin/Core/Extensions
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gawin.app.widget
+        DEVELOPMENT_TEAM: CL4Z3C7CSV
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "Apple Development"
+        CODE_SIGN_ENTITLEMENTS: GawinWidget/GawinWidget.entitlements
+        INFOPLIST_FILE: GawinWidget/Info.plist

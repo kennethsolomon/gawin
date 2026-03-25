@@ -1,0 +1,120 @@
+import SwiftData
+import SwiftUI
+
+struct UpcomingView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(
+        filter: #Predicate<GawinTask> { !$0.isCompleted && $0.dueDate != nil },
+        sort: \GawinTask.dueDate
+    )
+    private var allDueTasks: [GawinTask]
+
+    @State private var selectedDate: Date = Date.now.startOfDay
+    @State private var completionService: TaskCompletionService?
+
+    private var weekDates: [Date] {
+        let calendar = Calendar.current
+        let today = Date.now.startOfDay
+        let weekday = calendar.component(.weekday, from: today)
+        let startOfWeek = calendar.date(byAdding: .day, value: -(weekday - 1), to: today)!
+        return (0..<7).compactMap { calendar.date(byAdding: .day, value: $0, to: startOfWeek) }
+    }
+
+    private var overdueTasks: [GawinTask] {
+        allDueTasks.filter { $0.isOverdue }
+    }
+
+    private var dateGroups: [(date: Date, tasks: [GawinTask])] {
+        let calendar = Calendar.current
+        let now = Date.now.startOfDay
+        var groups: [(date: Date, tasks: [GawinTask])] = []
+
+        for dayOffset in 0..<30 {
+            guard let date = calendar.date(byAdding: .day, value: dayOffset, to: now) else { continue }
+            let dayEnd = date.endOfDay
+            let dayTasks = allDueTasks.filter { task in
+                guard let dueDate = task.dueDate else { return false }
+                return dueDate >= date && dueDate <= dayEnd
+            }
+            if !dayTasks.isEmpty {
+                groups.append((date: date, tasks: dayTasks))
+            }
+        }
+        return groups
+    }
+
+    var body: some View {
+        VStack(spacing: 0) {
+            CompactWeekCalendarView(weekDates: weekDates, selectedDate: $selectedDate)
+                .padding(.horizontal)
+                .background(Color(.systemBackground))
+
+            Divider()
+
+            if overdueTasks.isEmpty && dateGroups.isEmpty {
+                EmptyStateView(
+                    icon: "calendar",
+                    title: "Nothing upcoming",
+                    subtitle: "Scheduled tasks will appear here"
+                )
+            } else {
+                ScrollViewReader { proxy in
+                    List {
+                        if !overdueTasks.isEmpty {
+                            Section {
+                                ForEach(overdueTasks) { task in
+                                    NavigationLink {
+                                        TaskDetailView(task: task)
+                                    } label: {
+                                        TaskRowView(task: task) { completionService?.completeTask(task) }
+                                    }
+                                }
+                            } header: {
+                                SectionHeaderView(title: "Overdue", icon: "exclamationmark.circle", tint: .red)
+                            }
+                        }
+
+                        ForEach(dateGroups, id: \.date) { group in
+                            Section {
+                                ForEach(group.tasks) { task in
+                                    NavigationLink {
+                                        TaskDetailView(task: task)
+                                    } label: {
+                                        TaskRowView(task: task) { completionService?.completeTask(task) }
+                                    }
+                                }
+                            } header: {
+                                SectionHeaderView(title: group.date.sectionHeader)
+                            }
+                            .id(group.date)
+                        }
+                    }
+                    .listStyle(.plain)
+                    .onChange(of: selectedDate) { _, newDate in
+                        withAnimation {
+                            proxy.scrollTo(newDate, anchor: .top)
+                        }
+                    }
+                }
+            }
+        }
+        .navigationTitle("Upcoming")
+        .toolbar {
+            ToolbarItem(placement: .topBarTrailing) {
+                NavigationLink {
+                    ProfileView()
+                } label: {
+                    Image(systemName: "person.circle")
+                }
+            }
+        }
+        .task { completionService = TaskCompletionService(modelContext: modelContext) }
+    }
+}
+
+#Preview {
+    NavigationStack {
+        UpcomingView()
+    }
+    .modelContainer(PreviewContainer.sample)
+}

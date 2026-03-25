@@ -1,0 +1,286 @@
+import SwiftUI
+
+struct TextToken: Identifiable {
+    let id: String
+    let range: NSRange
+    let text: String
+    let type: TokenType
+    let color: Color
+}
+
+enum TokenType {
+    case project(String)
+    case label(String)
+    case priority(Priority)
+    case recurrence(RecurrenceFrequency, [Int])
+    case date(Date)
+}
+
+enum TokenDetector {
+
+    static func detect(
+        in text: String,
+        projects: [Project],
+        labels: [TaskLabel],
+        dismissed: Set<String>
+    ) -> [TextToken] {
+        guard !text.isEmpty else { return [] }
+
+        var tokens: [TextToken] = []
+        let ns = text as NSString
+        let full = NSRange(location: 0, length: ns.length)
+
+        detectMultiDayRecurrence(ns, full, dismissed, &tokens)
+        detectEveryKeyword(ns, full, dismissed, &tokens)
+        detectEverySingle(ns, full, dismissed, &tokens)
+        detectSingleWordRecurrence(ns, full, dismissed, &tokens)
+        detectPriority(ns, full, dismissed, &tokens)
+        detectProjects(ns, full, projects, dismissed, &tokens)
+        detectLabels(ns, full, labels, dismissed, &tokens)
+        detectMonthDayYear(ns, full, dismissed, &tokens)
+        detectMonthDay(ns, full, dismissed, &tokens)
+        detectDatePhrases(ns, full, dismissed, &tokens)
+        detectNextDay(ns, full, dismissed, &tokens)
+
+        return removeOverlaps(tokens)
+    }
+
+    /// Strip all token text from input to produce a clean title.
+    static func cleanTitle(from text: String, tokens: [TextToken]) -> String {
+        var result = text
+        for token in tokens.sorted(by: { $0.range.location > $1.range.location }) {
+            let ns = result as NSString
+            guard token.range.location + token.range.length <= ns.length else { continue }
+            result = ns.replacingCharacters(in: token.range, with: "")
+        }
+        return result
+            .replacingOccurrences(of: "\\s+", with: " ", options: .regularExpression)
+            .trimmingCharacters(in: .whitespaces)
+    }
+
+    // MARK: - Recurrence: multi-day "every mon wed fri"
+
+    private static func detectMultiDayRecurrence(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        let d = "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)"
+        let pattern = "\\bevery\\s+\(d)(?:\\s+\(d))+"
+        guard let rx = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            let daysStr = t.lowercased().replacingOccurrences(of: "every", with: "").trimmingCharacters(in: .whitespaces)
+            let days = daysStr.components(separatedBy: .whitespaces).filter { !$0.isEmpty }.compactMap { DateHelper.weekdayInt(from: $0) }
+            guard !days.isEmpty else { continue }
+            tokens.append(TextToken(id: "rec-\(m.range.location)", range: m.range, text: t, type: .recurrence(.weekly, days.sorted()), color: .purple))
+        }
+    }
+
+    // MARK: - Recurrence: "every weekday/weekend"
+
+    private static func detectEveryKeyword(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "\\bevery\\s+(weekday|weekend)\\b", options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            let kw = ns.substring(with: m.range(at: 1)).lowercased()
+            let days: [Int] = kw == "weekday" ? [2, 3, 4, 5, 6] : [1, 7]
+            tokens.append(TextToken(id: "rec-\(m.range.location)", range: m.range, text: t, type: .recurrence(.weekly, days), color: .purple))
+        }
+    }
+
+    // MARK: - Recurrence: "every monday", "every day", "every week", etc.
+
+    private static func detectEverySingle(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        let dayNames = "monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun"
+        let keywords = "day|week|month|year"
+        let pattern = "\\bevery\\s+(\(dayNames)|\(keywords))\\b"
+        guard let rx = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            let kw = ns.substring(with: m.range(at: 1)).lowercased()
+
+            let freq: RecurrenceFrequency
+            var days: [Int] = []
+
+            switch kw {
+            case "day": freq = .daily
+            case "week": freq = .weekly
+            case "month": freq = .monthly
+            case "year": freq = .yearly
+            default:
+                guard let wd = DateHelper.weekdayInt(from: kw) else { continue }
+                freq = .weekly; days = [wd]
+            }
+
+            tokens.append(TextToken(id: "rec-\(m.range.location)", range: m.range, text: t, type: .recurrence(freq, days), color: .purple))
+        }
+    }
+
+    // MARK: - Recurrence: single words
+
+    private static func detectSingleWordRecurrence(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "\\b(everyday|daily|weekly|monthly|yearly|annually)\\b", options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+
+            let freq: RecurrenceFrequency
+            switch t.lowercased() {
+            case "everyday", "daily": freq = .daily
+            case "weekly": freq = .weekly
+            case "monthly": freq = .monthly
+            case "yearly", "annually": freq = .yearly
+            default: continue
+            }
+
+            tokens.append(TextToken(id: "rec-\(m.range.location)", range: m.range, text: t, type: .recurrence(freq, []), color: .purple))
+        }
+    }
+
+    // MARK: - Priority
+
+    private static func detectPriority(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "!![1-4]") else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t) else { continue }
+            guard let lv = Int(String(t.last!)), let p = Priority(rawValue: lv), p != .none else { continue }
+            tokens.append(TextToken(id: "pri-\(m.range.location)", range: m.range, text: t, type: .priority(p), color: p.color))
+        }
+    }
+
+    // MARK: - Projects
+
+    private static func detectProjects(
+        _ ns: NSString, _ full: NSRange, _ projects: [Project], _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "#(\\w+)") else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            let name = ns.substring(with: m.range(at: 1))
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            guard let proj = projects.first(where: { $0.name.lowercased() == name.lowercased() }) else { continue }
+            tokens.append(TextToken(id: "proj-\(m.range.location)", range: m.range, text: t, type: .project(proj.name), color: Color(hex: proj.colorHex)))
+        }
+    }
+
+    // MARK: - Labels
+
+    private static func detectLabels(
+        _ ns: NSString, _ full: NSRange, _ labels: [TaskLabel], _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "@(\\w+)") else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            let name = ns.substring(with: m.range(at: 1))
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            guard let lbl = labels.first(where: { $0.name.lowercased() == name.lowercased() }) else { continue }
+            tokens.append(TextToken(id: "lbl-\(m.range.location)", range: m.range, text: t, type: .label(lbl.name), color: Color(hex: lbl.colorHex)))
+        }
+    }
+
+    // MARK: - Dates
+
+    private static let months = "january|february|march|april|may|june|july|august|september|october|november|december|jan|feb|mar|apr|jun|jul|aug|sep|oct|nov|dec"
+
+    private static func detectMonthDayYear(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "\\b(\(months))\\s+(\\d{1,2}),?\\s*(\\d{4})\\b", options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            guard let mo = DateHelper.monthMap[ns.substring(with: m.range(at: 1)).lowercased()],
+                  let day = Int(ns.substring(with: m.range(at: 2))),
+                  let yr = Int(ns.substring(with: m.range(at: 3))) else { continue }
+            var c = DateComponents(); c.year = yr; c.month = mo; c.day = day
+            guard let date = Calendar.current.date(from: c) else { continue }
+            tokens.append(TextToken(id: "date-\(m.range.location)", range: m.range, text: t, type: .date(date), color: .blue))
+        }
+    }
+
+    private static func detectMonthDay(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        guard let rx = try? NSRegularExpression(pattern: "\\b(\(months))\\s+(\\d{1,2})\\b", options: .caseInsensitive) else { return }
+
+        for m in rx.matches(in: ns as String, range: full) {
+            let t = ns.substring(with: m.range)
+            guard !dismissed.contains(t.lowercased()) else { continue }
+            guard let mo = DateHelper.monthMap[ns.substring(with: m.range(at: 1)).lowercased()],
+                  let day = Int(ns.substring(with: m.range(at: 2))) else { continue }
+            let cal = Calendar.current
+            var c = DateComponents(); c.month = mo; c.day = day
+            let yr = cal.component(.year, from: .now); c.year = yr
+            guard var date = cal.date(from: c) else { continue }
+            if date < Date.now.startOfDay { c.year = yr + 1; date = cal.date(from: c) ?? date }
+            tokens.append(TextToken(id: "date-\(m.range.location)", range: m.range, text: t, type: .date(date), color: .blue))
+        }
+    }
+
+    private static func detectDatePhrases(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        let phrases: [(String, Date)] = [
+            ("this weekend", Date.thisWeekend),
+            ("next week", Date.nextWeek),
+            ("tomorrow", Date.tomorrow),
+            ("today", Date.now.startOfDay),
+        ]
+
+        for (phrase, date) in phrases {
+            let escaped = NSRegularExpression.escapedPattern(for: phrase)
+            guard let rx = try? NSRegularExpression(pattern: "\\b\(escaped)\\b", options: .caseInsensitive) else { continue }
+            for m in rx.matches(in: ns as String, range: full) {
+                let t = ns.substring(with: m.range)
+                guard !dismissed.contains(t.lowercased()) else { continue }
+                tokens.append(TextToken(id: "date-\(m.range.location)", range: m.range, text: t, type: .date(date), color: .blue))
+            }
+        }
+    }
+
+    private static func detectNextDay(
+        _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
+    ) {
+        for (name, weekday) in DateHelper.weekdayMap {
+            let pat = "\\bnext\\s+\(NSRegularExpression.escapedPattern(for: name))\\b"
+            guard let rx = try? NSRegularExpression(pattern: pat, options: .caseInsensitive) else { continue }
+            for m in rx.matches(in: ns as String, range: full) {
+                let t = ns.substring(with: m.range)
+                guard !dismissed.contains(t.lowercased()) else { continue }
+                tokens.append(TextToken(id: "date-\(m.range.location)", range: m.range, text: t, type: .date(Date.nextWeekday(weekday)), color: .blue))
+            }
+        }
+    }
+
+    // MARK: - Overlap Resolution
+
+    private static func removeOverlaps(_ tokens: [TextToken]) -> [TextToken] {
+        let sorted = tokens.sorted { $0.range.location < $1.range.location }
+        var result: [TextToken] = []
+        for token in sorted {
+            if !result.contains(where: { NSIntersectionRange($0.range, token.range).length > 0 }) {
+                result.append(token)
+            }
+        }
+        return result
+    }
+}

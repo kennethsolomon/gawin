@@ -1,0 +1,121 @@
+import SwiftData
+import SwiftUI
+import UserNotifications
+
+@Observable
+@MainActor
+final class TaskCompletionService {
+    private let modelContext: ModelContext
+    private let recurrenceEngine = RecurrenceEngine()
+
+    init(modelContext: ModelContext) {
+        self.modelContext = modelContext
+    }
+
+    // MARK: - Complete
+
+    func completeTask(_ task: GawinTask) {
+        HapticManager.success()
+
+        withAnimation(.snappy(duration: 0.35)) {
+            task.isCompleted = true
+            task.completedAt = .now
+
+            spawnNextRecurrence(for: task)
+            try? modelContext.save()
+        }
+
+        updateBadgeCount()
+        triggerSync()
+    }
+
+    // MARK: - Uncomplete
+
+    func uncompleteTask(_ task: GawinTask) {
+        withAnimation {
+            task.isCompleted = false
+            task.completedAt = nil
+            try? modelContext.save()
+        }
+
+        updateBadgeCount()
+        triggerSync()
+    }
+
+    // MARK: - Toggle
+
+    func toggleCompletion(_ task: GawinTask) {
+        if task.isCompleted {
+            uncompleteTask(task)
+        } else {
+            completeTask(task)
+        }
+    }
+
+    // MARK: - Delete
+
+    func deleteTask(_ task: GawinTask) {
+        withAnimation {
+            modelContext.delete(task)
+            try? modelContext.save()
+        }
+
+        updateBadgeCount()
+        triggerSync()
+    }
+
+    // MARK: - Recurrence
+
+    private func spawnNextRecurrence(for task: GawinTask) {
+        guard let rule = task.recurringRule,
+              let dueDate = task.dueDate,
+              let nextDate = recurrenceEngine.nextOccurrence(rule: rule, after: dueDate) else { return }
+
+        let newTask = GawinTask(
+            title: task.title,
+            taskDescription: task.taskDescription,
+            dueDate: nextDate,
+            priority: task.priority,
+            isInbox: task.isInbox
+        )
+        newTask.project = task.project
+        newTask.labels = task.labels
+
+        let newRule = RecurringRule(
+            frequency: rule.frequency,
+            interval: rule.interval,
+            daysOfWeek: rule.daysOfWeek,
+            endDate: rule.endDate
+        )
+        newTask.recurringRule = newRule
+        modelContext.insert(newRule)
+        modelContext.insert(newTask)
+    }
+
+    // MARK: - Badge Count
+
+    func updateBadgeCount() {
+        let today = Calendar.current.startOfDay(for: .now)
+        let tomorrow = Calendar.current.date(byAdding: .day, value: 1, to: today)!
+
+        var descriptor = FetchDescriptor<GawinTask>(
+            predicate: #Predicate<GawinTask> { task in
+                !task.isCompleted && task.dueDate != nil && task.dueDate! < tomorrow
+            }
+        )
+        descriptor.propertiesToFetch = []
+
+        let count = (try? modelContext.fetchCount(descriptor)) ?? 0
+
+        UNUserNotificationCenter.current().setBadgeCount(count)
+    }
+
+    func requestBadgePermission() {
+        UNUserNotificationCenter.current().requestAuthorization(options: [.badge]) { _, _ in }
+    }
+
+    private func triggerSync() {
+        let syncService = SupabaseSyncService(modelContext: modelContext)
+        Task { await syncService.pushAll() }
+    }
+}

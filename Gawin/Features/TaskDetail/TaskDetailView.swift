@@ -1,0 +1,290 @@
+import SwiftData
+import SwiftUI
+
+struct TaskDetailView: View {
+    @Environment(\.modelContext) private var modelContext
+    @Query(sort: \Project.name) private var allProjects: [Project]
+    @Query(sort: \TaskLabel.name) private var allLabels: [TaskLabel]
+
+    @Bindable var task: GawinTask
+
+    @State private var completionService: TaskCompletionService?
+    @State private var newSubtaskTitle = ""
+    @State private var showReminderPicker = false
+    @State private var reminderDate = Date.now
+
+    var body: some View {
+        Form {
+            Section {
+                TextField("Task name", text: $task.title)
+                    .font(.title3)
+
+                TextField("Description", text: $task.taskDescription, axis: .vertical)
+                    .lineLimit(2...5)
+            }
+
+            subtasksSection
+
+            Section {
+                dueDateRow
+                priorityPicker
+            }
+
+            Section {
+                projectPicker
+            }
+
+            labelsSection
+
+            remindersSection
+
+            if task.recurringRule != nil {
+                Section("Recurrence") {
+                    if let rule = task.recurringRule {
+                        HStack {
+                            Image(systemName: "repeat")
+                            Text(describeRule(rule))
+                        }
+                    }
+                }
+            }
+
+            Section {
+                Button {
+                    completionService?.toggleCompletion(task)
+                } label: {
+                    SwiftUI.Label(
+                        task.isCompleted ? "Mark Incomplete" : "Mark Complete",
+                        systemImage: task.isCompleted ? "circle" : "checkmark.circle"
+                    )
+                }
+            }
+        }
+        .navigationTitle("Task Details")
+        .navigationBarTitleDisplayMode(.inline)
+        .onDisappear {
+            try? modelContext.save()
+            completionService?.updateBadgeCount()
+        }
+        .task { completionService = TaskCompletionService(modelContext: modelContext) }
+    }
+
+    @ViewBuilder
+    private var dueDateRow: some View {
+        HStack {
+            SwiftUI.Label("Due Date", systemImage: "calendar")
+            Spacer()
+            if let dueDate = task.dueDate {
+                DatePicker("", selection: Binding(
+                    get: { dueDate },
+                    set: { task.dueDate = $0 }
+                ), displayedComponents: [.date])
+                .labelsHidden()
+
+                Button { task.dueDate = nil } label: {
+                    Image(systemName: "xmark.circle.fill")
+                        .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            } else {
+                Button("Add") { task.dueDate = Date.now.startOfDay }
+            }
+        }
+    }
+
+    private var priorityPicker: some View {
+        Picker(selection: $task.priority) {
+            ForEach(Priority.allCases) { p in
+                SwiftUI.Label(p.label, systemImage: p.iconName).tag(p)
+            }
+        } label: {
+            SwiftUI.Label("Priority", systemImage: "flag")
+        }
+    }
+
+    private var projectPicker: some View {
+        Picker(selection: Binding(
+            get: { task.project?.name ?? "Inbox" },
+            set: { name in
+                task.project = allProjects.first { $0.name == name }
+                task.isInbox = task.project == nil
+            }
+        )) {
+            Text("Inbox").tag("Inbox")
+            ForEach(allProjects) { project in
+                SwiftUI.Label(project.name, systemImage: project.icon).tag(project.name)
+            }
+        } label: {
+            SwiftUI.Label("Project", systemImage: "folder")
+        }
+    }
+
+    // MARK: - Subtasks
+
+    private var sortedSubtasks: [Subtask] {
+        task.subtasks.sorted { $0.sortOrder < $1.sortOrder }
+    }
+
+    @ViewBuilder
+    private var subtasksSection: some View {
+        Section {
+            ForEach(sortedSubtasks) { subtask in
+                HStack(spacing: 10) {
+                    Button {
+                        HapticManager.light()
+                        withAnimation(.snappy(duration: 0.25)) {
+                            subtask.isCompleted.toggle()
+                        }
+                    } label: {
+                        Image(systemName: subtask.isCompleted ? "checkmark.circle.fill" : "circle")
+                            .foregroundStyle(subtask.isCompleted ? .green : .secondary)
+                    }
+                    .buttonStyle(.plain)
+
+                    Text(subtask.title)
+                        .strikethrough(subtask.isCompleted)
+                        .foregroundStyle(subtask.isCompleted ? .secondary : .primary)
+
+                    Spacer()
+                }
+            }
+            .onDelete { offsets in
+                let sorted = sortedSubtasks
+                for index in offsets {
+                    modelContext.delete(sorted[index])
+                }
+            }
+
+            HStack(spacing: 10) {
+                Image(systemName: "plus.circle")
+                    .foregroundStyle(Color.accentColor)
+                TextField("Add subtask", text: $newSubtaskTitle)
+                    .onSubmit {
+                        addSubtask()
+                    }
+            }
+        } header: {
+            HStack {
+                Text("Subtasks")
+                Spacer()
+                if !task.subtasks.isEmpty {
+                    let done = task.subtasks.filter(\.isCompleted).count
+                    Text("\(done)/\(task.subtasks.count)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func addSubtask() {
+        let title = newSubtaskTitle.trimmingCharacters(in: .whitespaces)
+        guard !title.isEmpty else { return }
+        let subtask = Subtask(title: title, sortOrder: task.subtasks.count)
+        task.subtasks.append(subtask)
+        modelContext.insert(subtask)
+        newSubtaskTitle = ""
+    }
+
+    private var labelsSection: some View {
+        Section("Labels") {
+            ForEach(allLabels) { label in
+                let isSelected = task.labels.contains { $0.id == label.id }
+                Button {
+                    if isSelected {
+                        task.labels.removeAll { $0.id == label.id }
+                    } else {
+                        task.labels.append(label)
+                    }
+                } label: {
+                    HStack {
+                        Image(systemName: "tag")
+                            .foregroundStyle(Color(hex: label.colorHex))
+                        Text(label.name)
+                            .foregroundStyle(.primary)
+                        Spacer()
+                        if isSelected {
+                            Image(systemName: "checkmark")
+                                .foregroundStyle(Color.accentColor)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // MARK: - Reminders
+
+    @ViewBuilder
+    private var remindersSection: some View {
+        Section("Reminders") {
+            ForEach(task.reminders.sorted(by: { $0.date < $1.date })) { reminder in
+                HStack {
+                    Image(systemName: "bell.fill")
+                        .foregroundStyle(reminder.date < .now ? .secondary : Color.accentColor)
+                        .font(.caption)
+                    Text(reminder.date, style: .date)
+                    Text(reminder.date, style: .time)
+                    Spacer()
+                }
+            }
+            .onDelete { offsets in
+                let sorted = task.reminders.sorted(by: { $0.date < $1.date })
+                for index in offsets {
+                    let reminder = sorted[index]
+                    NotificationService.cancelReminder(taskId: task.title, at: reminder.date)
+                    modelContext.delete(reminder)
+                }
+            }
+
+            if showReminderPicker {
+                DatePicker("Reminder", selection: $reminderDate)
+                    .datePickerStyle(.compact)
+
+                HStack {
+                    Button("Cancel") {
+                        showReminderPicker = false
+                    }
+                    Spacer()
+                    Button("Add") {
+                        let reminder = Reminder(date: reminderDate, type: .atTime)
+                        task.reminders.append(reminder)
+                        modelContext.insert(reminder)
+                        NotificationService.scheduleReminder(taskTitle: task.title, taskId: task.title, at: reminderDate)
+                        showReminderPicker = false
+                    }
+                    .fontWeight(.semibold)
+                }
+            } else {
+                Button {
+                    reminderDate = task.dueDate ?? Calendar.current.date(byAdding: .hour, value: 1, to: .now)!
+                    showReminderPicker = true
+                } label: {
+                    SwiftUI.Label("Add Reminder", systemImage: "bell.badge.plus")
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+        }
+    }
+
+    private func describeRule(_ rule: RecurringRule) -> String {
+        switch rule.frequency {
+        case .daily: return "Every day"
+        case .weekly:
+            if rule.daysOfWeek.isEmpty { return "Weekly" }
+            let names = rule.daysOfWeek.map { DateHelper.weekdayName(from: $0) }
+            return "Every \(names.joined(separator: ", "))"
+        case .monthly: return "Monthly"
+        case .yearly: return "Yearly"
+        }
+    }
+}
+
+#Preview {
+    NavigationStack {
+        TaskDetailView(
+            task: GawinTask(title: "Sample task", dueDate: .now, priority: .high)
+        )
+    }
+    .modelContainer(PreviewContainer.sample)
+}
