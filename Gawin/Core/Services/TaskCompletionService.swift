@@ -60,10 +60,8 @@ final class TaskCompletionService {
 
     func deleteTask(_ task: GawinTask) {
         HapticManager.taskDeleted()
-        withAnimation {
-            modelContext.delete(task)
-            try? modelContext.save()
-        }
+        modelContext.delete(task)
+        try? modelContext.save()
 
         updateBadgeCount()
         triggerSync()
