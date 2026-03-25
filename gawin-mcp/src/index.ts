@@ -311,6 +311,14 @@ async function main() {
     const app = express();
     const port = parseInt(process.env.PORT || "3000", 10);
 
+    app.use((_req, res, next) => {
+      res.header("Access-Control-Allow-Origin", "*");
+      res.header("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
+      res.header("Access-Control-Allow-Headers", "Content-Type, Authorization, Mcp-Session-Id");
+      if (_req.method === "OPTIONS") { res.sendStatus(204); return; }
+      next();
+    });
+
     app.get("/health", (_req, res) => {
       res.json({ status: "ok", server: "gawin-mcp" });
     });
