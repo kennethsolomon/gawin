@@ -65,6 +65,15 @@ final class SupabaseSyncService {
         isSyncing = false
     }
 
+    func deleteRemoteTask(supabaseId: String) async {
+        guard !userId.isEmpty else { return }
+        try? await deleteWhere(table: "task_labels", column: "task_id", value: supabaseId)
+        try? await deleteWhere(table: "subtasks", column: "task_id", value: supabaseId)
+        try? await deleteWhere(table: "reminders", column: "task_id", value: supabaseId)
+        try? await deleteWhere(table: "recurring_rules", column: "task_id", value: supabaseId)
+        try? await deleteWhere(table: "tasks", column: "id", value: supabaseId)
+    }
+
     // MARK: - Push Projects
 
     private func pushProjects() async throws {

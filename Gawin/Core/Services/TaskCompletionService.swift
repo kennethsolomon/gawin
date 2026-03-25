@@ -60,11 +60,16 @@ final class TaskCompletionService {
 
     func deleteTask(_ task: GawinTask) {
         HapticManager.taskDeleted()
+        let remoteId = task.supabaseId
         modelContext.delete(task)
         try? modelContext.save()
 
         updateBadgeCount()
-        triggerSync()
+
+        if let remoteId {
+            let syncService = SupabaseSyncService(modelContext: modelContext)
+            Task { await syncService.deleteRemoteTask(supabaseId: remoteId) }
+        }
     }
 
     // MARK: - Recurrence
