@@ -134,6 +134,7 @@ struct TaskDetailView: View {
                         .foregroundStyle(.secondary)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Remove due date")
             } else {
                 Button("Add") { task.dueDate = Date.now.startOfDay }
             }
@@ -188,6 +189,7 @@ struct TaskDetailView: View {
                             .foregroundStyle(subtask.isCompleted ? .green : .secondary)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel(subtask.isCompleted ? "Mark subtask incomplete" : "Mark subtask complete")
 
                     Text(subtask.title)
                         .strikethrough(subtask.isCompleted)
@@ -349,6 +351,7 @@ struct TaskDetailView: View {
                             .foregroundStyle(Color.accentColor)
                     }
                     .buttonStyle(.plain)
+                    .accessibilityLabel("Send comment")
                 }
             }
         } header: {

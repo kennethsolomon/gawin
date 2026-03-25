@@ -111,6 +111,7 @@ struct CompactWeekCalendarView: View {
                         )
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel(date.formatted(.dateTime.weekday(.wide).month(.wide).day()))
             }
         }
         .padding(.horizontal, 4)

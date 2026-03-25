@@ -83,6 +83,7 @@ struct ProfileView: View {
                                     }
                             }
                             .buttonStyle(.plain)
+                            .accessibilityLabel("\(item.name) accent color")
                         }
                     }
                 }

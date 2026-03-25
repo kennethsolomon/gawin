@@ -55,6 +55,7 @@ struct TodayView: View {
                     ProfileView()
                 } label: {
                     Image(systemName: "person.circle")
+                        .accessibilityLabel("Profile")
                 }
             }
         }

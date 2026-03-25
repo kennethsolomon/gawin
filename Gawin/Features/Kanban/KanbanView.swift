@@ -171,6 +171,7 @@ struct KanbanView: View {
                         .foregroundStyle(color)
                 }
                 .buttonStyle(.plain)
+                .accessibilityLabel("Move task forward")
             }
         }
         .padding(10)

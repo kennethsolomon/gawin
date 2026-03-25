@@ -77,6 +77,7 @@ struct FocusTimerView: View {
                             .background(Color(.systemGray5))
                             .clipShape(Circle())
                     }
+                    .accessibilityLabel("Reset timer")
 
                     Button {
                         toggleTimer()
@@ -88,6 +89,7 @@ struct FocusTimerView: View {
                             .background(isBreak ? .green : Color.accentColor)
                             .clipShape(Circle())
                     }
+                    .accessibilityLabel(isRunning ? "Pause timer" : "Start timer")
 
                     Button {
                         skipPhase()
@@ -99,6 +101,7 @@ struct FocusTimerView: View {
                             .background(Color(.systemGray5))
                             .clipShape(Circle())
                     }
+                    .accessibilityLabel("Skip phase")
                 }
 
                 Spacer()

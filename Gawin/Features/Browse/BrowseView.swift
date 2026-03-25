@@ -241,6 +241,7 @@ struct BrowseView: View {
                     ProfileView()
                 } label: {
                     Image(systemName: "person.circle")
+                        .accessibilityLabel("Profile")
                 }
             }
         }
@@ -277,6 +278,7 @@ struct BrowseView: View {
                 Image(systemName: "star.fill")
                     .font(.caption)
                     .foregroundStyle(.yellow)
+                    .accessibilityLabel("Favorite")
             }
             let count = project.tasks.filter { !$0.isCompleted }.count
             Text("\(count)")
