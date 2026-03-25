@@ -24,10 +24,10 @@ struct UpcomingView: View {
         allDueTasks.filter { $0.isOverdue }
     }
 
-    private var dateGroups: [(date: Date, tasks: [GawinTask])] {
+    private var dateGroups: [(date: Date, projectGroups: [(projectName: String, projectColor: String, projectIcon: String, tasks: [GawinTask])])] {
         let calendar = Calendar.current
         let now = Date.now.startOfDay
-        var groups: [(date: Date, tasks: [GawinTask])] = []
+        var groups: [(date: Date, projectGroups: [(projectName: String, projectColor: String, projectIcon: String, tasks: [GawinTask])])] = []
 
         for dayOffset in 0..<30 {
             guard let date = calendar.date(byAdding: .day, value: dayOffset, to: now) else { continue }
@@ -37,7 +37,14 @@ struct UpcomingView: View {
                 return dueDate >= date && dueDate <= dayEnd
             }
             if !dayTasks.isEmpty {
-                groups.append((date: date, tasks: dayTasks))
+                var byProject: [(projectName: String, projectColor: String, projectIcon: String, tasks: [GawinTask])] = []
+                let grouped = Dictionary(grouping: dayTasks) { $0.project?.name ?? "Inbox" }
+                for (name, tasks) in grouped.sorted(by: { $0.key < $1.key }) {
+                    let color = tasks.first?.project?.colorHex ?? "#7BA898"
+                    let icon = tasks.first?.project?.icon ?? "tray"
+                    byProject.append((projectName: name, projectColor: color, projectIcon: icon, tasks: tasks))
+                }
+                groups.append((date: date, projectGroups: byProject))
             }
         }
         return groups
@@ -76,11 +83,23 @@ struct UpcomingView: View {
 
                         ForEach(dateGroups, id: \.date) { group in
                             Section {
-                                ForEach(group.tasks) { task in
-                                    NavigationLink {
-                                        TaskDetailView(task: task)
-                                    } label: {
-                                        TaskRowView(task: task) { completionService?.completeTask(task) }
+                                ForEach(group.projectGroups, id: \.projectName) { projectGroup in
+                                    HStack(spacing: 6) {
+                                        Image(systemName: projectGroup.projectIcon)
+                                            .font(.caption)
+                                            .foregroundStyle(Color(hex: projectGroup.projectColor))
+                                        Text(projectGroup.projectName)
+                                            .font(.subheadline.weight(.medium))
+                                            .foregroundStyle(.secondary)
+                                    }
+                                    .listRowSeparator(.hidden)
+
+                                    ForEach(projectGroup.tasks) { task in
+                                        NavigationLink {
+                                            TaskDetailView(task: task)
+                                        } label: {
+                                            TaskRowView(task: task) { completionService?.completeTask(task) }
+                                        }
                                     }
                                 }
                             } header: {
