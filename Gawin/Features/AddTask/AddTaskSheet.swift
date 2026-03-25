@@ -5,6 +5,7 @@ struct AddTaskSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \Project.name) private var allProjects: [Project]
     @Query(sort: \TaskLabel.name) private var allLabels: [TaskLabel]
+    @Query(sort: \Filter.name) private var allFilters: [Filter]
 
     @Binding var isPresented: Bool
 
@@ -21,6 +22,10 @@ struct AddTaskSheet: View {
     @State private var showDatePicker = false
     @State private var isInputFocused = true
     @FocusState private var isDescriptionFocused: Bool
+
+    private var sortedFilters: [Filter] {
+        allFilters.sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
+    }
 
     // MARK: - Token Detection
 
@@ -337,7 +342,7 @@ struct AddTaskSheet: View {
     // MARK: - Autocomplete
 
     private enum AutocompleteType {
-        case project, label, priority
+        case project, label, filter
     }
 
     private var autocompleteState: (type: AutocompleteType, query: String)? {
@@ -346,7 +351,7 @@ struct AddTaskSheet: View {
             if !after.contains(" ") {
                 let full = "!!" + after
                 if !textTokens.contains(where: { $0.text.lowercased() == full.lowercased() }) {
-                    return (.priority, after.lowercased())
+                    return (.filter, after.lowercased())
                 }
             }
         }
@@ -395,13 +400,15 @@ struct AddTaskSheet: View {
                     titleForItem: { $0.name },
                     onSelect: { selectLabel($0) }
                 )
-            case .priority:
-                let priorities = Priority.allCases.filter { $0 != .none }
+            case .filter:
+                let filtered = state.query.isEmpty
+                    ? sortedFilters
+                    : sortedFilters.filter { $0.name.lowercased().hasPrefix(state.query) }
                 AutocompleteOverlay(
-                    items: priorities, icon: "flag.fill",
-                    colorForItem: { $0.color },
-                    titleForItem: { $0.label },
-                    onSelect: { selectPriority($0) }
+                    items: filtered, icon: "line.3.horizontal.decrease.circle",
+                    colorForItem: { _ in Color.accentColor },
+                    titleForItem: { $0.name },
+                    onSelect: { selectFilter($0) }
                 )
             }
         }
@@ -421,10 +428,28 @@ struct AddTaskSheet: View {
         }
     }
 
-    private func selectPriority(_ priority: Priority) {
+    private func selectFilter(_ filter: Filter) {
         if let range = inputText.range(of: "!!", options: .backwards) {
+            let index = (sortedFilters.firstIndex(where: { $0.id == filter.id }) ?? 0) + 1
             let before = String(inputText[..<range.lowerBound])
-            inputText = before + "!!\(priority.rawValue) "
+            inputText = before + "!!\(index) "
+        }
+
+        // Apply filter criteria to the task
+        if let data = filter.criteriaJSON.data(using: .utf8),
+           let criteria = try? JSONDecoder().decode(FilterCriteria.self, from: data) {
+            if let raw = criteria.priorityRawValue, let p = Priority(rawValue: raw) {
+                selectedPriority = p
+            }
+            if let projectName = criteria.projectName {
+                selectedProject = allProjects.first { $0.name == projectName }
+            }
+            if let labelName = criteria.labelName {
+                if let label = allLabels.first(where: { $0.name == labelName }),
+                   !selectedLabels.contains(where: { $0.id == label.id }) {
+                    selectedLabels.append(label)
+                }
+            }
         }
     }
 

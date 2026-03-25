@@ -20,6 +20,8 @@ struct GawinApp: App {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         container = SharedModelContainer.makeContainer()
         seedDataIfNeeded()
+        ensurePriorityFilters()
+        ensureInboxLocked()
     }
 
     var body: some Scene {
@@ -203,5 +205,40 @@ struct GawinApp: App {
         context.insert(urgentFilter)
 
         try? context.save()
+    }
+
+    @MainActor
+    private func ensurePriorityFilters() {
+        let context = container.mainContext
+        let existing = (try? context.fetch(FetchDescriptor<Filter>())) ?? []
+        let lockedNames = Set(existing.filter { $0.isLocked == true }.map(\.name))
+
+        let priorities: [(String, Int, Int)] = [
+            ("Low", 1, 0), ("Medium", 2, 1), ("High", 3, 2), ("Urgent", 4, 3),
+        ]
+
+        for (name, rawValue, order) in priorities {
+            guard !lockedNames.contains(name) else { continue }
+            let filter = Filter(
+                name: name,
+                criteriaJSON: "{\"priorityRawValue\":\(rawValue)}",
+                isLocked: true,
+                sortOrder: order
+            )
+            context.insert(filter)
+        }
+        try? context.save()
+    }
+
+    @MainActor
+    private func ensureInboxLocked() {
+        let context = container.mainContext
+        let projects = (try? context.fetch(FetchDescriptor<Project>())) ?? []
+        if let inbox = projects.first(where: { $0.name == "Inbox" }) {
+            if inbox.isLocked != true {
+                inbox.isLocked = true
+                try? context.save()
+            }
+        }
     }
 }
