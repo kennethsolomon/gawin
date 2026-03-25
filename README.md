@@ -1,6 +1,21 @@
-# Gawin
+<p align="center">
+  <img src="Gawin/Assets.xcassets/AppIcon.appiconset/AppIcon-1024.png" alt="Gawin" width="120" style="border-radius: 22%">
+</p>
 
-A native iOS task manager built with SwiftUI and SwiftData, inspired by Todoist. Features smart natural-language input, recurring tasks, project/label organization, cloud sync via Supabase, home screen widgets, and an AI-accessible MCP server for Claude integration.
+<h1 align="center">Gawin</h1>
+
+<p align="center">A native iOS task manager built with SwiftUI and SwiftData, inspired by Todoist.<br>Smart natural-language input, recurring tasks, cloud sync via Supabase, home screen widgets,<br>and an AI-accessible MCP server for Claude integration.</p>
+
+<p align="center">
+  <img src="https://img.shields.io/badge/Swift-5.9+-F05138?style=flat&logo=swift&logoColor=white" alt="Swift">
+  <img src="https://img.shields.io/badge/iOS-18.0+-000000?style=flat&logo=apple&logoColor=white" alt="iOS">
+  <img src="https://img.shields.io/badge/SwiftUI-blue?style=flat" alt="SwiftUI">
+  <img src="https://img.shields.io/badge/SwiftData-purple?style=flat" alt="SwiftData">
+  <img src="https://img.shields.io/badge/Supabase-3ECF8E?style=flat&logo=supabase&logoColor=white" alt="Supabase">
+  <img src="https://img.shields.io/badge/License-MIT-green?style=flat" alt="License">
+</p>
+
+---
 
 ## Features
 
