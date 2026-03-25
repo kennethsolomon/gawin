@@ -89,11 +89,16 @@ struct AddTaskSheet: View {
                     taskInputFields
                     autocompleteSection
                     metadataSection
-                    controlsRow
                 }
                 .padding()
             }
             .scrollDismissesKeyboard(.interactively)
+            .safeAreaInset(edge: .bottom, spacing: 0) {
+                controlsRow
+                    .padding(.horizontal)
+                    .padding(.vertical, 8)
+                    .background(.ultraThinMaterial)
+            }
             .navigationTitle("New Task")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {

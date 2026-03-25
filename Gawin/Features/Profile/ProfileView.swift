@@ -49,23 +49,6 @@ struct ProfileView: View {
                 Button("Cancel", role: .cancel) { }
             }
 
-            Section {
-                HStack {
-                    Image(systemName: "person.circle.fill")
-                        .font(.system(size: 60))
-                        .foregroundStyle(Color.accentColor)
-                    VStack(alignment: .leading) {
-                        Text("My Profile")
-                            .font(.title2.bold())
-                        Text("Gawin Task Manager")
-                            .font(.subheadline)
-                            .foregroundStyle(.secondary)
-                    }
-                    .padding(.leading, 8)
-                }
-                .padding(.vertical, 8)
-            }
-
             Section("Appearance") {
                 Picker("Theme", selection: $appearanceMode) {
                     Text("System").tag("system")
