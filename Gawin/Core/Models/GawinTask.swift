@@ -39,6 +39,9 @@ final class GawinTask {
     @Relationship(deleteRule: .cascade)
     var subtasks: [Subtask]
 
+    @Relationship(deleteRule: .cascade)
+    var comments: [Comment]
+
     @Relationship(deleteRule: .nullify)
     var location: Location?
 
@@ -73,5 +76,6 @@ final class GawinTask {
         self.reminders = []
         self.attachments = []
         self.subtasks = []
+        self.comments = []
     }
 }

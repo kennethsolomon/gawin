@@ -91,6 +91,33 @@ Branch: `feature/offline-first-auth-sync`
 
 ---
 
+## Feature Expansion
+
+### Phase A — High Value
+
+- [x] A1: Fix notification taskId (use persistentModelID instead of title)
+- [x] A2: Task comments/notes — new Comment model + section in TaskDetailView
+- [x] A3: Drag to reschedule — long-press task in Upcoming to change due date
+- [x] A4: Bulk actions — multi-select mode with complete/move/delete toolbar
+
+### Phase B — Medium Effort
+
+- [ ] B1: Kanban board view — To Do / In Progress / Done columns with drag
+- [ ] B2: Focus mode — Pomodoro timer for a single task
+- [ ] B3: Natural language input improvements — "in 3 days", "end of month", "every other week"
+- [ ] B4: Widget data sharing — App Group scaffold (needs Apple Developer Account)
+
+### Phase C — Bigger Features
+
+- [ ] C1: Smart filters — saved custom queries with UI builder
+- [ ] C2: File attachments UI — photo picker + file import + preview
+
+### Phase D — Documentation
+
+- [ ] D1: Document all features in docs/features.md
+
+---
+
 ## Skipped (Apple Developer Account Required)
 
 - App Store submission + TestFlight upload

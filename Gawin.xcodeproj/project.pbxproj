@@ -53,6 +53,7 @@
 		812324F0BD78FAA3FA5A03E7 /* Color+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56ED2999CA6C86E2587C15BD /* Color+Extensions.swift */; };
 		81859CB899B3EB804E46397A /* AppTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DAB030759719337B8D8EA43 /* AppTab.swift */; };
 		81A5FEE7BECBA0F07A1B9476 /* SyncStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7215796D4496FDF8A507EF69 /* SyncStatus.swift */; };
+		82AE62929CDB962669E25904 /* Comment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5600C2D979C0CB3458908A /* Comment.swift */; };
 		8B98789307BB37733D30EA06 /* DateHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */; };
 		90EB103FA0451637592E4D8A /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865466BB70EDBF3DC97CA719 /* SearchView.swift */; };
 		92734D23BBAE7380EF650AAE /* SupabaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */; };
@@ -97,6 +98,7 @@
 		F6D1D4A64C2A994ECB8D0909 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 038DABBB81E963BD8A609946 /* EmptyStateView.swift */; };
 		FAAF7DB46E8DBF77176D572C /* PriorityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89F7CBB8F9E4DA7580D369DF /* PriorityBadge.swift */; };
 		FAE53E89C04E8738D554D64A /* Filter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38681D53681197DC29A21F8B /* Filter.swift */; };
+		FC5B0CF1F7D4F0EDE3D1CDA0 /* Comment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5600C2D979C0CB3458908A /* Comment.swift */; };
 		FD9DB2EE97C54E57960EB511 /* GawinTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF93963C4EFEBA459D56D3A /* GawinTask.swift */; };
 /* End PBXBuildFile section */
 
@@ -155,6 +157,7 @@
 		5523B56AE3944CB4C9E8F4AB /* LoginView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LoginView.swift; sourceTree = "<group>"; };
 		5633F6ED56528B9BF03B01EB /* DateRecurrenceSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateRecurrenceSheet.swift; sourceTree = "<group>"; };
 		56ED2999CA6C86E2587C15BD /* Color+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Color+Extensions.swift"; sourceTree = "<group>"; };
+		5A5600C2D979C0CB3458908A /* Comment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Comment.swift; sourceTree = "<group>"; };
 		5C0E13BC55401CA25486F3FB /* RecurrenceFrequency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceFrequency.swift; sourceTree = "<group>"; };
 		6020FEACF3F0DE4F8EE291E0 /* TaskLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLabel.swift; sourceTree = "<group>"; };
 		6A3A798700E34D9666B6FA8B /* FocusFilterIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusFilterIntent.swift; sourceTree = "<group>"; };
@@ -304,6 +307,7 @@
 			children = (
 				D29FB40D58672E64BA2B3B70 /* Attachment.swift */,
 				AA893E37D8B58F4CEE86574B /* AttachmentType.swift */,
+				5A5600C2D979C0CB3458908A /* Comment.swift */,
 				38681D53681197DC29A21F8B /* Filter.swift */,
 				2DF93963C4EFEBA459D56D3A /* GawinTask.swift */,
 				DC0A4DDFBDADCE693F5B2605 /* Location.swift */,
@@ -552,6 +556,7 @@
 				4B4B5A9F55A0311195DEC88E /* Attachment.swift in Sources */,
 				69B70D5DE484159AEF039511 /* AttachmentType.swift in Sources */,
 				F54FAFCFAFA5183E1F5930B0 /* Color+Extensions.swift in Sources */,
+				82AE62929CDB962669E25904 /* Comment.swift in Sources */,
 				DAA8B91A4C60D7AE23308824 /* Date+Extensions.swift in Sources */,
 				460FD87E00F20D93E0805A25 /* Filter.swift in Sources */,
 				FD9DB2EE97C54E57960EB511 /* GawinTask.swift in Sources */,
@@ -590,6 +595,7 @@
 				76FAAC8D975762B48A08505D /* AutocompleteOverlay.swift in Sources */,
 				3A76379DBF7A4DC724248E09 /* BrowseView.swift in Sources */,
 				812324F0BD78FAA3FA5A03E7 /* Color+Extensions.swift in Sources */,
+				FC5B0CF1F7D4F0EDE3D1CDA0 /* Comment.swift in Sources */,
 				E74C064811C2613425124573 /* CompactWeekCalendarView.swift in Sources */,
 				10078A8B5732FB6DCAE6D1D9 /* CompletedTasksView.swift in Sources */,
 				BD8A1539A2E380017FC7132A /* Date+Extensions.swift in Sources */,

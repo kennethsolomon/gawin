@@ -9,8 +9,12 @@ struct InboxView: View {
         sort: \GawinTask.sortOrder
     )
     private var tasks: [GawinTask]
+    @Query(sort: \Project.sortOrder) private var allProjects: [Project]
 
     @State private var completionService: TaskCompletionService?
+    @State private var editMode: EditMode = .inactive
+    @State private var selectedTasks: Set<PersistentIdentifier> = []
+    @State private var showMoveSheet = false
 
     var body: some View {
         Group {
@@ -21,7 +25,7 @@ struct InboxView: View {
                     subtitle: "Quickly capture tasks — organize them later"
                 )
             } else {
-                List {
+                List(selection: $selectedTasks) {
                     ForEach(tasks) { task in
                         NavigationLink {
                             TaskDetailView(task: task)
@@ -56,11 +60,26 @@ struct InboxView: View {
                     }
                 }
                 .listStyle(.plain)
+                .environment(\.editMode, $editMode)
                 .refreshable { await pushToRemote() }
             }
         }
         .navigationTitle("Inbox")
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                if !tasks.isEmpty {
+                    Button(editMode == .active ? "Done" : "Select") {
+                        withAnimation {
+                            if editMode == .active {
+                                editMode = .inactive
+                                selectedTasks.removeAll()
+                            } else {
+                                editMode = .active
+                            }
+                        }
+                    }
+                }
+            }
             ToolbarItem(placement: .topBarTrailing) {
                 NavigationLink {
                     ProfileView()
@@ -69,13 +88,105 @@ struct InboxView: View {
                 }
             }
         }
+        .toolbar {
+            if editMode == .active && !selectedTasks.isEmpty {
+                ToolbarItemGroup(placement: .bottomBar) {
+                    Button {
+                        completeSelected()
+                    } label: {
+                        SwiftUI.Label("Complete", systemImage: "checkmark.circle")
+                    }
+
+                    Spacer()
+
+                    Button {
+                        showMoveSheet = true
+                    } label: {
+                        SwiftUI.Label("Move", systemImage: "folder")
+                    }
+
+                    Spacer()
+
+                    Button(role: .destructive) {
+                        deleteSelected()
+                    } label: {
+                        SwiftUI.Label("Delete", systemImage: "trash")
+                    }
+                }
+            }
+        }
+        .sheet(isPresented: $showMoveSheet) {
+            moveToProjectSheet
+        }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
     }
+
+    // MARK: - Bulk Actions
+
+    private func selectedTaskObjects() -> [GawinTask] {
+        tasks.filter { selectedTasks.contains($0.persistentModelID) }
+    }
+
+    private func completeSelected() {
+        for task in selectedTaskObjects() {
+            completionService?.completeTask(task)
+        }
+        selectedTasks.removeAll()
+        editMode = .inactive
+    }
+
+    private func deleteSelected() {
+        for task in selectedTaskObjects() {
+            deleteTask(task)
+        }
+        selectedTasks.removeAll()
+        editMode = .inactive
+    }
+
+    private var moveToProjectSheet: some View {
+        NavigationStack {
+            List {
+                Button {
+                    moveSelected(to: nil)
+                } label: {
+                    SwiftUI.Label("Inbox", systemImage: "tray")
+                }
+
+                ForEach(allProjects.filter { $0.name != "Inbox" }) { project in
+                    Button {
+                        moveSelected(to: project)
+                    } label: {
+                        SwiftUI.Label(project.name, systemImage: project.icon)
+                    }
+                }
+            }
+            .navigationTitle("Move to...")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { showMoveSheet = false }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    private func moveSelected(to project: Project?) {
+        for task in selectedTaskObjects() {
+            task.project = project
+            task.isInbox = project == nil
+            task.syncStatus = .pending
+        }
+        selectedTasks.removeAll()
+        editMode = .inactive
+        showMoveSheet = false
+    }
+
+    // MARK: - Single Delete
 
     private func deleteTask(_ task: GawinTask) {
         let remoteId = task.supabaseId
         modelContext.delete(task)
-        // Don't call save() — let SwiftData autosave to avoid crash during swipe animation
         if let remoteId {
             Task {
                 let syncService = SupabaseSyncService(modelContext: modelContext, userId: auth.userId, accessToken: auth.accessToken)

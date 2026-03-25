@@ -10,6 +10,7 @@ struct TaskDetailView: View {
 
     @State private var completionService: TaskCompletionService?
     @State private var newSubtaskTitle = ""
+    @State private var newCommentText = ""
     @State private var showReminderPicker = false
     @State private var reminderDate = Date.now
 
@@ -37,6 +38,8 @@ struct TaskDetailView: View {
             labelsSection
 
             remindersSection
+
+            commentsSection
 
             if task.recurringRule != nil {
                 Section("Recurrence") {
@@ -232,7 +235,7 @@ struct TaskDetailView: View {
                 let sorted = task.reminders.sorted(by: { $0.date < $1.date })
                 for index in offsets {
                     let reminder = sorted[index]
-                    NotificationService.cancelReminder(taskId: task.title, at: reminder.date)
+                    NotificationService.cancelReminder(taskId: task.supabaseId ?? task.persistentModelID.hashValue.description, at: reminder.date)
                     modelContext.delete(reminder)
                 }
             }
@@ -250,7 +253,7 @@ struct TaskDetailView: View {
                         let reminder = Reminder(date: reminderDate, type: .atTime)
                         task.reminders.append(reminder)
                         modelContext.insert(reminder)
-                        NotificationService.scheduleReminder(taskTitle: task.title, taskId: task.title, at: reminderDate)
+                        NotificationService.scheduleReminder(taskTitle: task.title, taskId: task.supabaseId ?? task.persistentModelID.hashValue.description, at: reminderDate)
                         showReminderPicker = false
                     }
                     .fontWeight(.semibold)
@@ -265,6 +268,64 @@ struct TaskDetailView: View {
                 }
             }
         }
+    }
+
+    // MARK: - Comments
+
+    @ViewBuilder
+    private var commentsSection: some View {
+        Section {
+            ForEach(task.comments.sorted(by: { $0.createdAt > $1.createdAt })) { comment in
+                VStack(alignment: .leading, spacing: 4) {
+                    Text(comment.text)
+                        .font(.subheadline)
+                    Text(comment.createdAt, style: .relative)
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.vertical, 2)
+            }
+            .onDelete { offsets in
+                let sorted = task.comments.sorted(by: { $0.createdAt > $1.createdAt })
+                for index in offsets {
+                    modelContext.delete(sorted[index])
+                }
+            }
+
+            HStack(spacing: 10) {
+                Image(systemName: "text.bubble")
+                    .foregroundStyle(Color.accentColor)
+                TextField("Add comment", text: $newCommentText, axis: .vertical)
+                    .lineLimit(1...4)
+                    .onSubmit { addComment() }
+                if !newCommentText.trimmingCharacters(in: .whitespaces).isEmpty {
+                    Button { addComment() } label: {
+                        Image(systemName: "arrow.up.circle.fill")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        } header: {
+            HStack {
+                Text("Comments")
+                Spacer()
+                if !task.comments.isEmpty {
+                    Text("\(task.comments.count)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    private func addComment() {
+        let text = newCommentText.trimmingCharacters(in: .whitespaces)
+        guard !text.isEmpty else { return }
+        let comment = Comment(text: text)
+        task.comments.append(comment)
+        modelContext.insert(comment)
+        newCommentText = ""
     }
 
     private func describeRule(_ rule: RecurringRule) -> String {

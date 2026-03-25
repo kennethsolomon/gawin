@@ -13,6 +13,8 @@ struct UpcomingView: View {
     @State private var selectedDate: Date = Date.now.startOfDay
     @State private var completionService: TaskCompletionService?
     @State private var editMode: EditMode = .inactive
+    @State private var taskToReschedule: GawinTask?
+    @State private var rescheduleDate: Date = .now
 
     private var overdueTasks: [GawinTask] {
         allDueTasks.filter { $0.isOverdue }
@@ -83,6 +85,7 @@ struct UpcomingView: View {
                                         }
                                         .tint(.green)
                                     }
+                                    .contextMenu { rescheduleMenu(for: task) }
                                 }
                                 .onMove { source, destination in
                                     moveTasks(overdueTasks, from: source, to: destination)
@@ -126,6 +129,7 @@ struct UpcomingView: View {
                                             }
                                             .tint(.green)
                                         }
+                                        .contextMenu { rescheduleMenu(for: task) }
                                     }
                                     .onMove { source, destination in
                                         moveTasks(projectGroup.tasks, from: source, to: destination)
@@ -166,6 +170,55 @@ struct UpcomingView: View {
             }
         }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
+        .sheet(item: $taskToReschedule) { task in
+            NavigationStack {
+                DatePicker("Reschedule", selection: $rescheduleDate, displayedComponents: .date)
+                    .datePickerStyle(.graphical)
+                    .padding()
+                    .navigationTitle("Reschedule")
+                    .navigationBarTitleDisplayMode(.inline)
+                    .toolbar {
+                        ToolbarItem(placement: .cancellationAction) {
+                            Button("Cancel") { taskToReschedule = nil }
+                        }
+                        ToolbarItem(placement: .confirmationAction) {
+                            Button("Done") {
+                                task.dueDate = rescheduleDate.startOfDay
+                                taskToReschedule = nil
+                            }
+                            .fontWeight(.semibold)
+                        }
+                    }
+            }
+            .presentationDetents([.medium])
+        }
+    }
+
+    @ViewBuilder
+    private func rescheduleMenu(for task: GawinTask) -> some View {
+        Button { task.dueDate = Date.now.startOfDay } label: {
+            SwiftUI.Label("Today", systemImage: "sun.max")
+        }
+        Button {
+            task.dueDate = Calendar.current.date(byAdding: .day, value: 1, to: Date.now.startOfDay)
+        } label: {
+            SwiftUI.Label("Tomorrow", systemImage: "sunrise")
+        }
+        Button {
+            task.dueDate = Date.nextWeek
+        } label: {
+            SwiftUI.Label("Next Week", systemImage: "calendar.badge.clock")
+        }
+        Button {
+            taskToReschedule = task
+            rescheduleDate = task.dueDate ?? .now
+        } label: {
+            SwiftUI.Label("Pick Date...", systemImage: "calendar")
+        }
+        Divider()
+        Button { task.dueDate = nil } label: {
+            SwiftUI.Label("Remove Date", systemImage: "xmark")
+        }
     }
 
     private func deleteTask(_ task: GawinTask) {
