@@ -92,6 +92,7 @@ struct AddTaskSheet: View {
             autocompleteSection
 
             metadataSection
+                .padding(.bottom, 8)
 
             actionPillsRow
                 .padding(.bottom, 6)
