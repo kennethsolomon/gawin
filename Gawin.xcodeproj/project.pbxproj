@@ -187,6 +187,7 @@
 		EA9E3B6E0B158A2860836B75 /* FloatingAddButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FloatingAddButton.swift; sourceTree = "<group>"; };
 		EE26BD3668A935A44D19F532 /* RecurringRule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurringRule.swift; sourceTree = "<group>"; };
 		F1DD1CDEF0041AFA1C85A023 /* Gawin.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Gawin.entitlements; sourceTree = "<group>"; };
+		F374FFD2E28D8D9569CB20F9 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
 		FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateHelper.swift; sourceTree = "<group>"; };
 		FB36E9AE329E3B80F11FA49A /* TemplatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -329,6 +330,7 @@
 				F1DD1CDEF0041AFA1C85A023 /* Gawin.entitlements */,
 				92F7C514B03C6EF67DD859D6 /* GawinApp.swift */,
 				0B5F6A8F738C4A5A6DBB76E8 /* Info.plist */,
+				F374FFD2E28D8D9569CB20F9 /* Secrets.xcconfig */,
 				0811A3532FAAEA314AAAFA17 /* Core */,
 				0F5B4FEC575F0656CE115245 /* Features */,
 				85121240EC1CA840541E4D3D /* Navigation */,
@@ -621,6 +623,7 @@
 /* Begin XCBuildConfiguration section */
 		66FF358F3BAF899DAEC94F45 /* Release */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F374FFD2E28D8D9569CB20F9 /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
@@ -667,6 +670,7 @@
 		};
 		981E3C4A2E380AE3C2CDB1CC /* Debug */ = {
 			isa = XCBuildConfiguration;
+			baseConfigurationReference = F374FFD2E28D8D9569CB20F9 /* Secrets.xcconfig */;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;

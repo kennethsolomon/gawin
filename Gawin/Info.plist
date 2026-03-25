@@ -41,6 +41,10 @@
 			<string>UIApplicationShortcutIconTypeSearch</string>
 		</dict>
 	</array>
+	<key>SUPABASE_URL</key>
+	<string>$(SUPABASE_URL)</string>
+	<key>SUPABASE_KEY</key>
+	<string>$(SUPABASE_KEY)</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>

@@ -14,8 +14,9 @@ final class SupabaseSyncService {
 
     init(modelContext: ModelContext) {
         self.modelContext = modelContext
-        self.baseURL = "https://hejumcjrxmoovscpnhge.supabase.co/rest/v1"
-        self.apiKey = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImhlanVtY2pyeG1vb3ZzY3BuaGdlIiwicm9sZSI6InNlcnZpY2Vfcm9sZSIsImlhdCI6MTc3NDM5NTEzMywiZXhwIjoyMDg5OTcxMTMzfQ.71e11pm82YqDImHd27pQ9RPrW6h2gTRh_YptJLXJJYg"
+        let url = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String ?? ""
+        self.baseURL = "\(url)/rest/v1"
+        self.apiKey = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_KEY") as? String ?? ""
     }
 
     // MARK: - Full Sync

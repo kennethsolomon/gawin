@@ -18,10 +18,15 @@ targets:
   Gawin:
     type: application
     platform: iOS
+    configFiles:
+      Debug: Gawin/Secrets.xcconfig
+      Release: Gawin/Secrets.xcconfig
     sources:
       - path: Gawin
         excludes:
           - "**/.DS_Store"
+          - "Secrets.xcconfig"
+          - "Secrets.xcconfig.template"
     dependencies:
       - target: GawinWidgetExtension
     settings:

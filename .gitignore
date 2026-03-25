@@ -56,3 +56,4 @@ gawin-mcp/dist/
 # Secrets
 .env
 .mcp.json
+Secrets.xcconfig
