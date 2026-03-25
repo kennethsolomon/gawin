@@ -13,6 +13,13 @@ final class GawinTask {
     var isInbox: Bool
     var sortOrder: Int
     var supabaseId: String?
+    var syncStatusRaw: String
+    var updatedAt: Date
+
+    var syncStatus: SyncStatus {
+        get { SyncStatus(rawValue: syncStatusRaw) ?? .pending }
+        set { syncStatusRaw = newValue.rawValue }
+    }
 
     @Relationship(inverse: \Project.tasks)
     var project: Project?
@@ -60,6 +67,8 @@ final class GawinTask {
         self.isCompleted = false
         self.isInbox = isInbox
         self.sortOrder = 0
+        self.syncStatusRaw = SyncStatus.pending.rawValue
+        self.updatedAt = .now
         self.labels = []
         self.reminders = []
         self.attachments = []

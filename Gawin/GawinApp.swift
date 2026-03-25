@@ -11,28 +11,38 @@ extension Notification.Name {
 struct GawinApp: App {
     @UIApplicationDelegateAdaptor(AppDelegate.self) var appDelegate
     let container: ModelContainer
+    @State private var authManager = AuthStateManager()
+    @State private var networkMonitor = NetworkMonitor.shared
 
     init() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         container = SharedModelContainer.makeContainer()
-
         seedDataIfNeeded()
     }
 
     var body: some Scene {
         WindowGroup {
-            TabRootView()
-                .onAppear {
-                    updateBadge()
-                    triggerSync()
+            Group {
+                if authManager.isAuthenticated {
+                    TabRootView()
+                        .onAppear {
+                            updateBadge()
+                            triggerSync()
+                        }
+                        .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
+                            updateBadge()
+                            triggerSync()
+                        }
+                        .onChange(of: networkMonitor.isConnected) { _, isConnected in
+                            if isConnected { triggerSync() }
+                        }
+                        .onOpenURL { url in handleURL(url) }
+                } else {
+                    LoginView()
                 }
-                .onReceive(NotificationCenter.default.publisher(for: UIApplication.willEnterForegroundNotification)) { _ in
-                    updateBadge()
-                    triggerSync()
-                }
-                .onOpenURL { url in
-                    handleURL(url)
-                }
+            }
+            .environment(authManager)
+            .task { await authManager.restoreSession() }
         }
         .modelContainer(container)
     }
@@ -57,7 +67,12 @@ struct GawinApp: App {
 
     @MainActor
     private func triggerSync() {
-        let syncService = SupabaseSyncService(modelContext: container.mainContext)
+        guard authManager.isAuthenticated else { return }
+        let syncService = SupabaseSyncService(
+            modelContext: container.mainContext,
+            userId: authManager.userId,
+            accessToken: authManager.accessToken
+        )
         Task { await syncService.syncAll() }
     }
 
