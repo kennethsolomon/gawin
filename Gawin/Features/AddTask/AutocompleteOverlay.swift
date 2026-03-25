@@ -22,7 +22,7 @@ struct AutocompleteOverlay<Item: Identifiable>: View {
                                 .font(.subheadline)
                         }
                         .padding(.horizontal, 12)
-                        .padding(.vertical, 8)
+                        .padding(.vertical, 12)
                         .frame(maxWidth: .infinity, alignment: .leading)
                         .contentShape(Rectangle())
                     }

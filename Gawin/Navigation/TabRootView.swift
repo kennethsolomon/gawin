@@ -5,6 +5,7 @@ struct TabRootView: View {
     @AppStorage("accentColorHex") private var accentColorHex = ""
     @State private var selectedTab: AppTab = .inbox
     @State private var showAddTask = false
+    @State private var keyboard = KeyboardObserver()
 
     private var colorScheme: ColorScheme? {
         switch appearanceMode {
@@ -15,51 +16,81 @@ struct TabRootView: View {
     }
 
     var body: some View {
-        ZStack(alignment: .bottomTrailing) {
-            TabView(selection: $selectedTab) {
-                Tab(AppTab.inbox.rawValue, systemImage: AppTab.inbox.icon, value: .inbox) {
-                    NavigationStack {
-                        InboxView()
+        ZStack(alignment: .bottom) {
+            ZStack(alignment: .bottomTrailing) {
+                TabView(selection: $selectedTab) {
+                    Tab(AppTab.inbox.rawValue, systemImage: AppTab.inbox.icon, value: .inbox) {
+                        NavigationStack {
+                            InboxView()
+                        }
+                    }
+
+                    Tab(AppTab.today.rawValue, systemImage: AppTab.today.icon, value: .today) {
+                        NavigationStack {
+                            TodayView()
+                        }
+                    }
+
+                    Tab(AppTab.upcoming.rawValue, systemImage: AppTab.upcoming.icon, value: .upcoming) {
+                        NavigationStack {
+                            UpcomingView()
+                        }
+                    }
+
+                    Tab(AppTab.browse.rawValue, systemImage: AppTab.browse.icon, value: .browse) {
+                        NavigationStack {
+                            BrowseView()
+                        }
                     }
                 }
 
-                Tab(AppTab.today.rawValue, systemImage: AppTab.today.icon, value: .today) {
-                    NavigationStack {
-                        TodayView()
+                if !showAddTask {
+                    FloatingAddButton {
+                        withAnimation(.easeOut(duration: 0.3)) {
+                            showAddTask = true
+                        }
                     }
-                }
-
-                Tab(AppTab.upcoming.rawValue, systemImage: AppTab.upcoming.icon, value: .upcoming) {
-                    NavigationStack {
-                        UpcomingView()
-                    }
-                }
-
-                Tab(AppTab.browse.rawValue, systemImage: AppTab.browse.icon, value: .browse) {
-                    NavigationStack {
-                        BrowseView()
-                    }
+                    .padding(.trailing, 20)
+                    .padding(.bottom, 70)
                 }
             }
 
-            FloatingAddButton {
-                showAddTask = true
+            if showAddTask {
+                ZStack(alignment: .bottom) {
+                    Color.black.opacity(0.3)
+                        .ignoresSafeArea()
+                        .onTapGesture {
+                            dismissAddTask()
+                        }
+
+                    AddTaskSheet(isPresented: $showAddTask)
+                        .padding(.bottom, keyboard.keyboardHeight)
+                }
+                .ignoresSafeArea(edges: .bottom)
+                .animation(.easeOut(duration: 0.25), value: keyboard.keyboardHeight)
+                .transition(.asymmetric(
+                    insertion: .move(edge: .bottom).combined(with: .opacity),
+                    removal: .move(edge: .bottom).combined(with: .opacity)
+                ))
             }
-            .padding(.trailing, 20)
-            .padding(.bottom, 70)
         }
-        .sheet(isPresented: $showAddTask) {
-            AddTaskSheet()
-                .presentationDetents([.medium])
-                .presentationDragIndicator(.visible)
-        }
+        .ignoresSafeArea(.keyboard)
         .tint(accentColorHex.isEmpty ? nil : Color(hex: accentColorHex))
         .preferredColorScheme(colorScheme)
         .onReceive(NotificationCenter.default.publisher(for: .showAddTask)) { _ in
-            showAddTask = true
+            withAnimation(.easeOut(duration: 0.3)) {
+                showAddTask = true
+            }
         }
         .onReceive(NotificationCenter.default.publisher(for: .showSearch)) { _ in
             selectedTab = .browse
+        }
+    }
+
+    private func dismissAddTask() {
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        withAnimation(.easeOut(duration: 0.3)) {
+            showAddTask = false
         }
     }
 }

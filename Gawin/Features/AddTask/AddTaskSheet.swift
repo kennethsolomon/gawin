@@ -3,9 +3,10 @@ import SwiftUI
 
 struct AddTaskSheet: View {
     @Environment(\.modelContext) private var modelContext
-    @Environment(\.dismiss) private var dismiss
     @Query(sort: \Project.name) private var allProjects: [Project]
     @Query(sort: \TaskLabel.name) private var allLabels: [TaskLabel]
+
+    @Binding var isPresented: Bool
 
     @State private var inputText = ""
     @State private var taskDescription = ""
@@ -86,24 +87,38 @@ struct AddTaskSheet: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 0) {
             taskInputFields
-                .padding(.bottom, 12)
+                .padding(.bottom, 4)
 
             autocompleteSection
 
             metadataSection
 
             actionPillsRow
-                .padding(.bottom, 8)
+                .padding(.bottom, 6)
 
             Divider()
 
             bottomBar
-                .padding(.vertical, 8)
+                .padding(.vertical, 6)
         }
         .padding(.horizontal, 16)
-        .padding(.top, 12)
-        .presentationSizing(.fitted)
-        .presentationDragIndicator(.hidden)
+        .padding(.bottom, 8)
+        .background {
+            UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20)
+                .fill(.ultraThinMaterial)
+                .overlay {
+                    UnevenRoundedRectangle(topLeadingRadius: 20, topTrailingRadius: 20)
+                        .strokeBorder(
+                            LinearGradient(
+                                colors: [.white.opacity(0.5), .white.opacity(0.15)],
+                                startPoint: .top,
+                                endPoint: .bottom
+                            ),
+                            lineWidth: 0.5
+                        )
+                }
+        }
+        .shadow(color: .black.opacity(0.12), radius: 16, y: -6)
         .onAppear { isInputFocused = true }
         .onChange(of: isDescriptionFocused) { _, focused in
             if focused { isInputFocused = false }
@@ -123,7 +138,7 @@ struct AddTaskSheet: View {
 
     @ViewBuilder
     private var taskInputFields: some View {
-        VStack(alignment: .leading, spacing: 4) {
+        VStack(alignment: .leading, spacing: 0) {
             SmartTextView(
                 text: $inputText,
                 placeholder: "Task name",
@@ -135,13 +150,16 @@ struct AddTaskSheet: View {
                     dismissedKeywords.insert(token.text.lowercased())
                 }
             )
-            .frame(minHeight: 28, maxHeight: 80)
+            .padding(.top, 16)
 
             TextField("Description", text: $taskDescription, axis: .vertical)
                 .font(.subheadline)
                 .foregroundStyle(.secondary)
-                .lineLimit(1...)
+                .lineLimit(2...)
                 .focused($isDescriptionFocused)
+                .frame(minHeight: 56)
+                .contentShape(Rectangle())
+                .padding(.top, 10)
         }
     }
 
@@ -272,7 +290,7 @@ struct AddTaskSheet: View {
     }
 
     private var projectSelector: some View {
-        let color: Color = effectiveProject.map { Color(hex: $0.colorHex) } ?? .secondary
+        let color: Color = effectiveProject.map { Color(hex: $0.colorHex) } ?? .primary
         return Menu {
             Button("Inbox") {
                 selectedProject = nil
@@ -443,11 +461,14 @@ struct AddTaskSheet: View {
         let syncService = SupabaseSyncService(modelContext: modelContext)
         Task { await syncService.pushAll() }
 
-        dismiss()
+        UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        withAnimation(.easeOut(duration: 0.3)) {
+            isPresented = false
+        }
     }
 }
 
 #Preview {
-    AddTaskSheet()
+    AddTaskSheet(isPresented: .constant(true))
         .modelContainer(PreviewContainer.sample)
 }

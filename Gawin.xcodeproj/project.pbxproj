@@ -48,6 +48,7 @@
 		743F1AF0EF516F6F8F8CE9D4 /* TaskInputParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8D121D0B0904C11E7DD639E8 /* TaskInputParser.swift */; };
 		76FAAC8D975762B48A08505D /* AutocompleteOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3553C2EB8C1B187D0FE73F3 /* AutocompleteOverlay.swift */; };
 		797C8BA47FAD9DC5C4AD6219 /* AuthStateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09DDD781F51BECC4DDD5B935 /* AuthStateManager.swift */; };
+		7D90C4446BDE28DFEC13FC06 /* KeyboardObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90050681ECBB628E359FD99 /* KeyboardObserver.swift */; };
 		809926638071AFE2D5DDDF0A /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 287C01A0B68EA73060082632 /* TodayWidget.swift */; };
 		812324F0BD78FAA3FA5A03E7 /* Color+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56ED2999CA6C86E2587C15BD /* Color+Extensions.swift */; };
 		81859CB899B3EB804E46397A /* AppTab.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DAB030759719337B8D8EA43 /* AppTab.swift */; };
@@ -200,6 +201,7 @@
 		F1B005A5BE3B09A6BD91992A /* KeychainService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainService.swift; sourceTree = "<group>"; };
 		F1DD1CDEF0041AFA1C85A023 /* Gawin.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = Gawin.entitlements; sourceTree = "<group>"; };
 		F374FFD2E28D8D9569CB20F9 /* Secrets.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Secrets.xcconfig; sourceTree = "<group>"; };
+		F90050681ECBB628E359FD99 /* KeyboardObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardObserver.swift; sourceTree = "<group>"; };
 		FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateHelper.swift; sourceTree = "<group>"; };
 		FB36E9AE329E3B80F11FA49A /* TemplatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesView.swift; sourceTree = "<group>"; };
 		FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseAuthService.swift; sourceTree = "<group>"; };
@@ -420,6 +422,7 @@
 				FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */,
 				6A3A798700E34D9666B6FA8B /* FocusFilterIntent.swift */,
 				A35D04EF56CDF3887A200C0E /* HapticManager.swift */,
+				F90050681ECBB628E359FD99 /* KeyboardObserver.swift */,
 				F1B005A5BE3B09A6BD91992A /* KeychainService.swift */,
 				DD1F0350B0E1725CE9E1E6BC /* NetworkMonitor.swift */,
 				ABE48D7D76302C3629165505 /* NotificationService.swift */,
@@ -602,6 +605,7 @@
 				11F7027C0B91A15A032C36E9 /* GawinTask.swift in Sources */,
 				C50CF0990D2C7B602A4E4711 /* HapticManager.swift in Sources */,
 				4977D033B812541BDF891BA0 /* InboxView.swift in Sources */,
+				7D90C4446BDE28DFEC13FC06 /* KeyboardObserver.swift in Sources */,
 				4E2BC682F73886531B675170 /* KeychainService.swift in Sources */,
 				3CE1577DBE74BB7AF4B52D83 /* LabelChip.swift in Sources */,
 				4BB6DA725504CD122001A154 /* Location.swift in Sources */,
