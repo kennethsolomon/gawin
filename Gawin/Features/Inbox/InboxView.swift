@@ -15,6 +15,7 @@ struct InboxView: View {
     @State private var editMode: EditMode = .inactive
     @State private var selectedTasks: Set<PersistentIdentifier> = []
     @State private var showMoveSheet = false
+    @State private var selectedTask: GawinTask?
 
     var body: some View {
         Group {
@@ -27,13 +28,14 @@ struct InboxView: View {
             } else {
                 List(selection: $selectedTasks) {
                     ForEach(tasks) { task in
-                        NavigationLink {
-                            TaskDetailView(task: task)
+                        Button {
+                            selectedTask = task
                         } label: {
                             TaskRowView(task: task) {
                                 completionService?.completeTask(task)
                             }
                         }
+                        .tint(.primary)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 deleteTask(task)
@@ -62,6 +64,9 @@ struct InboxView: View {
                 .listStyle(.plain)
                 .environment(\.editMode, $editMode)
                 .refreshable { await pushToRemote() }
+                .navigationDestination(item: $selectedTask) { task in
+                    TaskDetailView(task: task)
+                }
             }
         }
         .navigationTitle("Inbox")
@@ -123,7 +128,8 @@ struct InboxView: View {
                         .foregroundStyle(.secondary)
                 }
                 .padding(.horizontal, 20)
-                .padding(.vertical, 12)
+                .padding(.top, 12)
+                .padding(.bottom, 16)
                 .background(.ultraThinMaterial)
             }
         }
