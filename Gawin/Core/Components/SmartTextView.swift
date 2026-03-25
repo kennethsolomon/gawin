@@ -44,6 +44,12 @@ struct SmartTextView: UIViewRepresentable {
         return tv
     }
 
+    func sizeThatFits(_ proposal: ProposedViewSize, uiView: UITextView, context: Context) -> CGSize? {
+        let width = proposal.width ?? UIScreen.main.bounds.width
+        let fittingSize = uiView.sizeThatFits(CGSize(width: width, height: CGFloat.greatestFiniteMagnitude))
+        return CGSize(width: width, height: min(fittingSize.height, 80))
+    }
+
     func updateUIView(_ tv: UITextView, context: Context) {
         context.coordinator.parent = self
 
