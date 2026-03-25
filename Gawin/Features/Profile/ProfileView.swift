@@ -1,12 +1,18 @@
+import SwiftData
 import SwiftUI
 
 struct ProfileView: View {
+    @Environment(\.modelContext) private var modelContext
     @Environment(AuthStateManager.self) private var auth
     @AppStorage("appearanceMode") private var appearanceMode = "system"
     @AppStorage("accentColorHex") private var accentColorHex = ""
     @AppStorage("iCloudSyncEnabled") private var iCloudSyncEnabled = false
     @State private var showRestartAlert = false
     @State private var showSignOutConfirm = false
+    @State private var isSyncing = false
+    @State private var lastSyncDate: Date?
+    @State private var pendingCount = 0
+    @State private var failedCount = 0
 
     private static let accentColors: [(name: String, hex: String)] = [
         ("Default", ""),
@@ -84,19 +90,48 @@ struct ProfileView: View {
             }
 
             Section("Sync") {
-                Toggle("iCloud Sync", isOn: $iCloudSyncEnabled)
-                    .onChange(of: iCloudSyncEnabled) {
-                        showRestartAlert = true
+                HStack {
+                    Image(systemName: syncStatusIcon)
+                        .foregroundStyle(syncStatusColor)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(syncStatusText)
+                            .font(.subheadline)
+                        if let lastSync = lastSyncDate {
+                            Text("Last synced \(lastSync.formatted(.relative(presentation: .named)))")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
-                if iCloudSyncEnabled {
-                    Text("Tasks sync across your devices via iCloud.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
-                } else {
-                    Text("Data stays on this device only.")
-                        .font(.caption)
-                        .foregroundStyle(.secondary)
+                    Spacer()
+                    if isSyncing {
+                        ProgressView()
+                    }
                 }
+
+                if pendingCount > 0 {
+                    HStack {
+                        Image(systemName: "arrow.triangle.2.circlepath")
+                            .foregroundStyle(.orange)
+                        Text("\(pendingCount) pending")
+                            .font(.subheadline)
+                    }
+                }
+
+                if failedCount > 0 {
+                    HStack {
+                        Image(systemName: "exclamationmark.triangle")
+                            .foregroundStyle(.red)
+                        Text("\(failedCount) failed")
+                            .font(.subheadline)
+                    }
+                }
+
+                Button {
+                    Task { await syncNow() }
+                } label: {
+                    SwiftUI.Label("Sync Now", systemImage: "arrow.clockwise")
+                }
+                .disabled(isSyncing)
             }
 
             shortcutsSection
@@ -106,11 +141,62 @@ struct ProfileView: View {
         }
         .navigationTitle("Profile")
         .navigationBarTitleDisplayMode(.inline)
+        .task { refreshSyncCounts() }
         .alert("Restart Required", isPresented: $showRestartAlert) {
             Button("OK") {}
         } message: {
             Text("Please close and reopen Gawin for the sync change to take effect.")
         }
+    }
+
+    // MARK: - Sync
+
+    private var syncStatusIcon: String {
+        if isSyncing { return "arrow.triangle.2.circlepath" }
+        if failedCount > 0 { return "xmark.icloud" }
+        if pendingCount > 0 { return "icloud.and.arrow.up" }
+        return "checkmark.icloud"
+    }
+
+    private var syncStatusColor: Color {
+        if failedCount > 0 { return .red }
+        if pendingCount > 0 { return .orange }
+        return .green
+    }
+
+    private var syncStatusText: String {
+        if isSyncing { return "Syncing..." }
+        if failedCount > 0 { return "Sync issues" }
+        if pendingCount > 0 { return "Changes pending" }
+        return "All synced"
+    }
+
+    private func refreshSyncCounts() {
+        let pending = SyncStatus.pending.rawValue
+        let failed = SyncStatus.failed.rawValue
+
+        let tasksPending = FetchDescriptor<GawinTask>(predicate: #Predicate { $0.syncStatusRaw == pending })
+        let tasksFailed = FetchDescriptor<GawinTask>(predicate: #Predicate { $0.syncStatusRaw == failed })
+        let projectsPending = FetchDescriptor<Project>(predicate: #Predicate { $0.syncStatusRaw == pending })
+        let projectsFailed = FetchDescriptor<Project>(predicate: #Predicate { $0.syncStatusRaw == failed })
+
+        pendingCount = (try? modelContext.fetchCount(tasksPending)) ?? 0
+        pendingCount += (try? modelContext.fetchCount(projectsPending)) ?? 0
+        failedCount = (try? modelContext.fetchCount(tasksFailed)) ?? 0
+        failedCount += (try? modelContext.fetchCount(projectsFailed)) ?? 0
+    }
+
+    private func syncNow() async {
+        isSyncing = true
+        let syncService = SupabaseSyncService(
+            modelContext: modelContext,
+            userId: auth.userId,
+            accessToken: auth.accessToken
+        )
+        await syncService.syncAll()
+        lastSyncDate = .now
+        refreshSyncCounts()
+        isSyncing = false
     }
 
     // MARK: - Help Sections
