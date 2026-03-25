@@ -54,10 +54,15 @@ struct SmartTextView: UIViewRepresentable {
         context.coordinator.parent = self
 
         if tv.text != text {
-            let sel = tv.selectedRange
+            let oldLen = (tv.text ?? "").utf16.count
             tv.text = text
-            let maxLen = (tv.text ?? "").utf16.count
-            tv.selectedRange = NSRange(location: min(sel.location, maxLen), length: 0)
+            let newLen = (tv.text ?? "").utf16.count
+            // If text grew (autocomplete), move cursor to end; otherwise keep position
+            if newLen > oldLen {
+                tv.selectedRange = NSRange(location: newLen, length: 0)
+            } else {
+                tv.selectedRange = NSRange(location: min(newLen, newLen), length: 0)
+            }
         }
 
         context.coordinator.applyHighlights(tv)
