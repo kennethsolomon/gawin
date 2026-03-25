@@ -77,13 +77,6 @@ struct TabRootView: View {
         .ignoresSafeArea(.keyboard)
         .tint(accentColorHex.isEmpty ? nil : Color(hex: accentColorHex))
         .preferredColorScheme(colorScheme)
-        .onChange(of: keyboard.isVisible) { _, visible in
-            if !visible && showAddTask {
-                withAnimation(.easeOut(duration: 0.3)) {
-                    showAddTask = false
-                }
-            }
-        }
         .onReceive(NotificationCenter.default.publisher(for: .showAddTask)) { _ in
             withAnimation(.easeOut(duration: 0.3)) {
                 showAddTask = true
@@ -96,6 +89,9 @@ struct TabRootView: View {
 
     private func dismissAddTask() {
         UIApplication.shared.sendAction(#selector(UIResponder.resignFirstResponder), to: nil, from: nil, for: nil)
+        withAnimation(.easeOut(duration: 0.3)) {
+            showAddTask = false
+        }
     }
 }
 
