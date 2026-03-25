@@ -4,11 +4,21 @@ import SwiftUI
 struct AddFilterSheet: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(\.dismiss) private var dismiss
+    @Query(sort: \Project.name) private var projects: [Project]
+    @Query(sort: \TaskLabel.name) private var labels: [TaskLabel]
 
     @State private var name = ""
-    @State private var filterType = "priority"
-    @State private var priorityValue: Priority = .high
-    @State private var dateRange: FilterCriteria.DateRange = .today
+    @State private var selectedPriority: Priority?
+    @State private var selectedDateRange: FilterCriteria.DateRange?
+    @State private var selectedProjectName: String?
+    @State private var selectedLabelName: String?
+    @State private var completionStatus: CompletionChoice = .active
+
+    private enum CompletionChoice: String, CaseIterable {
+        case active = "Active"
+        case completed = "Completed"
+        case all = "All"
+    }
 
     var body: some View {
         NavigationStack {
@@ -17,24 +27,48 @@ struct AddFilterSheet: View {
                     TextField("Filter name", text: $name)
                 }
 
-                Section("Criteria") {
-                    Picker("Filter by", selection: $filterType) {
-                        Text("Priority").tag("priority")
-                        Text("Due Date").tag("dueDate")
-                    }
-
-                    if filterType == "priority" {
-                        Picker("Priority", selection: $priorityValue) {
-                            ForEach(Priority.allCases.filter { $0 != .none }) { p in
-                                Text(p.label).tag(p)
-                            }
+                Section("Status") {
+                    Picker("Show", selection: $completionStatus) {
+                        ForEach(CompletionChoice.allCases, id: \.self) { c in
+                            Text(c.rawValue).tag(c)
                         }
-                    } else {
-                        Picker("Date Range", selection: $dateRange) {
-                            Text("Today").tag(FilterCriteria.DateRange.today)
-                            Text("This Week").tag(FilterCriteria.DateRange.thisWeek)
-                            Text("Overdue").tag(FilterCriteria.DateRange.overdue)
-                            Text("No Due Date").tag(FilterCriteria.DateRange.noDueDate)
+                    }
+                    .pickerStyle(.segmented)
+                }
+
+                Section("Priority") {
+                    Picker("Priority", selection: $selectedPriority) {
+                        Text("Any").tag(nil as Priority?)
+                        ForEach(Priority.allCases.filter { $0 != .none }) { p in
+                            SwiftUI.Label(p.label, systemImage: p.iconName).tag(p as Priority?)
+                        }
+                    }
+                }
+
+                Section("Due Date") {
+                    Picker("Date Range", selection: $selectedDateRange) {
+                        Text("Any").tag(nil as FilterCriteria.DateRange?)
+                        Text("Today").tag(FilterCriteria.DateRange.today as FilterCriteria.DateRange?)
+                        Text("This Week").tag(FilterCriteria.DateRange.thisWeek as FilterCriteria.DateRange?)
+                        Text("Overdue").tag(FilterCriteria.DateRange.overdue as FilterCriteria.DateRange?)
+                        Text("No Due Date").tag(FilterCriteria.DateRange.noDueDate as FilterCriteria.DateRange?)
+                    }
+                }
+
+                Section("Project") {
+                    Picker("Project", selection: $selectedProjectName) {
+                        Text("Any").tag(nil as String?)
+                        ForEach(projects) { p in
+                            SwiftUI.Label(p.name, systemImage: p.icon).tag(p.name as String?)
+                        }
+                    }
+                }
+
+                Section("Label") {
+                    Picker("Label", selection: $selectedLabelName) {
+                        Text("Any").tag(nil as String?)
+                        ForEach(labels) { l in
+                            Text(l.name).tag(l.name as String?)
                         }
                     }
                 }
@@ -56,10 +90,15 @@ struct AddFilterSheet: View {
 
     private func save() {
         var criteria = FilterCriteria()
-        if filterType == "priority" {
-            criteria.priorityRawValue = priorityValue.rawValue
-        } else {
-            criteria.dueDateRange = dateRange
+        criteria.priorityRawValue = selectedPriority?.rawValue
+        criteria.dueDateRange = selectedDateRange
+        criteria.projectName = selectedProjectName
+        criteria.labelName = selectedLabelName
+
+        switch completionStatus {
+        case .active: criteria.isCompleted = false
+        case .completed: criteria.isCompleted = true
+        case .all: criteria.isCompleted = nil
         }
 
         let jsonData = try? JSONEncoder().encode(criteria)
@@ -70,7 +109,6 @@ struct AddFilterSheet: View {
             criteriaJSON: jsonString
         )
         modelContext.insert(filter)
-        try? modelContext.save()
         dismiss()
     }
 }

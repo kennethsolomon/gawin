@@ -1,3 +1,4 @@
+import PhotosUI
 import SwiftData
 import SwiftUI
 
@@ -14,6 +15,8 @@ struct TaskDetailView: View {
     @State private var showReminderPicker = false
     @State private var reminderDate = Date.now
     @State private var showFocusTimer = false
+    @State private var selectedPhotoItem: PhotosPickerItem?
+    @State private var showFilePicker = false
 
     var body: some View {
         Form {
@@ -41,6 +44,8 @@ struct TaskDetailView: View {
             remindersSection
 
             commentsSection
+
+            attachmentsSection
 
             if task.recurringRule != nil {
                 Section("Recurrence") {
@@ -82,6 +87,30 @@ struct TaskDetailView: View {
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
         .fullScreenCover(isPresented: $showFocusTimer) {
             FocusTimerView(task: task)
+        }
+        .onChange(of: selectedPhotoItem) { _, item in
+            guard let item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self),
+                   let compressed = ImageCompressor.compress(data) {
+                    let attachment = Attachment(type: .image, data: compressed)
+                    task.attachments.append(attachment)
+                    modelContext.insert(attachment)
+                }
+                selectedPhotoItem = nil
+            }
+        }
+        .fileImporter(isPresented: $showFilePicker, allowedContentTypes: [.item]) { result in
+            if case .success(let url) = result {
+                guard url.startAccessingSecurityScopedResource() else { return }
+                defer { url.stopAccessingSecurityScopedResource() }
+                if let data = try? Data(contentsOf: url) {
+                    let fileName = url.lastPathComponent
+                    let attachment = Attachment(type: .file, urlString: fileName, data: data)
+                    task.attachments.append(attachment)
+                    modelContext.insert(attachment)
+                }
+            }
         }
     }
 
@@ -339,6 +368,79 @@ struct TaskDetailView: View {
         task.comments.append(comment)
         modelContext.insert(comment)
         newCommentText = ""
+    }
+
+    // MARK: - Attachments
+
+    @ViewBuilder
+    private var attachmentsSection: some View {
+        Section {
+            if !task.attachments.isEmpty {
+                ForEach(task.attachments) { attachment in
+                    attachmentRow(attachment)
+                }
+                .onDelete { offsets in
+                    for index in offsets {
+                        modelContext.delete(task.attachments[index])
+                    }
+                }
+            }
+
+            HStack(spacing: 16) {
+                PhotosPicker(selection: $selectedPhotoItem, matching: .images) {
+                    SwiftUI.Label("Photo", systemImage: "photo")
+                        .foregroundStyle(Color.accentColor)
+                }
+
+                Button {
+                    showFilePicker = true
+                } label: {
+                    SwiftUI.Label("File", systemImage: "doc")
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+        } header: {
+            HStack {
+                Text("Attachments")
+                Spacer()
+                if !task.attachments.isEmpty {
+                    Text("\(task.attachments.count)")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
+    }
+
+    @ViewBuilder
+    private func attachmentRow(_ attachment: Attachment) -> some View {
+        HStack(spacing: 10) {
+            if attachment.type == .image, let data = attachment.data,
+               let thumb = ImageCompressor.thumbnail(data, maxDimension: 44) {
+                Image(uiImage: thumb)
+                    .resizable()
+                    .scaledToFill()
+                    .frame(width: 44, height: 44)
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            } else {
+                Image(systemName: attachment.type == .image ? "photo" : "doc")
+                    .font(.title3)
+                    .frame(width: 44, height: 44)
+                    .background(Color(.systemGray5))
+                    .clipShape(RoundedRectangle(cornerRadius: 6))
+            }
+
+            VStack(alignment: .leading, spacing: 2) {
+                Text(attachment.urlString.isEmpty ? "Image" : attachment.urlString)
+                    .font(.subheadline)
+                    .lineLimit(1)
+                if let data = attachment.data {
+                    Text(ByteCountFormatter.string(fromByteCount: Int64(data.count), countStyle: .file))
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+            }
+        }
     }
 
     private func describeRule(_ rule: RecurringRule) -> String {

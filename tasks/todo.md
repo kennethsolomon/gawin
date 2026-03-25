@@ -109,8 +109,8 @@ Branch: `feature/offline-first-auth-sync`
 
 ### Phase C — Bigger Features
 
-- [ ] C1: Smart filters — saved custom queries with UI builder
-- [ ] C2: File attachments UI — photo picker + file import + preview
+- [x] C1: Smart filters — saved custom queries with UI builder
+- [x] C2: File attachments UI — photo picker + file import + preview
 
 ### Phase D — Documentation
 

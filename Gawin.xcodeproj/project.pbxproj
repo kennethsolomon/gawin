@@ -20,6 +20,7 @@
 		1D564508C83271042BE71AEB /* ParsedMetadataView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 944E6156CF886F7A3A369828 /* ParsedMetadataView.swift */; };
 		1E3C3F0D1474B349EFBB0099 /* TaskTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6135F7F0C203846B9928C92 /* TaskTemplate.swift */; };
 		293602AF113FF35BDAEB28CF /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5523B56AE3944CB4C9E8F4AB /* LoginView.swift */; };
+		2D78A5184F794D4AD631843B /* ImageCompressor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */; };
 		2E6B195DAD6822141AD97E5A /* RecurrenceFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E13BC55401CA25486F3FB /* RecurrenceFrequency.swift */; };
 		38E188C10B3A0A0D3A8FF920 /* AddLabelSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7BFFD4C6ADA57525E3E1B14 /* AddLabelSheet.swift */; };
 		3A76379DBF7A4DC724248E09 /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E3B2D15FA4E3563E2EF236F /* BrowseView.swift */; };
@@ -85,6 +86,7 @@
 		CE6761129ADC383EDCA0AB4C /* TemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB36E9AE329E3B80F11FA49A /* TemplatesView.swift */; };
 		CFDBE9E965E45961A1BB976F /* SharedModelContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8599D0D8CD5AC0554E798A07 /* SharedModelContainer.swift */; };
 		D0D4CEECE268561FDDB28FEB /* GawinApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F7C514B03C6EF67DD859D6 /* GawinApp.swift */; };
+		D516167EE5278887A9E7357A /* FilterResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AD1E2F5BEE99DD21BFDC4D /* FilterResultsView.swift */; };
 		D8A30EF49CE3BE7073910C56 /* RecurringRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE26BD3668A935A44D19F532 /* RecurringRule.swift */; };
 		DAA8B91A4C60D7AE23308824 /* Date+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ECF43E983949CF70894F1F5 /* Date+Extensions.swift */; };
 		DFA14613F0BCFB07901F0993 /* TokenDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE89EC40C1763560B460793 /* TokenDetector.swift */; };
@@ -139,6 +141,7 @@
 		113192E7347D57A708630CFF /* TabRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabRootView.swift; sourceTree = "<group>"; };
 		1727BAAD20CA0D1E303F9C76 /* RecurrenceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceEngine.swift; sourceTree = "<group>"; };
 		199D2431DF892CAF0B7AF4BF /* FiltersAndLabelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FiltersAndLabelsView.swift; sourceTree = "<group>"; };
+		1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageCompressor.swift; sourceTree = "<group>"; };
 		1EC6A46636BFDCDC3893CF29 /* GawinWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GawinWidget.entitlements; sourceTree = "<group>"; };
 		206143673702BF8547477F87 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		20E01E8A36522653E5E11A54 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
@@ -178,6 +181,7 @@
 		92F7C514B03C6EF67DD859D6 /* GawinApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GawinApp.swift; sourceTree = "<group>"; };
 		944E6156CF886F7A3A369828 /* ParsedMetadataView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParsedMetadataView.swift; sourceTree = "<group>"; };
 		959E7F93F5C69F119487695B /* ProjectBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectBadge.swift; sourceTree = "<group>"; };
+		97AD1E2F5BEE99DD21BFDC4D /* FilterResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterResultsView.swift; sourceTree = "<group>"; };
 		997D1D1DDECBCC5AC1619291 /* UpcomingWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingWidget.swift; sourceTree = "<group>"; };
 		9B079ADFB77EC0B32B79B5F5 /* CompletedTasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletedTasksView.swift; sourceTree = "<group>"; };
 		A35D04EF56CDF3887A200C0E /* HapticManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HapticManager.swift; sourceTree = "<group>"; };
@@ -223,6 +227,7 @@
 				4AFFAC41EFDC3AB753B4B5C1 /* AddProjectSheet.swift */,
 				2E3B2D15FA4E3563E2EF236F /* BrowseView.swift */,
 				9B079ADFB77EC0B32B79B5F5 /* CompletedTasksView.swift */,
+				97AD1E2F5BEE99DD21BFDC4D /* FilterResultsView.swift */,
 				199D2431DF892CAF0B7AF4BF /* FiltersAndLabelsView.swift */,
 				E5E5EAD697E2A55F7BF45108 /* ProjectDetailView.swift */,
 				FB36E9AE329E3B80F11FA49A /* TemplatesView.swift */,
@@ -440,6 +445,7 @@
 				FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */,
 				6A3A798700E34D9666B6FA8B /* FocusFilterIntent.swift */,
 				A35D04EF56CDF3887A200C0E /* HapticManager.swift */,
+				1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */,
 				F90050681ECBB628E359FD99 /* KeyboardObserver.swift */,
 				F1B005A5BE3B09A6BD91992A /* KeychainService.swift */,
 				DD1F0350B0E1725CE9E1E6BC /* NetworkMonitor.swift */,
@@ -626,6 +632,7 @@
 				E4C6527B9CF94F95A3C8AA42 /* DateRecurrenceSheet.swift in Sources */,
 				F6D1D4A64C2A994ECB8D0909 /* EmptyStateView.swift in Sources */,
 				FAE53E89C04E8738D554D64A /* Filter.swift in Sources */,
+				D516167EE5278887A9E7357A /* FilterResultsView.swift in Sources */,
 				B7953BB3BF588922D8D4B81D /* FiltersAndLabelsView.swift in Sources */,
 				B607D35991EB1FBE2A408275 /* FloatingAddButton.swift in Sources */,
 				9BCB413E40F9B4F7CD991B5B /* FocusFilterIntent.swift in Sources */,
@@ -633,6 +640,7 @@
 				D0D4CEECE268561FDDB28FEB /* GawinApp.swift in Sources */,
 				11F7027C0B91A15A032C36E9 /* GawinTask.swift in Sources */,
 				C50CF0990D2C7B602A4E4711 /* HapticManager.swift in Sources */,
+				2D78A5184F794D4AD631843B /* ImageCompressor.swift in Sources */,
 				4977D033B812541BDF891BA0 /* InboxView.swift in Sources */,
 				4D5E7B4206B4DD30602E0A1E /* KanbanView.swift in Sources */,
 				7D90C4446BDE28DFEC13FC06 /* KeyboardObserver.swift in Sources */,

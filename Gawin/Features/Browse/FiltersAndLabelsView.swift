@@ -17,15 +17,19 @@ struct FiltersAndLabelsView: View {
                         .foregroundStyle(.secondary)
                 } else {
                     ForEach(filters) { filter in
-                        HStack {
-                            Image(systemName: "line.3.horizontal.decrease.circle")
-                                .foregroundStyle(Color.accentColor)
-                            Text(filter.name)
-                            Spacer()
-                            if filter.isFavorite {
-                                Image(systemName: "star.fill")
-                                    .font(.caption)
-                                    .foregroundStyle(.yellow)
+                        NavigationLink {
+                            FilterResultsView(filter: filter)
+                        } label: {
+                            HStack {
+                                Image(systemName: "line.3.horizontal.decrease.circle")
+                                    .foregroundStyle(Color.accentColor)
+                                Text(filter.name)
+                                Spacer()
+                                if filter.isFavorite {
+                                    Image(systemName: "star.fill")
+                                        .font(.caption)
+                                        .foregroundStyle(.yellow)
+                                }
                             }
                         }
                         .swipeActions(edge: .trailing) {
