@@ -16,12 +16,12 @@
 ## Project Structure
 
 ```
-Gawin/                          # 61 Swift files
+Gawin/                          # 76 Swift files
 ├── GawinApp.swift              # @main entry point, ModelContainer + sync triggers
 ├── Assets.xcassets/            # App icon, accent color
 ├── Core/
-│   ├── Models/                 # 14 files: SwiftData @Model + enums
-│   ├── Services/               # 13 files: Parser, Recurrence, Sync, Completion, Haptic, Notifications, AppIntents...
+│   ├── Models/                 # 17 files: SwiftData @Model + enums
+│   ├── Services/               # 19 files: Parser, Recurrence, Sync, Completion, Haptic, Notifications, AppIntents...
 │   ├── Extensions/             # 2 files: Color+hex, Date+relative
 │   └── Components/             # 9 files: TaskRow, FloatingAdd, badges, pills, SmartTextView
 ├── Features/
@@ -88,6 +88,12 @@ gawin-mcp/                      # MCP server (deployed to Railway)
 - Bottom sheet for task creation (`.medium`/`.large` detents)
 - Pill-style controls for metadata in add-task flow
 - Break complex SwiftUI bodies into private `@ViewBuilder` methods to avoid type-checker timeouts
+
+## Code Navigation
+<!-- BEGIN:code-navigation -->
+- Prefer LSP over Grep for code navigation (go-to-definition, find-references, hover, diagnostics)
+- Use `rg` only when LSP is unavailable or for arbitrary text/pattern matching
+<!-- END:code-navigation -->
 
 ## Workflow — Follow This Order
 <!-- LOCK -->
