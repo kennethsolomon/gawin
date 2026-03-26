@@ -22,6 +22,33 @@
 
 **Status:** RESOLVED — BUILD SUCCEEDED
 
+## Feature: Productivity Insights — 2026-03-26
+
+**Problem:** No analytics surface in the app. Users have no visibility into their productivity habits.
+
+**Chosen approach:** 5th tab (`AppTab.insights`) with a dedicated `InsightsView`. Browse tab already has 7 items; a tab gives Insights first-class visibility and is within iOS HIG's 5-tab limit.
+
+**Architecture decision:** `InsightsEngine` is a pure struct with static methods that accept `[GawinTask]`. InsightsView uses `@Query` for reactivity and passes results to InsightsEngine for computation. No `@Observable` service needed — data is read-only.
+
+**Metrics (launch set):**
+1. Daily streak — consecutive days ending today with ≥1 `completedAt`
+2. This week vs last week completions (Mon–Sun buckets)
+3. Completion rate this week — completed ÷ (completed + incomplete due this week)
+4. By-project breakdown — completion % + count per project
+5. Busiest day of week — which weekday has the most all-time completions
+
+**Key data facts:**
+- `GawinTask.completedAt: Date?` — set by TaskCompletionService on complete, cleared on uncomplete
+- `GawinTask.createdAt: Date` — always present
+- Soft-deleted tasks filtered via `deletedAt == nil`
+- Date predicates on optional `Date?` are fragile in `#Predicate` — use in-memory filtering
+
+**No new SwiftData stored properties** — all metrics computed from existing fields.
+
+**Missing infrastructure:** No test target exists. Must add `GawinTests` to `project.yml` before InsightsEngine unit tests can be written.
+
+**Open questions:** None.
+
 ## Bug: AddTaskSheet focus theft + sheet gap — 2026-03-25
 
 **Symptom 1:** Typing in Description field jumps focus back to Task name.

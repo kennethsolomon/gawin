@@ -24,6 +24,8 @@ schemes:
       config: Debug
     test:
       config: Debug
+      targets:
+        - GawinTests
     profile:
       config: Release
     analyze:
@@ -93,6 +95,22 @@ targets:
         CODE_SIGN_IDENTITY: "Apple Development"
         CODE_SIGN_ENTITLEMENTS: GawinWidget/GawinWidget.entitlements
         INFOPLIST_FILE: GawinWidget/Info.plist
+
+  GawinTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources:
+      - path: GawinTests
+        excludes:
+          - "**/.DS_Store"
+    dependencies:
+      - target: Gawin
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.gawin.tests
+        DEVELOPMENT_TEAM: CL4Z3C7CSV
+        CODE_SIGN_STYLE: Automatic
+        CODE_SIGN_IDENTITY: "Apple Development"
 
   GawinWatch:
     type: application
