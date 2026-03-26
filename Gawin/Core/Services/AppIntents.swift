@@ -57,8 +57,7 @@ struct AddTaskIntent: AppIntent {
             return .result(dialog: "\(IntentDialog(stringLiteral: error))")
         }
 
-        let container = SharedModelContainer.makeContainer()
-        let context = container.mainContext
+        let context = SharedModelContainer.shared.mainContext
 
         let parser = TaskInputParser()
         let parsed = parser.parse(taskName)
@@ -120,9 +119,9 @@ struct ListTodayTasksIntent: AppIntent {
             return .result(dialog: "\(IntentDialog(stringLiteral: error))")
         }
 
-        let container = SharedModelContainer.makeContainer()
-        let context = container.mainContext
-        let allTasks = (try? context.fetch(FetchDescriptor<GawinTask>())) ?? []
+        let context = SharedModelContainer.shared.mainContext
+        let descriptor = FetchDescriptor<GawinTask>(predicate: #Predicate { !$0.isCompleted && $0.deletedAt == nil })
+        let allTasks = (try? context.fetch(descriptor)) ?? []
 
         let today = IntentTaskFilter.todayTasks(from: allTasks)
         let overdue = IntentTaskFilter.overdueTasks(from: allTasks)
@@ -158,9 +157,9 @@ struct ShowInboxIntent: AppIntent {
             return .result(dialog: "\(IntentDialog(stringLiteral: error))")
         }
 
-        let container = SharedModelContainer.makeContainer()
-        let context = container.mainContext
-        let allTasks = (try? context.fetch(FetchDescriptor<GawinTask>())) ?? []
+        let context = SharedModelContainer.shared.mainContext
+        let descriptor = FetchDescriptor<GawinTask>(predicate: #Predicate { !$0.isCompleted && $0.deletedAt == nil })
+        let allTasks = (try? context.fetch(descriptor)) ?? []
         let inbox = IntentTaskFilter.inboxTasks(from: allTasks)
 
         if inbox.isEmpty {
@@ -188,20 +187,20 @@ struct ShowOverdueIntent: AppIntent {
             return .result(dialog: "\(IntentDialog(stringLiteral: error))")
         }
 
-        let container = SharedModelContainer.makeContainer()
-        let context = container.mainContext
-        let allTasks = (try? context.fetch(FetchDescriptor<GawinTask>())) ?? []
+        let context = SharedModelContainer.shared.mainContext
+        let descriptor = FetchDescriptor<GawinTask>(predicate: #Predicate { !$0.isCompleted && $0.deletedAt == nil })
+        let allTasks = (try? context.fetch(descriptor)) ?? []
         let overdue = IntentTaskFilter.overdueTasks(from: allTasks)
 
         if overdue.isEmpty {
             return .result(dialog: "No overdue tasks — great work!")
         }
 
+        let formatter = DateFormatter()
+        formatter.dateStyle = .short
         var lines = ["\(overdue.count) overdue task\(overdue.count == 1 ? "" : "s"):"]
         overdue.prefix(5).forEach { task in
             if let due = task.dueDate {
-                let formatter = DateFormatter()
-                formatter.dateStyle = .short
                 lines.append("  • \(task.title) (due \(formatter.string(from: due)))")
             } else {
                 lines.append("  • \(task.title)")
@@ -229,9 +228,9 @@ struct CompleteTaskIntent: AppIntent {
             return .result(dialog: "\(IntentDialog(stringLiteral: error))")
         }
 
-        let container = SharedModelContainer.makeContainer()
-        let context = container.mainContext
-        let allTasks = (try? context.fetch(FetchDescriptor<GawinTask>())) ?? []
+        let context = SharedModelContainer.shared.mainContext
+        let descriptor = FetchDescriptor<GawinTask>(predicate: #Predicate { !$0.isCompleted && $0.deletedAt == nil })
+        let allTasks = (try? context.fetch(descriptor)) ?? []
 
         guard let task = IntentTaskFilter.matchTask(named: taskName, in: allTasks) else {
             return .result(dialog: "Couldn't find an active task matching \"\(taskName)\"")
@@ -260,9 +259,9 @@ struct GetSummaryIntent: AppIntent {
             return .result(dialog: "\(IntentDialog(stringLiteral: error))")
         }
 
-        let container = SharedModelContainer.makeContainer()
-        let context = container.mainContext
-        let allTasks = (try? context.fetch(FetchDescriptor<GawinTask>())) ?? []
+        let context = SharedModelContainer.shared.mainContext
+        let descriptor = FetchDescriptor<GawinTask>(predicate: #Predicate { !$0.isCompleted && $0.deletedAt == nil })
+        let allTasks = (try? context.fetch(descriptor)) ?? []
 
         let active = IntentTaskFilter.activeTasks(from: allTasks)
         let overdue = IntentTaskFilter.overdueTasks(from: allTasks)
