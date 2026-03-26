@@ -37,6 +37,21 @@ See [docs/features.md](docs/features.md) for the detailed user guide.
 - **Kanban Board** — To Do / In Progress / Done columns
 - **Focus Mode** — Pomodoro timer (25min work / 5min break) with session tracking
 - **Search** — debounced full-text search
+- **Insights** — productivity stats dashboard (see below)
+
+### Productivity Insights
+
+A dedicated tab that surfaces patterns from your task history — all computed locally from SwiftData, no external service required.
+
+| Metric | What it shows |
+|--------|--------------|
+| **Current streak** | Consecutive days with at least one completed task |
+| **This week vs last week** | Completions this week compared to the same period last week, with a +/- delta |
+| **Completion rate** | Percentage of tasks due this week that were completed |
+| **Busiest day** | Day of the week with the most completions, based on all-time history |
+| **By project** | Completion count per project, sorted highest first |
+
+All metrics are computed by `InsightsEngine` — a pure struct with no SwiftData dependency — making the logic unit-testable in isolation. The view is driven by a single `@Query` that reacts to task changes in real time.
 
 ### Smart Filters
 Create saved filter views combining any criteria:
@@ -148,6 +163,7 @@ Gawin/
     TaskDetail/               Full editor: subtasks, comments, attachments, reminders, focus
     Kanban/                   Board view (To Do / In Progress / Done)
     Focus/                    Pomodoro timer
+    Insights/                 Productivity stats (streak, weekly delta, completion rate, by project)
     Search/                   Debounced search
     Auth/                     Login + signup (unified view)
     Profile/                  Settings, sync status, help reference
