@@ -244,7 +244,7 @@ struct CompleteTaskIntent: AppIntent {
         task.completedAt = .now
         task.syncStatus = .pending
         task.updatedAt = .now
-        try? context.save()
+        try context.save()
 
         return .result(dialog: "Completed \"\(task.title)\" ✓")
     }
@@ -267,13 +267,12 @@ struct GetSummaryIntent: AppIntent {
         let descriptor = IntentTaskFilter.activeFetchDescriptor()
         let allTasks = (try? context.fetch(descriptor)) ?? []
 
-        let active = allTasks
         let overdue = IntentTaskFilter.overdueTasks(from: allTasks)
         let today = IntentTaskFilter.todayTasks(from: allTasks)
         let inbox = IntentTaskFilter.inboxTasks(from: allTasks)
 
         let summary = """
-        You have \(active.count) active task\(active.count == 1 ? "" : "s").
+        You have \(allTasks.count) active task\(allTasks.count == 1 ? "" : "s").
         Today: \(today.count) • Overdue: \(overdue.count) • Inbox: \(inbox.count)
         """
 

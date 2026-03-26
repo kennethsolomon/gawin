@@ -41,6 +41,19 @@ final class AppIntentsTests: XCTestCase {
         return t
     }
 
+    // MARK: - IntentTaskFilter.activeFetchDescriptor
+
+    func testActiveFetchDescriptor_excludesCompletedAndDeleted() throws {
+        let active = makeTask(title: "Active")
+        makeTask(title: "Done", isCompleted: true)
+        makeTask(title: "Deleted", deletedAt: .now)
+        try context.save()
+
+        let results = try context.fetch(IntentTaskFilter.activeFetchDescriptor())
+        XCTAssertEqual(results.count, 1)
+        XCTAssertEqual(results[0].title, active.title)
+    }
+
     // MARK: - IntentTaskFilter.activeTasks
 
     func testActiveTasks_excludesCompleted() {
