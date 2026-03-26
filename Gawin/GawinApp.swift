@@ -204,6 +204,9 @@ struct GawinApp: App {
         context.insert(highFilter)
         context.insert(urgentFilter)
 
+        let noDueDateFilter = Filter(name: "No Due Date", criteriaJSON: "{\"dueDateRange\":\"noDueDate\"}", isLocked: true, sortOrder: 4)
+        context.insert(noDueDateFilter)
+
         try? context.save()
     }
 
@@ -227,6 +230,17 @@ struct GawinApp: App {
             )
             context.insert(filter)
         }
+
+        if !lockedNames.contains("No Due Date") {
+            let filter = Filter(
+                name: "No Due Date",
+                criteriaJSON: "{\"dueDateRange\":\"noDueDate\"}",
+                isLocked: true,
+                sortOrder: 4
+            )
+            context.insert(filter)
+        }
+
         try? context.save()
     }
 

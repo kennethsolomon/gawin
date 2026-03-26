@@ -89,7 +89,16 @@ struct TodayView: View {
                             }
                     }
                 } header: {
-                    SectionHeaderView(title: "Overdue", icon: "exclamationmark.circle", tint: .red)
+                    HStack {
+                        SectionHeaderView(title: "Overdue", icon: "exclamationmark.circle", tint: .red)
+                        Spacer()
+                        Button("Mark All Done") {
+                            completeAllOverdue()
+                        }
+                        .font(.caption)
+                        .foregroundStyle(.red)
+                        .accessibilityLabel("Mark all overdue tasks as done")
+                    }
                 }
             }
 
@@ -119,6 +128,12 @@ struct TodayView: View {
         }
         .listStyle(.plain)
         .refreshable { await pushToRemote() }
+    }
+
+    private func completeAllOverdue() {
+        for task in overdueTasks {
+            completionService?.completeTask(task)
+        }
     }
 
     private func pushToRemote() async {

@@ -1,20 +1,18 @@
-# TODO — UX Improvements: Swipe Actions + Quick-Date Pills
+# TODO — Polish: Haptic Gaps + Complete All Overdue + Duplicate/Share + No-Due-Date Filter
 
 ## Goal
-Add swipe actions to SearchView (the only view missing them) and fix its local completeTask bypass.
-Add Today / Tomorrow / Next Week quick-date pills directly in AddTaskSheet.
+5 low-effort, high-ROI polish additions — no new models, no schema changes, all pure Swift additions.
 
 ---
 
 ### Wave 1 (parallel)
-- [ ] SearchView: add leading swipe-to-complete using TaskCompletionService
-- [ ] SearchView: add trailing swipe-to-delete using TaskCompletionService
-- [ ] SearchView: replace inline local completeTask() with TaskCompletionService.completeTask()
-- [ ] AddTaskSheet: add Today / Tomorrow / Next Week quick-date pill row above calendar button
+- [ ] Fix haptic gaps: OverdueTasksView, LabelDetailView, ProjectDetailView, CompletedTasksView — replace inline `task.deletedAt = .now` with `completionService?.deleteTask(task)` + inject `TaskCompletionService`
+- [ ] TodayView: add "Mark All Done" button in overdue section header → loop `overdueTasks` calling `completionService?.completeTask(task)`
+- [ ] TaskDetailView: add `.toolbar` with `ShareLink` (plain text: title + due date + priority + project) and "Duplicate" button (`modelContext.insert` clone)
+- [ ] GawinApp: seed locked "No Due Date" filter (`criteriaJSON: "{\"dueDateRange\":\"noDueDate\"}"`) in `seedDataIfNeeded()`
 
 ### Wave 2 (depends on Wave 1)
-- [ ] Write unit tests for quick-date pill date math
-- [ ] Verify badge updates correctly after swipe-complete in SearchView
+- [ ] Write unit tests: filter criteria round-trip for noDueDate, duplicate task field copy, share text formatting
 
 ---
 
@@ -25,10 +23,8 @@ xcodebuild test -project Gawin.xcodeproj -scheme Gawin -destination 'platform=iO
 ```
 
 ## Acceptance Criteria
-- Swipe right on a task in SearchView → task completes, badge updates, sync triggers
-- Swipe left on a task in SearchView → task soft-deleted, disappears from list
-- Tapping "Today" pill in AddTaskSheet sets due date to today without opening DateRecurrenceSheet
-- Tapping "Tomorrow" pill sets due date to tomorrow
-- Tapping "Next Week" pill sets due date to 7 days from today
-- Tapping an already-active pill clears the date (toggle behavior)
-- Existing calendar pill still works for full date picker
+- Swiping delete in OverdueTasksView / LabelDetailView / ProjectDetailView / CompletedTasksView triggers haptic
+- "Mark All Done" button appears in TodayView overdue section header; tapping completes all overdue tasks
+- TaskDetailView toolbar has Share (formats task as text) and Duplicate (clones task into same context)
+- "No Due Date" appears as a locked filter in Filters & Labels view
+- All new unit tests pass

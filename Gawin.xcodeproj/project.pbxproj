@@ -17,6 +17,7 @@
 		124B29B571DADD8F7A33F66E /* AttachmentType.swift in Sources */ = {isa = PBXBuildFile; fileRef = AA893E37D8B58F4CEE86574B /* AttachmentType.swift */; };
 		1440126AAE31C8BEBD716FE8 /* Priority.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE08D068256AE9FEA19DF14 /* Priority.swift */; };
 		14EBCBE4C5E681BF5553C5FA /* PreviewContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0E307CFE4296EE353F00E317 /* PreviewContainer.swift */; };
+		15317B837D15FF289500AA9A /* PolishFeaturesTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 08A24A38ED3E9B78E62FFD95 /* PolishFeaturesTests.swift */; };
 		1A0C4DF8546733A1D3C54811 /* SyncStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7215796D4496FDF8A507EF69 /* SyncStatus.swift */; };
 		1A20A4106989FC881B2D754D /* TaskLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6020FEACF3F0DE4F8EE291E0 /* TaskLabel.swift */; };
 		1A27F296EAB604EF6483BD1C /* Subtask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42F3827D369AC3148DB66A2C /* Subtask.swift */; };
@@ -76,7 +77,6 @@
 		86C819BE24D5D96D06A7411D /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8A270945FF836EAF079C9 /* ActivityLog.swift */; };
 		8A3AD415B0F2870B97636BA5 /* InsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3708A6E251DA9D9C586DBC0 /* InsightsView.swift */; };
 		8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */; };
-		B2C3D4E5F6A7B8C9 /* QuickDatePillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8 /* QuickDatePillTests.swift */; };
 		8B98789307BB37733D30EA06 /* DateHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */; };
 		90EB103FA0451637592E4D8A /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865466BB70EDBF3DC97CA719 /* SearchView.swift */; };
 		92734D23BBAE7380EF650AAE /* SupabaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */; };
@@ -102,6 +102,7 @@
 		BBDEB345CBCB98A577E0E07D /* ProjectBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 959E7F93F5C69F119487695B /* ProjectBadge.swift */; };
 		BC4B08A2A93569BFB6FF16C9 /* SectionHeaderView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DAF7890398397234DADF21CE /* SectionHeaderView.swift */; };
 		BD8A1539A2E380017FC7132A /* Date+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ECF43E983949CF70894F1F5 /* Date+Extensions.swift */; };
+		BD9E708FF84D9B431A3232BF /* QuickDatePillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC920F677EA788E32F632526 /* QuickDatePillTests.swift */; };
 		BE7FC36C384C564EAA56CE0E /* OverdueTasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1417EC30D85F9D0432E65112 /* OverdueTasksView.swift */; };
 		C0A214AE54657B59FFA58914 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DBA3FF16CF476ABDBD6E833 /* SampleData.swift */; };
 		C207935B0097DC31A42D4A7E /* ReminderType.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9705A72FCBB216DCF8FE19C /* ReminderType.swift */; };
@@ -170,6 +171,7 @@
 /* Begin PBXFileReference section */
 		0254A831D166C4B53C87A802 /* AppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntents.swift; sourceTree = "<group>"; };
 		038DABBB81E963BD8A609946 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		08A24A38ED3E9B78E62FFD95 /* PolishFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolishFeaturesTests.swift; sourceTree = "<group>"; };
 		0907DD84B59807C128F8AE1B /* LabelChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelChip.swift; sourceTree = "<group>"; };
 		09DDD781F51BECC4DDD5B935 /* AuthStateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthStateManager.swift; sourceTree = "<group>"; };
 		0B5F6A8F738C4A5A6DBB76E8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
@@ -263,7 +265,7 @@
 		FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateHelper.swift; sourceTree = "<group>"; };
 		FB36E9AE329E3B80F11FA49A /* TemplatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesView.swift; sourceTree = "<group>"; };
 		FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsEngineTests.swift; sourceTree = "<group>"; };
-		A1B2C3D4E5F6A7B8 /* QuickDatePillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickDatePillTests.swift; sourceTree = "<group>"; };
+		FC920F677EA788E32F632526 /* QuickDatePillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickDatePillTests.swift; sourceTree = "<group>"; };
 		FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseAuthService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -566,7 +568,8 @@
 			children = (
 				2325F5DBB0A9CFE9FF9FFF1D /* AppIntentsTests.swift */,
 				FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */,
-				A1B2C3D4E5F6A7B8 /* QuickDatePillTests.swift */,
+				08A24A38ED3E9B78E62FFD95 /* PolishFeaturesTests.swift */,
+				FC920F677EA788E32F632526 /* QuickDatePillTests.swift */,
 			);
 			path = GawinTests;
 			sourceTree = "<group>";
@@ -743,7 +746,8 @@
 			files = (
 				FF7AFC3B6F4EBFF718661EE9 /* AppIntentsTests.swift in Sources */,
 				8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */,
-				B2C3D4E5F6A7B8C9 /* QuickDatePillTests.swift in Sources */,
+				15317B837D15FF289500AA9A /* PolishFeaturesTests.swift in Sources */,
+				BD9E708FF84D9B431A3232BF /* QuickDatePillTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
