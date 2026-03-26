@@ -5,13 +5,15 @@ struct SearchView: View {
     @Environment(\.modelContext) private var modelContext
     @Query(sort: \GawinTask.createdAt, order: .reverse) private var allTasks: [GawinTask]
     @State private var searchText = ""
+    @State private var completionService: TaskCompletionService?
 
     private var filteredTasks: [GawinTask] {
         guard !searchText.isEmpty else { return [] }
         let query = searchText.lowercased()
         return allTasks.filter {
-            $0.title.lowercased().contains(query) ||
-            $0.taskDescription.lowercased().contains(query)
+            $0.deletedAt == nil &&
+            ($0.title.lowercased().contains(query) ||
+             $0.taskDescription.lowercased().contains(query))
         }
     }
 
@@ -25,7 +27,22 @@ struct SearchView: View {
                         TaskDetailView(task: task)
                     } label: {
                         TaskRowView(task: task) {
-                            completeTask(task)
+                            completionService?.completeTask(task)
+                        }
+                    }
+                    .swipeActions(edge: .leading, allowsFullSwipe: true) {
+                        Button {
+                            completionService?.completeTask(task)
+                        } label: {
+                            Label("Done", systemImage: "checkmark.circle.fill")
+                        }
+                        .tint(.green)
+                    }
+                    .swipeActions(edge: .trailing, allowsFullSwipe: true) {
+                        Button(role: .destructive) {
+                            completionService?.deleteTask(task)
+                        } label: {
+                            Label("Delete", systemImage: "trash.fill")
                         }
                     }
                 }
@@ -34,14 +51,7 @@ struct SearchView: View {
         .listStyle(.plain)
         .searchable(text: $searchText, prompt: "Search tasks")
         .navigationTitle("Search")
-    }
-
-    private func completeTask(_ task: GawinTask) {
-        withAnimation {
-            task.isCompleted = true
-            task.completedAt = .now
-            try? modelContext.save()
-        }
+        .task { completionService = TaskCompletionService(modelContext: modelContext) }
     }
 }
 

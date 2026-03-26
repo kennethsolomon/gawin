@@ -76,6 +76,7 @@
 		86C819BE24D5D96D06A7411D /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8A270945FF836EAF079C9 /* ActivityLog.swift */; };
 		8A3AD415B0F2870B97636BA5 /* InsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3708A6E251DA9D9C586DBC0 /* InsightsView.swift */; };
 		8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */; };
+		B2C3D4E5F6A7B8C9 /* QuickDatePillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1B2C3D4E5F6A7B8 /* QuickDatePillTests.swift */; };
 		8B98789307BB37733D30EA06 /* DateHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */; };
 		90EB103FA0451637592E4D8A /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865466BB70EDBF3DC97CA719 /* SearchView.swift */; };
 		92734D23BBAE7380EF650AAE /* SupabaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */; };
@@ -262,6 +263,7 @@
 		FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateHelper.swift; sourceTree = "<group>"; };
 		FB36E9AE329E3B80F11FA49A /* TemplatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesView.swift; sourceTree = "<group>"; };
 		FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsEngineTests.swift; sourceTree = "<group>"; };
+		A1B2C3D4E5F6A7B8 /* QuickDatePillTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = QuickDatePillTests.swift; sourceTree = "<group>"; };
 		FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseAuthService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -564,6 +566,7 @@
 			children = (
 				2325F5DBB0A9CFE9FF9FFF1D /* AppIntentsTests.swift */,
 				FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */,
+				A1B2C3D4E5F6A7B8 /* QuickDatePillTests.swift */,
 			);
 			path = GawinTests;
 			sourceTree = "<group>";
@@ -740,6 +743,7 @@
 			files = (
 				FF7AFC3B6F4EBFF718661EE9 /* AppIntentsTests.swift in Sources */,
 				8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */,
+				B2C3D4E5F6A7B8C9 /* QuickDatePillTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
