@@ -1,33 +1,20 @@
-# TODO — Siri App Intents (Full Set)
+# TODO — UX Improvements: Swipe Actions + Quick-Date Pills
 
 ## Goal
-Enhance existing App Intents scaffolding with auth-scoping, smart parsing, 2 new intents
-(ShowInbox, ShowOverdue), NSSiriUsageDescription, and Siri entitlement.
+Add swipe actions to SearchView (the only view missing them) and fix its local completeTask bypass.
+Add Today / Tomorrow / Next Week quick-date pills directly in AddTaskSheet.
 
 ---
 
-### Milestone 1: Config + Auth
+### Wave 1 (parallel)
+- [ ] SearchView: add leading swipe-to-complete using TaskCompletionService
+- [ ] SearchView: add trailing swipe-to-delete using TaskCompletionService
+- [ ] SearchView: replace inline local completeTask() with TaskCompletionService.completeTask()
+- [ ] AddTaskSheet: add Today / Tomorrow / Next Week quick-date pill row above calendar button
 
-#### Wave 1 (parallel)
-- [ ] Add `NSSiriUsageDescription` to `Gawin/Info.plist`
-- [ ] Add `com.apple.developer.siri` to `Gawin/Gawin.entitlements`
-
-#### Wave 2 (depends on Wave 1)
-- [ ] Add auth guard + testable filter helpers to `AppIntents.swift`
-- [ ] Auth-scope all 5 existing intents via `KeychainService`
-
----
-
-### Milestone 2: Enhancements + New Intents
-
-#### Wave 3 (parallel, depends on Wave 2)
-- [ ] Enhance `AddTaskIntent` with `TaskInputParser` (smart #project @label !!priority)
-- [ ] Add `ShowInboxIntent`
-- [ ] Add `ShowOverdueIntent`
-
-#### Wave 4 (depends on Wave 3)
-- [ ] Update `GawinShortcuts` with 2 new intents + phrases
-- [ ] Write `GawinTests/AppIntentsTests.swift` — unit tests for filter helpers
+### Wave 2 (depends on Wave 1)
+- [ ] Write unit tests for quick-date pill date math
+- [ ] Verify badge updates correctly after swipe-complete in SearchView
 
 ---
 
@@ -38,10 +25,10 @@ xcodebuild test -project Gawin.xcodeproj -scheme Gawin -destination 'platform=iO
 ```
 
 ## Acceptance Criteria
-- [ ] Auth guard returns "Please sign in" when no Keychain user
-- [ ] AddTaskIntent parses #project, @label, !!priority tokens
-- [ ] ShowInboxIntent and ShowOverdueIntent surface in Siri/Shortcuts
-- [ ] NSSiriUsageDescription in Info.plist
-- [ ] com.apple.developer.siri in entitlements
-- [ ] All 7 intents in GawinShortcuts with phrases
-- [ ] Unit tests cover filter helpers
+- Swipe right on a task in SearchView → task completes, badge updates, sync triggers
+- Swipe left on a task in SearchView → task soft-deleted, disappears from list
+- Tapping "Today" pill in AddTaskSheet sets due date to today without opening DateRecurrenceSheet
+- Tapping "Tomorrow" pill sets due date to tomorrow
+- Tapping "Next Week" pill sets due date to 7 days from today
+- Tapping an already-active pill clears the date (toggle behavior)
+- Existing calendar pill still works for full date picker

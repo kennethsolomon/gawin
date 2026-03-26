@@ -195,11 +195,31 @@ struct AddTaskSheet: View {
     private var actionPillsRow: some View {
         ScrollView(.horizontal, showsIndicators: false) {
             HStack(spacing: 8) {
+                quickDatePill("Today", offset: 0)
+                quickDatePill("Tomorrow", offset: 1)
+                quickDatePill("Next Week", offset: 7)
                 datePill
                 priorityPill
                 labelPill
             }
         }
+    }
+
+    private func quickDatePill(_ label: String, offset: Int) -> some View {
+        let target = Calendar.current.date(byAdding: .day, value: offset, to: Calendar.current.startOfDay(for: .now))!
+        let isActive = selectedDate.map { Calendar.current.isDate($0, inSameDayAs: target) } ?? false
+        return Button {
+            selectedDate = isActive ? nil : target
+        } label: {
+            Text(label)
+                .font(.subheadline)
+                .padding(.horizontal, 10)
+                .padding(.vertical, 6)
+                .foregroundStyle(isActive ? Color.accentColor : .secondary)
+                .background(Color(.systemGray5))
+                .clipShape(Capsule())
+        }
+        .accessibilityLabel(isActive ? "\(label), selected. Tap to clear" : "Set due date to \(label)")
     }
 
     private var datePill: some View {
