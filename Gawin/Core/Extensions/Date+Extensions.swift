@@ -77,6 +77,19 @@ extension Date {
         return calendar.date(byAdding: .day, value: daysToAdd, to: date.startOfDay)!
     }
 
+    var startOfWeek: Date {
+        let calendar = Calendar.current
+        return calendar.date(from: calendar.dateComponents([.yearForWeekOfYear, .weekOfYear], from: self))!
+    }
+
+    var startOfLastWeek: Date {
+        Calendar.current.date(byAdding: .weekOfYear, value: -1, to: startOfWeek)!
+    }
+
+    var endOfLastWeek: Date {
+        Calendar.current.date(byAdding: .second, value: -1, to: startOfWeek)!
+    }
+
     static var tomorrow: Date {
         Calendar.current.date(byAdding: .day, value: 1, to: Date.now.startOfDay)!
     }

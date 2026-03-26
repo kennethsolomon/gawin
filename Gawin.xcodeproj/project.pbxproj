@@ -25,6 +25,7 @@
 		1EEBCF5E0A4467ED1A0EA4CA /* Date+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ECF43E983949CF70894F1F5 /* Date+Extensions.swift */; };
 		1FAFD2F84DAC0E0A42A9FC6A /* RecurringRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE26BD3668A935A44D19F532 /* RecurringRule.swift */; };
 		293602AF113FF35BDAEB28CF /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5523B56AE3944CB4C9E8F4AB /* LoginView.swift */; };
+		295B5BE017E6E5E305FCF2C6 /* InsightsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 365386544E72B7F4F34EB569 /* InsightsEngine.swift */; };
 		2D78A5184F794D4AD631843B /* ImageCompressor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */; };
 		2E6B195DAD6822141AD97E5A /* RecurrenceFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E13BC55401CA25486F3FB /* RecurrenceFrequency.swift */; };
 		38E188C10B3A0A0D3A8FF920 /* AddLabelSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7BFFD4C6ADA57525E3E1B14 /* AddLabelSheet.swift */; };
@@ -73,6 +74,8 @@
 		825B3CCEF2306BD9F2D52A53 /* Project.swift in Sources */ = {isa = PBXBuildFile; fileRef = D047D15BB7D31E394667D86E /* Project.swift */; };
 		82AE62929CDB962669E25904 /* Comment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5600C2D979C0CB3458908A /* Comment.swift */; };
 		86C819BE24D5D96D06A7411D /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8A270945FF836EAF079C9 /* ActivityLog.swift */; };
+		8A3AD415B0F2870B97636BA5 /* InsightsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B3708A6E251DA9D9C586DBC0 /* InsightsView.swift */; };
+		8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */; };
 		8B98789307BB37733D30EA06 /* DateHelper.swift in Sources */ = {isa = PBXBuildFile; fileRef = FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */; };
 		90EB103FA0451637592E4D8A /* SearchView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 865466BB70EDBF3DC97CA719 /* SearchView.swift */; };
 		92734D23BBAE7380EF650AAE /* SupabaseAuthService.swift in Sources */ = {isa = PBXBuildFile; fileRef = FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */; };
@@ -139,6 +142,13 @@
 			remoteGlobalIDString = 15C1615C49702E8C3775CDBC;
 			remoteInfo = GawinWidgetExtension;
 		};
+		6D06CBFC99F2A29B4A90C887 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 93395E3BA3CFE2C458D0FC3F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 4EBBC6CB5AA28F4B35CFDB9C;
+			remoteInfo = Gawin;
+		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
@@ -180,6 +190,7 @@
 		2E3B2D15FA4E3563E2EF236F /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
 		32377A741BECE2214EDE5102 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		3377C2E4E2325CD468FACA80 /* CompactWeekCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactWeekCalendarView.swift; sourceTree = "<group>"; };
+		365386544E72B7F4F34EB569 /* InsightsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsEngine.swift; sourceTree = "<group>"; };
 		38681D53681197DC29A21F8B /* Filter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Filter.swift; sourceTree = "<group>"; };
 		42F3827D369AC3148DB66A2C /* Subtask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Subtask.swift; sourceTree = "<group>"; };
 		4AFFAC41EFDC3AB753B4B5C1 /* AddProjectSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddProjectSheet.swift; sourceTree = "<group>"; };
@@ -217,12 +228,14 @@
 		A9705A72FCBB216DCF8FE19C /* ReminderType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ReminderType.swift; sourceTree = "<group>"; };
 		AA893E37D8B58F4CEE86574B /* AttachmentType.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AttachmentType.swift; sourceTree = "<group>"; };
 		ABE48D7D76302C3629165505 /* NotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NotificationService.swift; sourceTree = "<group>"; };
+		B3708A6E251DA9D9C586DBC0 /* InsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsView.swift; sourceTree = "<group>"; };
 		B50482A76BDC314530FEB90F /* GawinWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GawinWatchApp.swift; sourceTree = "<group>"; };
 		B83D829ACBC5830054F4949E /* TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDetailView.swift; sourceTree = "<group>"; };
 		B93B77C95B7E6CED948142E8 /* Reminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminder.swift; sourceTree = "<group>"; };
 		BB02AB8A1E457AF3DF1E15A9 /* GawinWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GawinWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		C892C500DDB37874559BDE74 /* GawinWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GawinWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC1D85B6AB0F89F3FF445C3A /* TaskCompletionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskCompletionService.swift; sourceTree = "<group>"; };
+		CD2288A98D18B67FD283FF53 /* GawinTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GawinTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		D047D15BB7D31E394667D86E /* Project.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Project.swift; sourceTree = "<group>"; };
 		D29FB40D58672E64BA2B3B70 /* Attachment.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Attachment.swift; sourceTree = "<group>"; };
 		D3553C2EB8C1B187D0FE73F3 /* AutocompleteOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AutocompleteOverlay.swift; sourceTree = "<group>"; };
@@ -246,6 +259,7 @@
 		F90050681ECBB628E359FD99 /* KeyboardObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyboardObserver.swift; sourceTree = "<group>"; };
 		FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateHelper.swift; sourceTree = "<group>"; };
 		FB36E9AE329E3B80F11FA49A /* TemplatesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TemplatesView.swift; sourceTree = "<group>"; };
+		FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsEngineTests.swift; sourceTree = "<group>"; };
 		FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseAuthService.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
@@ -283,6 +297,7 @@
 			isa = PBXGroup;
 			children = (
 				2868BE3D7A8E4CD2C186928C /* Gawin.app */,
+				CD2288A98D18B67FD283FF53 /* GawinTests.xctest */,
 				BB02AB8A1E457AF3DF1E15A9 /* GawinWatch.app */,
 				C892C500DDB37874559BDE74 /* GawinWidgetExtension.appex */,
 			);
@@ -321,6 +336,7 @@
 				0662849F3BB871D063D4C11D /* Browse */,
 				E9F6393EE97CC077799454BE /* Focus */,
 				772AB561D46FEC8E4D1C9EA2 /* Inbox */,
+				834213A0B5348134B134089C /* Insights */,
 				AF03FC7A841D1E29EB086ECE /* Kanban */,
 				0A30B63A5E87AF19138E215D /* Profile */,
 				DFB30A54E9A12C2E039818A2 /* Search */,
@@ -414,6 +430,14 @@
 			path = Gawin;
 			sourceTree = "<group>";
 		};
+		834213A0B5348134B134089C /* Insights */ = {
+			isa = PBXGroup;
+			children = (
+				B3708A6E251DA9D9C586DBC0 /* InsightsView.swift */,
+			);
+			path = Insights;
+			sourceTree = "<group>";
+		};
 		85121240EC1CA840541E4D3D /* Navigation */ = {
 			isa = PBXGroup;
 			children = (
@@ -453,6 +477,7 @@
 			isa = PBXGroup;
 			children = (
 				81AFF67C4D1F02AE5BF37FDF /* Gawin */,
+				EBF4B44AE1DEFD8959126616 /* GawinTests */,
 				90EAD9398C6F8C8B31B36EB1 /* GawinWatch */,
 				BFEEDD07D3E07C6AAB633478 /* GawinWidget */,
 				08157AFF68EAABBF402D5665 /* Products */,
@@ -491,6 +516,7 @@
 				6A3A798700E34D9666B6FA8B /* FocusFilterIntent.swift */,
 				A35D04EF56CDF3887A200C0E /* HapticManager.swift */,
 				1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */,
+				365386544E72B7F4F34EB569 /* InsightsEngine.swift */,
 				F90050681ECBB628E359FD99 /* KeyboardObserver.swift */,
 				F1B005A5BE3B09A6BD91992A /* KeychainService.swift */,
 				DD1F0350B0E1725CE9E1E6BC /* NetworkMonitor.swift */,
@@ -529,6 +555,14 @@
 				243C637BF4EF3571A803952A /* FocusTimerView.swift */,
 			);
 			path = Focus;
+			sourceTree = "<group>";
+		};
+		EBF4B44AE1DEFD8959126616 /* GawinTests */ = {
+			isa = PBXGroup;
+			children = (
+				FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */,
+			);
+			path = GawinTests;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -588,6 +622,24 @@
 			productReference = 2868BE3D7A8E4CD2C186928C /* Gawin.app */;
 			productType = "com.apple.product-type.application";
 		};
+		F8B46CFFA7A57970C323AF3E /* GawinTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 91D83897BDED4EED71F824FA /* Build configuration list for PBXNativeTarget "GawinTests" */;
+			buildPhases = (
+				4C18CA6B16CACAE36F49D124 /* Sources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AA544BEF0D58F2CB8E9F1F62 /* PBXTargetDependency */,
+			);
+			name = GawinTests;
+			packageProductDependencies = (
+			);
+			productName = GawinTests;
+			productReference = CD2288A98D18B67FD283FF53 /* GawinTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -609,6 +661,10 @@
 						DevelopmentTeam = CL4Z3C7CSV;
 						ProvisioningStyle = Automatic;
 					};
+					F8B46CFFA7A57970C323AF3E = {
+						DevelopmentTeam = CL4Z3C7CSV;
+						ProvisioningStyle = Automatic;
+					};
 				};
 			};
 			buildConfigurationList = 1DF8130D909AB5BD3E65EE36 /* Build configuration list for PBXProject "Gawin" */;
@@ -626,6 +682,7 @@
 			projectRoot = "";
 			targets = (
 				4EBBC6CB5AA28F4B35CFDB9C /* Gawin */,
+				F8B46CFFA7A57970C323AF3E /* GawinTests */,
 				0F853951B66DFD247C849D59 /* GawinWatch */,
 				15C1615C49702E8C3775CDBC /* GawinWidgetExtension */,
 			);
@@ -671,6 +728,14 @@
 				809926638071AFE2D5DDDF0A /* TodayWidget.swift in Sources */,
 				41ACDAB680A689B1C9049ED0 /* UpcomingWidget.swift in Sources */,
 				ABB14D9ED6A9C2002A111DC4 /* WidgetDataProvider.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		4C18CA6B16CACAE36F49D124 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -739,6 +804,8 @@
 				C50CF0990D2C7B602A4E4711 /* HapticManager.swift in Sources */,
 				2D78A5184F794D4AD631843B /* ImageCompressor.swift in Sources */,
 				4977D033B812541BDF891BA0 /* InboxView.swift in Sources */,
+				295B5BE017E6E5E305FCF2C6 /* InsightsEngine.swift in Sources */,
+				8A3AD415B0F2870B97636BA5 /* InsightsView.swift in Sources */,
 				4D5E7B4206B4DD30602E0A1E /* KanbanView.swift in Sources */,
 				7D90C4446BDE28DFEC13FC06 /* KeyboardObserver.swift in Sources */,
 				4E2BC682F73886531B675170 /* KeychainService.swift in Sources */,
@@ -792,6 +859,11 @@
 			isa = PBXTargetDependency;
 			target = 15C1615C49702E8C3775CDBC /* GawinWidgetExtension */;
 			targetProxy = 56D18DE803BE314ED29DEF80 /* PBXContainerItemProxy */;
+		};
+		AA544BEF0D58F2CB8E9F1F62 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 4EBBC6CB5AA28F4B35CFDB9C /* Gawin */;
+			targetProxy = 6D06CBFC99F2A29B4A90C887 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -966,6 +1038,25 @@
 			};
 			name = Release;
 		};
+		CE4D0E1846905FF6802B66E7 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = CL4Z3C7CSV;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gawin.app/Gawin";
+			};
+			name = Release;
+		};
 		EAC63ADF8CB8DAB95C83F0FE /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
@@ -1049,6 +1140,25 @@
 			};
 			name = Debug;
 		};
+		FCDA187559635EB705822127 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_IDENTITY = "Apple Development";
+				CODE_SIGN_STYLE = Automatic;
+				DEVELOPMENT_TEAM = CL4Z3C7CSV;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@loader_path/Frameworks",
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.tests;
+				SDKROOT = iphoneos;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gawin.app/Gawin";
+			};
+			name = Debug;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -1084,6 +1194,15 @@
 			buildConfigurations = (
 				981E3C4A2E380AE3C2CDB1CC /* Debug */,
 				66FF358F3BAF899DAEC94F45 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		91D83897BDED4EED71F824FA /* Build configuration list for PBXNativeTarget "GawinTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				FCDA187559635EB705822127 /* Debug */,
+				CE4D0E1846905FF6802B66E7 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Debug;

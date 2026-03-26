@@ -42,6 +42,12 @@ struct TabRootView: View {
                             BrowseView()
                         }
                     }
+
+                    Tab(AppTab.insights.rawValue, systemImage: AppTab.insights.icon, value: .insights) {
+                        NavigationStack {
+                            InsightsView()
+                        }
+                    }
                 }
 
                 if !showAddTask {
