@@ -132,6 +132,7 @@
 		FC5B0CF1F7D4F0EDE3D1CDA0 /* Comment.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5A5600C2D979C0CB3458908A /* Comment.swift */; };
 		FD9DB2EE97C54E57960EB511 /* GawinTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF93963C4EFEBA459D56D3A /* GawinTask.swift */; };
 		FE51CF04240AF56091DD0E6F /* Priority.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE08D068256AE9FEA19DF14 /* Priority.swift */; };
+		FF7AFC3B6F4EBFF718661EE9 /* AppIntentsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2325F5DBB0A9CFE9FF9FFF1D /* AppIntentsTests.swift */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -181,6 +182,7 @@
 		1EC6A46636BFDCDC3893CF29 /* GawinWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GawinWidget.entitlements; sourceTree = "<group>"; };
 		206143673702BF8547477F87 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		20E01E8A36522653E5E11A54 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
+		2325F5DBB0A9CFE9FF9FFF1D /* AppIntentsTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntentsTests.swift; sourceTree = "<group>"; };
 		243C637BF4EF3571A803952A /* FocusTimerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusTimerView.swift; sourceTree = "<group>"; };
 		25EA5C5B5017C6BF2D6F3A58 /* UpcomingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UpcomingView.swift; sourceTree = "<group>"; };
 		2813CC75D9780087B77F9A30 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -560,6 +562,7 @@
 		EBF4B44AE1DEFD8959126616 /* GawinTests */ = {
 			isa = PBXGroup;
 			children = (
+				2325F5DBB0A9CFE9FF9FFF1D /* AppIntentsTests.swift */,
 				FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */,
 			);
 			path = GawinTests;
@@ -735,6 +738,7 @@
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				FF7AFC3B6F4EBFF718661EE9 /* AppIntentsTests.swift in Sources */,
 				8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;

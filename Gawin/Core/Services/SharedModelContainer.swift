@@ -18,6 +18,8 @@ enum SharedModelContainer {
         ActivityLog.self,
     ])
 
+    static let shared: ModelContainer = makeContainer()
+
     static func makeContainer() -> ModelContainer {
         let config = ModelConfiguration(schema: schema, groupContainer: .identifier(appGroupID))
         if let container = try? ModelContainer(for: schema, configurations: [config]) {
