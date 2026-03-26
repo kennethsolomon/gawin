@@ -31,9 +31,7 @@ struct LabelDetailView: View {
                         }
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
-                                task.deletedAt = .now
-                                task.updatedAt = .now
-                                task.syncStatus = .pending
+                                completionService?.deleteTask(task)
                             } label: {
                                 SwiftUI.Label("Delete", systemImage: "trash")
                             }

@@ -83,6 +83,18 @@ struct TaskDetailView: View {
         }
         .navigationTitle("Task Details")
         .navigationBarTitleDisplayMode(.inline)
+        .toolbar {
+            ToolbarItemGroup(placement: .topBarTrailing) {
+                ShareLink(item: taskShareText)
+                    .accessibilityLabel("Share task")
+                Button {
+                    duplicateTask()
+                } label: {
+                    Image(systemName: "square.on.square")
+                }
+                .accessibilityLabel("Duplicate task")
+            }
+        }
         .onDisappear {
             try? modelContext.save()
             completionService?.updateBadgeCount()
@@ -491,6 +503,31 @@ struct TaskDetailView: View {
         case "Rescheduled": return "calendar.badge.clock"
         default: return "pencil"
         }
+    }
+
+    private var taskShareText: String {
+        var parts = [task.title]
+        if task.priority != .none { parts.append("Priority: \(task.priority.label)") }
+        if let dueDate = task.dueDate {
+            parts.append("Due: \(dueDate.formatted(date: .abbreviated, time: .omitted))")
+        }
+        if let project = task.project { parts.append("Project: \(project.name)") }
+        if !task.taskDescription.isEmpty { parts.append(task.taskDescription) }
+        return parts.joined(separator: "\n")
+    }
+
+    private func duplicateTask() {
+        let copy = GawinTask(
+            title: task.title,
+            taskDescription: task.taskDescription,
+            dueDate: task.dueDate,
+            priority: task.priority,
+            isInbox: task.isInbox
+        )
+        copy.project = task.project
+        copy.labels = task.labels
+        modelContext.insert(copy)
+        HapticManager.taskAdded()
     }
 
     private func describeRule(_ rule: RecurringRule) -> String {
