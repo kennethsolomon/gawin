@@ -45,8 +45,6 @@
 	<string>$(SUPABASE_URL)</string>
 	<key>SUPABASE_KEY</key>
 	<string>$(SUPABASE_KEY)</string>
-	<key>NSSiriUsageDescription</key>
-	<string>Gawin uses Siri to let you add tasks, check what's due, and mark tasks complete with your voice.</string>
 	<key>CFBundleURLTypes</key>
 	<array>
 		<dict>
