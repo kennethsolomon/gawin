@@ -43,6 +43,20 @@
 - Computed properties (e.g. `isOverdue`) can't be used in `#Predicate` — inline the logic
 - `supabaseId: String?` on GawinTask, Project, TaskLabel, Subtask
 
+### Sync Safety — Mandatory Checks
+
+Every new view or sync method must satisfy all three:
+
+1. **`@Query` must filter soft-deletes** — Always include `&& $0.deletedAt == nil` in predicates on synced entities (GawinTask, Project, TaskLabel, Subtask, Reminder, RecurringRule). Omitting it causes soft-deleted records to reappear in views until the tombstone is pushed.
+
+2. **UI deletes must use soft-delete** — Never call `modelContext.delete()` on synced entities from swipe actions or buttons. Use `entity.deletedAt = .now; entity.syncStatus = .pending; try? modelContext.save()` so the deletion is queued for sync.
+
+3. **"Remote call then local delete" must use `try`, not `try?`** — In `pushTombstones` and any similar pattern, use `try await remoteCall()` so that a network failure throws and the local hard-delete is skipped. `try?` silently discards the error and destroys the record locally without it ever reaching Supabase.
+
+### MCP Server Conventions
+- Per-entity counts (tasks per project, etc.) must use a single batch fetch + in-memory `Record<id, count>` dictionary — never a per-item query loop (N+1)
+- Percent-encode dynamic values before injecting into PostgREST URL filter strings: `.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed)`
+
 ### UI
 - Tab-based: Inbox, Today, Upcoming, Browse
 - Floating + button bottom-right; bottom sheet (`.medium`/`.large`) for task creation
