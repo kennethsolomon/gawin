@@ -194,6 +194,8 @@ final class SupabaseSyncService {
         try await pullLabelsLWW(since: since)
         try await pullTasksLWW(since: since)
         try await pullSubtasksLWW(since: since)
+        try await pullRemindersLWW(since: since)
+        try await pullRecurringRulesLWW(since: since)
 
         return serverTime
     }
@@ -299,6 +301,8 @@ final class SupabaseSyncService {
         let localById = Dictionary(uniqueKeysWithValues: local.compactMap { t in t.supabaseId.map { ($0, t) } })
         let projects = try modelContext.fetch(FetchDescriptor<Project>())
         let projectById = Dictionary(uniqueKeysWithValues: projects.compactMap { p in p.supabaseId.map { ($0, p) } })
+        let allLabels = try modelContext.fetch(FetchDescriptor<TaskLabel>())
+        let labelBySupabaseId = Dictionary(uniqueKeysWithValues: allLabels.compactMap { l in l.supabaseId.map { ($0, l) } })
 
         for row in remote {
             guard let id = row["id"] as? String else { continue }
@@ -325,6 +329,7 @@ final class SupabaseSyncService {
                 existing.updatedAt       = remoteUpdatedAt
                 existing.syncStatus      = .synced
                 if let pid = row["project_id"] as? String { existing.project = projectById[pid] }
+                try? await pullTaskLabelsForTask(supabaseTaskId: id, task: existing, labelBySupabaseId: labelBySupabaseId)
                 appliedRemoteChanges += 1
             } else {
                 if remoteDeletedAt != nil { continue }
@@ -342,6 +347,7 @@ final class SupabaseSyncService {
                 task.syncStatus  = .synced
                 if let pid = row["project_id"] as? String { task.project = projectById[pid] }
                 modelContext.insert(task)
+                try? await pullTaskLabelsForTask(supabaseTaskId: id, task: task, labelBySupabaseId: labelBySupabaseId)
                 appliedRemoteChanges += 1
             }
         }
@@ -394,6 +400,127 @@ final class SupabaseSyncService {
         try modelContext.save()
     }
 
+    // MARK: - Pull Reminders (LWW)
+
+    private func pullRemindersLWW(since: Date?) async throws {
+        let remote = try await fetchSince(table: "reminders", since: since)
+        let local = try modelContext.fetch(FetchDescriptor<Reminder>())
+        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { r in r.supabaseId.map { ($0, r) } })
+        let tasks = try modelContext.fetch(FetchDescriptor<GawinTask>())
+        let taskById = Dictionary(uniqueKeysWithValues: tasks.compactMap { t in t.supabaseId.map { ($0, t) } })
+
+        for row in remote {
+            guard let id = row["id"] as? String,
+                  let taskId = row["task_id"] as? String,
+                  let parentTask = taskById[taskId] else { continue }
+            let remoteUpdatedAt = parseDate(row["updated_at"]) ?? .distantPast
+            let remoteDeletedAt = parseDate(row["deleted_at"])
+
+            if let existing = localById[id] {
+                if let remoteDeletedAt, remoteDeletedAt >= (existing.updatedAt ?? .distantPast) {
+                    modelContext.delete(existing)
+                    appliedRemoteChanges += 1
+                    continue
+                }
+                if existing.syncStatusRaw == SyncStatus.pending.rawValue { continue }
+                guard remoteUpdatedAt > (existing.updatedAt ?? .distantPast) else { continue }
+                existing.date       = parseDate(row["date"]) ?? existing.date
+                existing.type       = ReminderType(rawValue: row["type"] as? String ?? "") ?? existing.type
+                existing.task       = parentTask
+                existing.updatedAt  = remoteUpdatedAt
+                existing.syncStatus = .synced
+                appliedRemoteChanges += 1
+            } else {
+                if remoteDeletedAt != nil { continue }
+                let reminder = Reminder(
+                    date: parseDate(row["date"]) ?? .now,
+                    type: ReminderType(rawValue: row["type"] as? String ?? "") ?? .atTime
+                )
+                reminder.supabaseId  = id
+                reminder.task        = parentTask
+                reminder.updatedAt   = remoteUpdatedAt
+                reminder.syncStatus  = .synced
+                modelContext.insert(reminder)
+                appliedRemoteChanges += 1
+            }
+        }
+        try modelContext.save()
+    }
+
+    // MARK: - Pull RecurringRules (LWW)
+
+    private func pullRecurringRulesLWW(since: Date?) async throws {
+        let remote = try await fetchSince(table: "recurring_rules", since: since)
+        let local = try modelContext.fetch(FetchDescriptor<RecurringRule>())
+        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { r in r.supabaseId.map { ($0, r) } })
+        let tasks = try modelContext.fetch(FetchDescriptor<GawinTask>())
+        let taskById = Dictionary(uniqueKeysWithValues: tasks.compactMap { t in t.supabaseId.map { ($0, t) } })
+
+        for row in remote {
+            guard let id = row["id"] as? String,
+                  let taskId = row["task_id"] as? String,
+                  let parentTask = taskById[taskId] else { continue }
+            let remoteUpdatedAt = parseDate(row["updated_at"]) ?? .distantPast
+            let remoteDeletedAt = parseDate(row["deleted_at"])
+            let daysOfWeek = (row["days_of_week"] as? [Any])?.compactMap { $0 as? Int } ?? []
+
+            if let existing = localById[id] {
+                if let remoteDeletedAt, remoteDeletedAt >= (existing.updatedAt ?? .distantPast) {
+                    modelContext.delete(existing)
+                    appliedRemoteChanges += 1
+                    continue
+                }
+                if existing.syncStatusRaw == SyncStatus.pending.rawValue { continue }
+                guard remoteUpdatedAt > (existing.updatedAt ?? .distantPast) else { continue }
+                existing.frequency   = RecurrenceFrequency(rawValue: row["frequency"] as? String ?? "") ?? existing.frequency
+                existing.interval    = row["interval"] as? Int ?? existing.interval
+                existing.daysOfWeek  = daysOfWeek
+                existing.endDate     = parseDate(row["end_date"])
+                existing.task        = parentTask
+                existing.updatedAt   = remoteUpdatedAt
+                existing.syncStatus  = .synced
+                appliedRemoteChanges += 1
+            } else {
+                if remoteDeletedAt != nil { continue }
+                let rule = RecurringRule(
+                    frequency:   RecurrenceFrequency(rawValue: row["frequency"] as? String ?? "") ?? .daily,
+                    interval:    row["interval"] as? Int ?? 1,
+                    daysOfWeek:  daysOfWeek,
+                    endDate:     parseDate(row["end_date"])
+                )
+                rule.supabaseId  = id
+                rule.task        = parentTask
+                rule.updatedAt   = remoteUpdatedAt
+                rule.syncStatus  = .synced
+                modelContext.insert(rule)
+                appliedRemoteChanges += 1
+            }
+        }
+        try modelContext.save()
+    }
+
+    // MARK: - Pull Task Labels for Task
+
+    private func pullTaskLabelsForTask(supabaseTaskId: String, task: GawinTask, labelBySupabaseId: [String: TaskLabel]) async throws {
+        let data = try await request(path: "task_labels?task_id=eq.\(supabaseTaskId)&deleted_at=is.null", method: "GET")
+        let rows = (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+        let remoteIds = Set(rows.compactMap { $0["label_id"] as? String })
+
+        let localIds = Set(task.labels.compactMap { $0.supabaseId })
+
+        for id in remoteIds where !localIds.contains(id) {
+            if let label = labelBySupabaseId[id] {
+                task.labels.append(label)
+                appliedRemoteChanges += 1
+            }
+        }
+
+        task.labels.removeAll { label in
+            guard let sid = label.supabaseId else { return false }
+            return !remoteIds.contains(sid)
+        }
+    }
+
     // MARK: - Push Pending
 
     private func pushPending() async throws {
@@ -401,6 +528,8 @@ final class SupabaseSyncService {
         try await pushPendingLabels()
         try await pushPendingTasks()
         try await pushPendingSubtasks()
+        try await pushPendingReminders()
+        try await pushPendingRecurringRules()
     }
 
     private func pushPendingProjects() async throws {
@@ -492,44 +621,133 @@ final class SupabaseSyncService {
         try modelContext.save()
     }
 
+    private func pushPendingReminders() async throws {
+        let pending = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<Reminder>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
+        let reminders = try modelContext.fetch(descriptor)
+        for reminder in reminders {
+            guard let taskSid = reminder.task?.supabaseId else { continue }
+            let body: [String: Any] = [
+                "date": iso8601(reminder.date), "type": reminder.type.rawValue,
+                "task_id": taskSid, "user_id": userId,
+            ]
+            do {
+                if let sid = reminder.supabaseId { try await upsert(table: "reminders", id: sid, body: body) }
+                else { reminder.supabaseId = try await insert(table: "reminders", body: body) }
+                reminder.syncStatus = .synced
+                reminder.updatedAt  = .now
+            } catch { reminder.syncStatus = .failed }
+        }
+        try modelContext.save()
+    }
+
+    private func pushPendingRecurringRules() async throws {
+        let pending = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
+        let rules = try modelContext.fetch(descriptor)
+        for rule in rules {
+            guard let taskSid = rule.task?.supabaseId else { continue }
+            var body: [String: Any] = [
+                "frequency": rule.frequency.rawValue, "interval": rule.interval,
+                "days_of_week": rule.daysOfWeek, "task_id": taskSid, "user_id": userId,
+            ]
+            body["end_date"] = rule.endDate.map { iso8601($0) } ?? NSNull()
+            do {
+                if let sid = rule.supabaseId { try await upsert(table: "recurring_rules", id: sid, body: body) }
+                else { rule.supabaseId = try await insert(table: "recurring_rules", body: body) }
+                rule.syncStatus = .synced
+                rule.updatedAt  = .now
+            } catch { rule.syncStatus = .failed }
+        }
+        try modelContext.save()
+    }
+
     // MARK: - Push Tombstones (soft-deleted records)
 
     private func pushTombstones() async throws {
         // Tasks with deletedAt set — push tombstone then hard-delete locally
-        let tasks = try modelContext.fetch(FetchDescriptor<GawinTask>()).filter { $0.deletedAt != nil }
+        let taskDescriptor = FetchDescriptor<GawinTask>(predicate: #Predicate { $0.deletedAt != nil })
+        let tasks = try modelContext.fetch(taskDescriptor)
         for task in tasks {
             if let sid = task.supabaseId {
                 let tombstone: [String: Any] = ["deleted_at": iso8601(task.deletedAt!)]
-                try? await upsert(table: "tasks", id: sid, body: tombstone)
+                try await upsert(table: "tasks", id: sid, body: tombstone)
             }
-            modelContext.delete(task) // Hard-delete locally after pushing tombstone
+            modelContext.delete(task)
         }
 
-        let projects = try modelContext.fetch(FetchDescriptor<Project>()).filter { $0.deletedAt != nil }
+        let projectDescriptor = FetchDescriptor<Project>(predicate: #Predicate { $0.deletedAt != nil })
+        let projects = try modelContext.fetch(projectDescriptor)
         for project in projects {
             if let sid = project.supabaseId {
-                try? await upsert(table: "projects", id: sid, body: ["deleted_at": iso8601(project.deletedAt!)])
+                try await upsert(table: "projects", id: sid, body: ["deleted_at": iso8601(project.deletedAt!)])
             }
             modelContext.delete(project)
         }
 
-        let labels = try modelContext.fetch(FetchDescriptor<TaskLabel>()).filter { $0.deletedAt != nil }
+        let labelDescriptor = FetchDescriptor<TaskLabel>(predicate: #Predicate { $0.deletedAt != nil })
+        let labels = try modelContext.fetch(labelDescriptor)
         for label in labels {
             if let sid = label.supabaseId {
-                try? await upsert(table: "labels", id: sid, body: ["deleted_at": iso8601(label.deletedAt!)])
+                try await upsert(table: "labels", id: sid, body: ["deleted_at": iso8601(label.deletedAt!)])
             }
             modelContext.delete(label)
         }
 
-        let subtasks = try modelContext.fetch(FetchDescriptor<Subtask>()).filter { $0.deletedAt != nil }
+        let subtaskDescriptor = FetchDescriptor<Subtask>(predicate: #Predicate { $0.deletedAt != nil })
+        let subtasks = try modelContext.fetch(subtaskDescriptor)
         for subtask in subtasks {
             if let sid = subtask.supabaseId {
-                try? await upsert(table: "subtasks", id: sid, body: ["deleted_at": iso8601(subtask.deletedAt!)])
+                try await upsert(table: "subtasks", id: sid, body: ["deleted_at": iso8601(subtask.deletedAt!)])
             }
             modelContext.delete(subtask)
         }
 
+        let reminderDescriptor = FetchDescriptor<Reminder>(predicate: #Predicate { $0.deletedAt != nil })
+        let reminders = try modelContext.fetch(reminderDescriptor)
+        for reminder in reminders {
+            if let sid = reminder.supabaseId {
+                try await upsert(table: "reminders", id: sid, body: ["deleted_at": iso8601(reminder.deletedAt!)])
+            }
+            modelContext.delete(reminder)
+        }
+
+        let ruleDescriptor = FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.deletedAt != nil })
+        let rules = try modelContext.fetch(ruleDescriptor)
+        for rule in rules {
+            if let sid = rule.supabaseId {
+                try await upsert(table: "recurring_rules", id: sid, body: ["deleted_at": iso8601(rule.deletedAt!)])
+            }
+            modelContext.delete(rule)
+        }
+
         try modelContext.save()
+    }
+
+    // MARK: - Retry Failed
+
+    func retryFailed() {
+        let failed = SyncStatus.failed.rawValue
+        let pending = SyncStatus.pending.rawValue
+        if let items = try? modelContext.fetch(FetchDescriptor<GawinTask>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        if let items = try? modelContext.fetch(FetchDescriptor<Project>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        if let items = try? modelContext.fetch(FetchDescriptor<TaskLabel>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        if let items = try? modelContext.fetch(FetchDescriptor<Subtask>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        if let items = try? modelContext.fetch(FetchDescriptor<Reminder>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        if let items = try? modelContext.fetch(FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        try? modelContext.save()
     }
 
     // MARK: - Delete (Tombstone-based)
@@ -571,11 +789,13 @@ final class SupabaseSyncService {
     }
 
     private func upsert(table: String, id: String, body: [String: Any]) async throws {
-        _ = try await request(path: "\(table)?id=eq.\(id)", method: "PATCH", body: try JSONSerialization.data(withJSONObject: body))
+        let encodedId = id.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? id
+        _ = try await request(path: "\(table)?id=eq.\(encodedId)", method: "PATCH", body: try JSONSerialization.data(withJSONObject: body))
     }
 
     private func fetchSince(table: String, since: Date?) async throws -> [[String: Any]] {
-        var path = "\(table)?user_id=eq.\(userId)&order=updated_at.asc"
+        let encodedUserId = userId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? userId
+        var path = "\(table)?user_id=eq.\(encodedUserId)&order=updated_at.asc"
         if let since {
             path += "&updated_at=gte.\(Self.isoFormatter.string(from: since))"
         }
@@ -584,7 +804,8 @@ final class SupabaseSyncService {
     }
 
     private func deleteWhere(table: String, column: String, value: String) async throws {
-        _ = try await request(path: "\(table)?\(column)=eq.\(value)", method: "DELETE")
+        let encodedValue = value.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? value
+        _ = try await request(path: "\(table)?\(column)=eq.\(encodedValue)", method: "DELETE")
     }
 
     // MARK: - Date Helpers

@@ -9,7 +9,7 @@ struct UpcomingEntry: TimelineEntry {
 struct UpcomingProvider: TimelineProvider {
     func placeholder(in context: Context) -> UpcomingEntry {
         UpcomingEntry(date: .now, groups: [
-            (.now, [TaskSnapshot(title: "Sample task", priorityRaw: 2, projectName: "Work")]),
+            (.now, [TaskSnapshot(id: "", title: "Sample task", priorityRaw: 2, projectName: "Work")]),
         ])
     }
 

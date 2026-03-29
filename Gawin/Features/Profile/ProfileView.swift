@@ -202,15 +202,23 @@ struct ProfileView: View {
         let labelsFailed = FetchDescriptor<TaskLabel>(predicate: #Predicate { $0.syncStatusRaw == failed })
         let subtasksPending = FetchDescriptor<Subtask>(predicate: #Predicate { $0.syncStatusRaw == pending })
         let subtasksFailed = FetchDescriptor<Subtask>(predicate: #Predicate { $0.syncStatusRaw == failed })
+        let remindersPending = FetchDescriptor<Reminder>(predicate: #Predicate { $0.syncStatusRaw == pending })
+        let remindersFailed = FetchDescriptor<Reminder>(predicate: #Predicate { $0.syncStatusRaw == failed })
+        let rulesPending = FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == pending })
+        let rulesFailed = FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == failed })
 
         pendingCount = (try? modelContext.fetchCount(tasksPending)) ?? 0
         pendingCount += (try? modelContext.fetchCount(projectsPending)) ?? 0
         pendingCount += (try? modelContext.fetchCount(labelsPending)) ?? 0
         pendingCount += (try? modelContext.fetchCount(subtasksPending)) ?? 0
+        pendingCount += (try? modelContext.fetchCount(remindersPending)) ?? 0
+        pendingCount += (try? modelContext.fetchCount(rulesPending)) ?? 0
         failedCount = (try? modelContext.fetchCount(tasksFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(projectsFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(labelsFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(subtasksFailed)) ?? 0
+        failedCount += (try? modelContext.fetchCount(remindersFailed)) ?? 0
+        failedCount += (try? modelContext.fetchCount(rulesFailed)) ?? 0
     }
 
     private func retryFailed() {
@@ -228,6 +236,12 @@ struct ProfileView: View {
         }
         if let subtasks = try? modelContext.fetch(FetchDescriptor<Subtask>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
             for subtask in subtasks { subtask.syncStatusRaw = pendingRaw }
+        }
+        if let reminders = try? modelContext.fetch(FetchDescriptor<Reminder>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            for reminder in reminders { reminder.syncStatusRaw = pendingRaw }
+        }
+        if let rules = try? modelContext.fetch(FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            for rule in rules { rule.syncStatusRaw = pendingRaw }
         }
         try? modelContext.save()
         refreshSyncCounts()

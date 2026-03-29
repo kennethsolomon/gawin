@@ -85,8 +85,8 @@ struct TaskInputParser {
 
     private func parseRecurrence(_ text: String) -> RecurrenceResult? {
         // "every day" / "daily"
-        if text.contains("every day") || text.contains("daily") {
-            let pattern = text.contains("every day") ? "every day" : "daily"
+        if text.contains("every day") || text.contains("everyday") || text.contains("daily") {
+            let pattern = text.contains("every day") ? "every day" : text.contains("everyday") ? "everyday" : "daily"
             return RecurrenceResult(
                 rule: ParsedRecurringRule(frequency: .daily, interval: 1, daysOfWeek: []),
                 nextDate: Date.tomorrow,
@@ -164,6 +164,32 @@ struct TaskInputParser {
             return DateResult(date: .nextWeek, matchedPattern: "next week")
         }
 
+        // "in N days" / "in N weeks" / "in N months"
+        if let match = text.firstMatch(of: /in\s+(\d+)\s+(days?|weeks?|months?)/.ignoresCase()) {
+            let n = Int(match.output.1) ?? 1
+            let unit = String(match.output.2).lowercased()
+            let calendar = Calendar.current
+            let component: Calendar.Component = unit.hasPrefix("month") ? .month : unit.hasPrefix("week") ? .weekOfYear : .day
+            if let date = calendar.date(byAdding: component, value: n, to: Date.now.startOfDay) {
+                return DateResult(date: date, matchedPattern: String(match.output.0))
+            }
+        }
+
+        // "end of week" → Sunday of this week (or next Sunday if today IS Sunday)
+        if text.contains("end of week") {
+            return DateResult(date: endOfWeekDate(), matchedPattern: "end of week")
+        }
+
+        // "end of month" → last day of current month
+        if text.contains("end of month") {
+            return DateResult(date: endOfMonthDate(), matchedPattern: "end of month")
+        }
+
+        // "next month" → first day of next month
+        if text.contains("next month") {
+            return DateResult(date: firstDayOfNextMonthDate(), matchedPattern: "next month")
+        }
+
         // "next [day name]"
         for (name, weekday) in DateHelper.weekdayMap {
             let pattern = "next \(name)"
@@ -205,6 +231,27 @@ struct TaskInputParser {
     }
 
     // MARK: - Helpers
+
+    private func endOfWeekDate() -> Date {
+        let calendar = Calendar.current
+        let sunday = 1 // Calendar.weekday: 1=Sun
+        let today = calendar.component(.weekday, from: .now)
+        let daysToAdd = today == sunday ? 7 : (8 - today)
+        return calendar.date(byAdding: .day, value: daysToAdd, to: Date.now.startOfDay)!
+    }
+
+    private func endOfMonthDate() -> Date {
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.year, .month], from: .now)
+        let firstOfNextMonth = calendar.date(from: DateComponents(year: components.year, month: (components.month ?? 1) + 1, day: 1))!
+        return calendar.date(byAdding: .day, value: -1, to: firstOfNextMonth)!
+    }
+
+    private func firstDayOfNextMonthDate() -> Date {
+        let calendar = Calendar.current
+        let components = calendar.dateComponents([.year, .month], from: .now)
+        return calendar.date(from: DateComponents(year: components.year, month: (components.month ?? 1) + 1, day: 1))!
+    }
 
     private func nextWeekdayDate(_ weekdays: [Int]) -> Date {
         let calendar = Calendar.current

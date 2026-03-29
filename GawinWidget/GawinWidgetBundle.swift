@@ -6,5 +6,6 @@ struct GawinWidgetBundle: WidgetBundle {
     var body: some Widget {
         TodayWidget()
         UpcomingWidget()
+        LockScreenWidget()
     }
 }

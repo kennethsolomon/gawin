@@ -7,6 +7,15 @@ final class RecurringRule {
     var interval: Int
     var daysOfWeek: [Int] // 1=Sunday ... 7=Saturday (Calendar.weekday)
     var endDate: Date?
+    var supabaseId: String?
+    var syncStatusRaw: String?
+    var updatedAt: Date?
+    var deletedAt: Date?
+
+    var syncStatus: SyncStatus {
+        get { syncStatusRaw.flatMap(SyncStatus.init) ?? .pending }
+        set { syncStatusRaw = newValue.rawValue }
+    }
 
     var task: GawinTask?
 
@@ -20,5 +29,7 @@ final class RecurringRule {
         self.interval = interval
         self.daysOfWeek = daysOfWeek
         self.endDate = endDate
+        self.syncStatusRaw = SyncStatus.pending.rawValue
+        self.updatedAt = .now
     }
 }

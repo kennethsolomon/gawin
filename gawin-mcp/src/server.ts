@@ -98,8 +98,14 @@ export function createServer(): McpServer {
       dueDate:     z.string().optional().describe("Due date in ISO 8601 format (e.g. 2026-03-25)"),
       priority:    z.enum(["none", "low", "medium", "high", "urgent"]).optional(),
       project:     z.string().optional().describe("Project name to assign to"),
+      recurrence:  z.object({
+        frequency:   z.enum(["daily", "weekly", "monthly", "yearly"]),
+        interval:    z.number().int().min(1).optional().describe("Repeat every N units (default: 1)"),
+        daysOfWeek:  z.array(z.number().int().min(1).max(7)).optional().describe("Days of week (1=Sun…7=Sat) for weekly recurrence"),
+        endDate:     z.string().optional().describe("Recurrence end date in ISO 8601 format"),
+      }).optional().describe("Recurrence rule for repeating tasks"),
     },
-    async ({ title, description, dueDate, priority, project }) => {
+    async ({ title, description, dueDate, priority, project, recurrence }) => {
       let projectId: string | null = null;
       let isInbox = true;
 
@@ -120,7 +126,19 @@ export function createServer(): McpServer {
       }).select("id").single();
 
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
-      return { content: [{ type: "text" as const, text: `Task "${title}" added (id: ${data.id})` }] };
+
+      if (recurrence) {
+        await supabase.from("recurring_rules").insert({
+          task_id:      data.id,
+          frequency:    recurrence.frequency,
+          interval:     recurrence.interval ?? 1,
+          days_of_week: recurrence.daysOfWeek ?? [],
+          end_date:     recurrence.endDate ? new Date(recurrence.endDate).toISOString() : null,
+          user_id:      GAWIN_USER_ID,
+        });
+      }
+
+      return { content: [{ type: "text" as const, text: `Task "${title}" added (id: ${data.id})${recurrence ? " with recurrence" : ""}` }] };
     }
   );
 
@@ -216,13 +234,19 @@ export function createServer(): McpServer {
         .from("projects").select("*").eq("user_id", GAWIN_USER_ID!).order("sort_order");
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
 
-      const result = [];
-      for (const p of projects ?? []) {
-        const { count } = await supabase.from("tasks")
-          .select("*", { count: "exact", head: true })
-          .eq("project_id", p.id).eq("is_completed", false).eq("user_id", GAWIN_USER_ID!);
-        result.push({ id: p.id, name: p.name, colorHex: p.color_hex, icon: p.icon, isFavorite: p.is_favorite, activeTaskCount: count ?? 0 });
+      const { data: taskRows } = await supabase.from("tasks")
+        .select("project_id")
+        .eq("user_id", GAWIN_USER_ID!)
+        .eq("is_completed", false)
+        .not("project_id", "is", null);
+      const countByProject: Record<string, number> = {};
+      for (const row of taskRows ?? []) {
+        if (row.project_id) countByProject[row.project_id] = (countByProject[row.project_id] ?? 0) + 1;
       }
+      const result = (projects ?? []).map((p: any) => ({
+        id: p.id, name: p.name, colorHex: p.color_hex, icon: p.icon,
+        isFavorite: p.is_favorite, activeTaskCount: countByProject[p.id] ?? 0,
+      }));
 
       return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
     }
@@ -264,13 +288,20 @@ export function createServer(): McpServer {
       ]);
 
       const { data: projects } = await supabase.from("projects").select("id, name").eq("user_id", GAWIN_USER_ID!);
+      const { data: activeTasks } = await supabase.from("tasks")
+        .select("project_id").eq("user_id", GAWIN_USER_ID!).eq("is_completed", false);
+      const taskCountByProject: Record<string, number> = {};
+      let inboxCount = 0;
+      for (const t of activeTasks ?? []) {
+        if (t.project_id) taskCountByProject[t.project_id] = (taskCountByProject[t.project_id] ?? 0) + 1;
+        else inboxCount++;
+      }
       const byProject = [];
       for (const p of projects ?? []) {
-        const { count } = await base().eq("project_id", p.id).eq("is_completed", false);
-        if ((count ?? 0) > 0) byProject.push({ project: p.name, count: count ?? 0 });
+        const count = taskCountByProject[p.id] ?? 0;
+        if (count > 0) byProject.push({ project: p.name, count });
       }
-      const { count: inboxOrphan } = await base().is("project_id", null).eq("is_completed", false);
-      if ((inboxOrphan ?? 0) > 0) byProject.unshift({ project: "Inbox", count: inboxOrphan ?? 0 });
+      if (inboxCount > 0) byProject.unshift({ project: "Inbox", count: inboxCount });
       byProject.sort((a, b) => b.count - a.count);
 
       return { content: [{ type: "text" as const, text: JSON.stringify({
@@ -386,9 +417,94 @@ export function createServer(): McpServer {
         .from("tasks").select("id").eq("id", subtask.task_id).eq("user_id", GAWIN_USER_ID!).single();
       if (!task) return { content: [{ type: "text" as const, text: "Access denied" }] };
 
-      const { error } = await supabase.from("subtasks").update(updates).eq("id", id);
+      const { error } = await supabase.from("subtasks").update(updates).eq("id", id).eq("task_id", subtask.task_id);
       if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
       return { content: [{ type: "text" as const, text: `Subtask ${id} updated` }] };
+    }
+  );
+
+  // ─── complete_tasks (batch) ───────────────────────────────────────────────
+
+  server.tool(
+    "complete_tasks",
+    "Mark multiple tasks as complete in one call (up to 50)",
+    {
+      ids: z.array(z.string()).max(50).describe("Array of task UUIDs to complete"),
+    },
+    async ({ ids }) => {
+      if (ids.length === 0) return { content: [{ type: "text" as const, text: "No task IDs provided" }] };
+
+      const now = new Date().toISOString();
+      const { error } = await supabase.from("tasks")
+        .update({ is_completed: true, completed_at: now })
+        .in("id", ids)
+        .eq("user_id", GAWIN_USER_ID!);
+
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+      return { content: [{ type: "text" as const, text: `${ids.length} task(s) marked complete` }] };
+    }
+  );
+
+  // ─── add_reminder ─────────────────────────────────────────────────────────
+
+  server.tool(
+    "add_reminder",
+    "Add a reminder to a task",
+    {
+      taskId: z.string().describe("Task UUID"),
+      date:   z.string().describe("Reminder date/time in ISO 8601 format (e.g. 2026-03-25T09:00:00Z)"),
+      type:   z.enum(["atTime", "beforeDue"]).optional().describe("Reminder type (default: atTime)"),
+    },
+    async ({ taskId, date, type }) => {
+      // Verify task ownership
+      const { data: task } = await supabase
+        .from("tasks").select("id").eq("id", taskId).eq("user_id", GAWIN_USER_ID!).single();
+      if (!task) return { content: [{ type: "text" as const, text: "Task not found" }] };
+
+      const { data, error } = await supabase.from("reminders").insert({
+        task_id:  taskId,
+        date:     new Date(date).toISOString(),
+        type:     type ?? "atTime",
+        user_id:  GAWIN_USER_ID,
+      }).select("id").single();
+
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+      return { content: [{ type: "text" as const, text: `Reminder added (id: ${data.id}) for task ${taskId}` }] };
+    }
+  );
+
+  // ─── add_recurring_rule ───────────────────────────────────────────────────
+
+  server.tool(
+    "add_recurring_rule",
+    "Add or replace a recurrence rule on an existing task",
+    {
+      taskId:     z.string().describe("Task UUID"),
+      frequency:  z.enum(["daily", "weekly", "monthly", "yearly"]),
+      interval:   z.number().int().min(1).optional().describe("Repeat every N units (default: 1)"),
+      daysOfWeek: z.array(z.number().int().min(1).max(7)).optional().describe("Days of week (1=Sun…7=Sat) for weekly recurrence"),
+      endDate:    z.string().optional().describe("Recurrence end date in ISO 8601 format"),
+    },
+    async ({ taskId, frequency, interval, daysOfWeek, endDate }) => {
+      // Verify task ownership
+      const { data: task } = await supabase
+        .from("tasks").select("id").eq("id", taskId).eq("user_id", GAWIN_USER_ID!).single();
+      if (!task) return { content: [{ type: "text" as const, text: "Task not found" }] };
+
+      // Remove existing rule if any (task has UNIQUE constraint on task_id)
+      await supabase.from("recurring_rules").delete().eq("task_id", taskId);
+
+      const { data, error } = await supabase.from("recurring_rules").insert({
+        task_id:      taskId,
+        frequency,
+        interval:     interval ?? 1,
+        days_of_week: daysOfWeek ?? [],
+        end_date:     endDate ? new Date(endDate).toISOString() : null,
+        user_id:      GAWIN_USER_ID,
+      }).select("id").single();
+
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+      return { content: [{ type: "text" as const, text: `Recurring rule added (id: ${data.id}) for task ${taskId}` }] };
     }
   );
 

@@ -9,10 +9,13 @@ struct UpcomingView: View {
         sort: \GawinTask.dueDate
     )
     private var allDueTasks: [GawinTask]
+    @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.sortOrder) private var allProjects: [Project]
 
     @State private var selectedDate: Date = Date.now.startOfDay
     @State private var completionService: TaskCompletionService?
     @State private var editMode: EditMode = .inactive
+    @State private var selectedTasks: Set<PersistentIdentifier> = []
+    @State private var showMoveSheet = false
     @State private var taskToReschedule: GawinTask?
     @State private var rescheduleDate: Date = .now
 
@@ -62,7 +65,7 @@ struct UpcomingView: View {
                 )
             } else {
                 ScrollViewReader { proxy in
-                    List {
+                    List(selection: $selectedTasks) {
                         if !overdueTasks.isEmpty {
                             Section {
                                 ForEach(overdueTasks) { task in
@@ -158,7 +161,12 @@ struct UpcomingView: View {
             ToolbarItem(placement: .topBarLeading) {
                 Button(editMode == .active ? "Done" : "Edit") {
                     withAnimation {
-                        editMode = editMode == .active ? .inactive : .active
+                        if editMode == .active {
+                            editMode = .inactive
+                            selectedTasks.removeAll()
+                        } else {
+                            editMode = .active
+                        }
                     }
                 }
             }
@@ -171,6 +179,35 @@ struct UpcomingView: View {
                 }
             }
         }
+        .safeAreaInset(edge: .bottom) {
+            if editMode == .active {
+                HStack {
+                    Button { completeSelected() } label: {
+                        SwiftUI.Label("Complete", systemImage: "checkmark.circle")
+                    }
+                    .disabled(selectedTasks.isEmpty)
+                    Spacer()
+                    Button { showMoveSheet = true } label: {
+                        SwiftUI.Label("Move", systemImage: "folder")
+                    }
+                    .disabled(selectedTasks.isEmpty)
+                    Spacer()
+                    Button(role: .destructive) { deleteSelected() } label: {
+                        SwiftUI.Label("Delete", systemImage: "trash")
+                    }
+                    .disabled(selectedTasks.isEmpty)
+                    Spacer()
+                    Text("\(selectedTasks.count) selected")
+                        .font(.caption)
+                        .foregroundStyle(.secondary)
+                }
+                .padding(.horizontal, 20)
+                .padding(.top, 12)
+                .padding(.bottom, 16)
+                .background(.ultraThinMaterial)
+            }
+        }
+        .sheet(isPresented: $showMoveSheet) { moveToProjectSheet }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
         .sheet(item: $taskToReschedule) { task in
             NavigationStack {
@@ -222,6 +259,61 @@ struct UpcomingView: View {
             SwiftUI.Label("Remove Date", systemImage: "xmark")
         }
     }
+
+    // MARK: - Bulk Actions
+
+    private func selectedTaskObjects() -> [GawinTask] {
+        let all = overdueTasks + dateGroups.flatMap { $0.projectGroups.flatMap { $0.tasks } }
+        return all.filter { selectedTasks.contains($0.persistentModelID) }
+    }
+
+    private func completeSelected() {
+        for task in selectedTaskObjects() { completionService?.completeTask(task) }
+        selectedTasks.removeAll()
+        editMode = .inactive
+    }
+
+    private func deleteSelected() {
+        for task in selectedTaskObjects() { deleteTask(task) }
+        selectedTasks.removeAll()
+        editMode = .inactive
+    }
+
+    private func moveSelected(to project: Project?) {
+        for task in selectedTaskObjects() {
+            task.project = project
+            task.isInbox = project == nil
+            task.syncStatus = .pending
+        }
+        selectedTasks.removeAll()
+        editMode = .inactive
+        showMoveSheet = false
+    }
+
+    private var moveToProjectSheet: some View {
+        NavigationStack {
+            List {
+                Button { moveSelected(to: nil) } label: {
+                    SwiftUI.Label("Inbox", systemImage: "tray")
+                }
+                ForEach(allProjects.filter { $0.name != "Inbox" }) { project in
+                    Button { moveSelected(to: project) } label: {
+                        SwiftUI.Label(project.name, systemImage: project.icon)
+                    }
+                }
+            }
+            .navigationTitle("Move to...")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .cancellationAction) {
+                    Button("Cancel") { showMoveSheet = false }
+                }
+            }
+        }
+        .presentationDetents([.medium])
+    }
+
+    // MARK: - Other Actions
 
     private func deleteTask(_ task: GawinTask) {
         task.deletedAt = .now

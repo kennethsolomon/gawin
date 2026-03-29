@@ -1,3 +1,4 @@
+import AppIntents
 import SwiftUI
 import WidgetKit
 
@@ -11,7 +12,7 @@ struct TodayEntry: TimelineEntry {
 struct TodayProvider: TimelineProvider {
     func placeholder(in context: Context) -> TodayEntry {
         TodayEntry(date: .now, tasks: [
-            TaskSnapshot(title: "Sample task", priorityRaw: 0, projectName: "Work"),
+            TaskSnapshot(id: "", title: "Sample task", priorityRaw: 0, projectName: "Work"),
         ], overdueCount: 0, totalActive: 5)
     }
 
@@ -133,26 +134,31 @@ struct TodayWidgetView: View {
                 .padding(.vertical, 8)
             } else {
                 ForEach(entry.tasks.prefix(4), id: \.title) { task in
-                    HStack(spacing: 8) {
-                        Image(systemName: "circle")
-                            .font(.caption)
-                            .foregroundStyle(priorityColor(task.priorityRaw))
-                        Text(task.title)
-                            .font(.subheadline)
-                            .lineLimit(1)
-                        Spacer()
-                        if let project = task.projectName {
-                            Text(project)
-                                .font(.caption2)
-                                .foregroundStyle(.secondary)
+                    Button(intent: CompleteTaskIntent(taskSupabaseID: task.id)) {
+                        HStack(spacing: 8) {
+                            Image(systemName: "circle")
+                                .font(.caption)
+                                .foregroundStyle(priorityColor(task.priorityRaw))
+                            Text(task.title)
+                                .font(.subheadline)
+                                .lineLimit(1)
+                            Spacer()
+                            if let project = task.projectName {
+                                Text(project)
+                                    .font(.caption2)
+                                    .foregroundStyle(.secondary)
+                            }
                         }
                     }
+                    .buttonStyle(.plain)
+                    .disabled(task.id.isEmpty)
                 }
             }
 
             Spacer(minLength: 0)
         }
         .padding()
+        .widgetURL(URL(string: "gawin://today"))
     }
 
     private func priorityColor(_ raw: Int) -> Color {

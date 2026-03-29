@@ -15,6 +15,8 @@ struct BrowseView: View {
 
     @State private var showAddProject = false
     @State private var editMode: EditMode = .inactive
+    @State private var showExportSheet = false
+    @State private var exportURLs: [URL] = []
 
     private var userProjects: [Project] {
         projects.filter { $0.name != "Inbox" }
@@ -89,6 +91,14 @@ struct BrowseView: View {
                 }
             }
 
+            Section("Data") {
+                Button {
+                    exportData()
+                } label: {
+                    SwiftUI.Label("Export Data", systemImage: "arrow.up.doc")
+                }
+            }
+
             if hasFavorites {
                 Section("Favorites") {
                     ForEach(favoriteProjects) { project in
@@ -100,7 +110,9 @@ struct BrowseView: View {
                         .swipeActions(edge: .trailing) {
                             if project.isLocked != true {
                                 Button(role: .destructive) {
-                                    modelContext.delete(project)
+                                    project.deletedAt = .now
+                                    project.syncStatus = .pending
+                                    try? modelContext.save()
                                 } label: {
                                     SwiftUI.Label("Delete", systemImage: "trash")
                                 }
@@ -195,7 +207,9 @@ struct BrowseView: View {
                     .swipeActions(edge: .trailing) {
                         if project.isLocked != true {
                             Button(role: .destructive) {
-                                modelContext.delete(project)
+                                project.deletedAt = .now
+                                project.syncStatus = .pending
+                                try? modelContext.save()
                             } label: {
                                 SwiftUI.Label("Delete", systemImage: "trash")
                             }
@@ -248,6 +262,10 @@ struct BrowseView: View {
         .sheet(isPresented: $showAddProject) {
             AddProjectSheet()
         }
+        .sheet(isPresented: $showExportSheet) {
+            ActivityView(items: exportURLs)
+                .presentationDetents([.medium, .large])
+        }
     }
 
     private func moveProjects(from source: IndexSet, to destination: Int) {
@@ -268,7 +286,39 @@ struct BrowseView: View {
         try? modelContext.save()
     }
 
+    private func exportData() {
+        let service = TaskExportService()
+        let descriptor = FetchDescriptor<GawinTask>(
+            predicate: #Predicate { $0.deletedAt == nil }
+        )
+        let allTasks = (try? modelContext.fetch(descriptor)) ?? []
+        var urls: [URL] = []
+        if let csvURL = try? service.writeCSVFile(tasks: allTasks) { urls.append(csvURL) }
+        if let jsonURL = try? service.writeJSONFile(tasks: allTasks) { urls.append(jsonURL) }
+        if !urls.isEmpty {
+            exportURLs = urls
+            showExportSheet = true
+        }
+    }
+
     private func projectRow(_ project: Project) -> some View {
+        ProjectRowView(project: project)
+    }
+}
+
+private struct ProjectRowView: View {
+    let project: Project
+    @Query private var activeTasks: [GawinTask]
+
+    init(project: Project) {
+        self.project = project
+        let pid = project.persistentModelID
+        _activeTasks = Query(filter: #Predicate<GawinTask> {
+            $0.project?.persistentModelID == pid && !$0.isCompleted && $0.deletedAt == nil
+        })
+    }
+
+    var body: some View {
         HStack {
             Image(systemName: project.icon)
                 .foregroundStyle(Color(hex: project.colorHex))
@@ -280,12 +330,19 @@ struct BrowseView: View {
                     .foregroundStyle(.yellow)
                     .accessibilityLabel("Favorite")
             }
-            let count = project.tasks.filter { !$0.isCompleted }.count
-            Text("\(count)")
+            Text("\(activeTasks.count)")
                 .foregroundStyle(.secondary)
                 .font(.subheadline)
         }
     }
+}
+
+private struct ActivityView: UIViewControllerRepresentable {
+    let items: [Any]
+    func makeUIViewController(context: Context) -> UIActivityViewController {
+        UIActivityViewController(activityItems: items, applicationActivities: nil)
+    }
+    func updateUIViewController(_ uiViewController: UIActivityViewController, context: Context) {}
 }
 
 #Preview {

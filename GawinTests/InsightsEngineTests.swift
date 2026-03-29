@@ -140,7 +140,7 @@ final class InsightsEngineTests: XCTestCase {
         let t2 = makeTask()
         let stats = InsightsEngine.byProject([t1, t2])
         XCTAssertEqual(stats.count, 1)
-        XCTAssertEqual(stats[0].name, "No Project")
+        XCTAssertEqual(stats[0].name, "Inbox")
         XCTAssertEqual(stats[0].total, 2)
         XCTAssertEqual(stats[0].completed, 1)
     }

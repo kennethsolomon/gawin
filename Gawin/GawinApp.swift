@@ -15,6 +15,7 @@ struct GawinApp: App {
     @State private var networkMonitor = NetworkMonitor.shared
     @State private var showSyncToast = false
     @State private var syncService: SupabaseSyncService?
+    @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     init() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
@@ -59,6 +60,15 @@ struct GawinApp: App {
             }
             .environment(authManager)
             .task { await authManager.restoreSession() }
+            .fullScreenCover(isPresented: .init(
+                get: { !hasCompletedOnboarding },
+                set: { _ in hasCompletedOnboarding = true }
+            )) {
+                OnboardingView(isPresented: .init(
+                    get: { !hasCompletedOnboarding },
+                    set: { _ in hasCompletedOnboarding = true }
+                ))
+            }
         }
         .modelContainer(container)
     }
