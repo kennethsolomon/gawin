@@ -1,5 +1,19 @@
 # Findings
 
+## Bug: Duplicate "Inbox" + count inconsistency — 2026-03-29
+
+**Symptom 1:** Task detail project picker showed "Inbox" twice.
+**Root cause:** `TaskDetailView.projectPicker` hardcoded `Text("Inbox")` AND `ForEach(allProjects)` included the seeded "Inbox" Project record (not filtered out unlike BrowseView/InboxView).
+
+**Symptom 2:** Insights showed "1/3 Inbox" but Browse > Inbox showed 0.
+**Root cause:** The picker's `set` closure used `allProjects.first { $0.name == name }` for ALL tags including "Inbox". Since the Inbox Project record exists, selecting hardcoded "Inbox" set `task.project = InboxProject` (not nil) → `task.isInbox = false`. Tasks lost from `isInbox`-based queries (Browse, InboxView) but appeared in InsightsEngine's `task.project?.name` grouping.
+
+**Fix:**
+1. `TaskDetailView.projectPicker`: filter `allProjects.filter { $0.name != "Inbox" }` in ForEach; handle "Inbox" tag explicitly in setter (`project = nil, isInbox = true`).
+2. `GawinApp.repairInboxTasks()`: on-launch repair for tasks already corrupted (project.name == "Inbox" → nil + isInbox = true).
+
+**Status:** RESOLVED — BUILD SUCCEEDED
+
 ## Stack Detection (2026-03-24)
 - **Language**: Swift 5.9+
 - **UI**: SwiftUI

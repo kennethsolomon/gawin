@@ -21,7 +21,7 @@ struct GawinApp: App {
         container = SharedModelContainer.makeContainer()
         seedDataIfNeeded()
         ensurePriorityFilters()
-        ensureInboxLocked()
+        repairInboxTasks()
     }
 
     var body: some Scene {
@@ -167,16 +167,12 @@ struct GawinApp: App {
 
         guard hasData == 0 else { return }
 
-        // Projects (Inbox is locked)
-        let inbox = Project(name: "Inbox", colorHex: "#7BA898", icon: "tray")
-        inbox.isLocked = true
         let work = Project(name: "Work", colorHex: "#3D6B5E", icon: "briefcase")
         work.isFavorite = true
         let personal = Project(name: "Personal", colorHex: "#5B9BD5", icon: "person")
         personal.isFavorite = true
         let health = Project(name: "Health & Fitness", colorHex: "#E06C75", icon: "heart")
 
-        context.insert(inbox)
         context.insert(work)
         context.insert(personal)
         context.insert(health)
@@ -244,15 +240,23 @@ struct GawinApp: App {
         try? context.save()
     }
 
+    /// Repairs tasks incorrectly linked to the "Inbox" project record, then soft-deletes that record.
+    /// The "Inbox" concept is modelled via isInbox:Bool — no Project record is needed.
     @MainActor
-    private func ensureInboxLocked() {
+    private func repairInboxTasks() {
         let context = container.mainContext
         let projects = (try? context.fetch(FetchDescriptor<Project>())) ?? []
-        if let inbox = projects.first(where: { $0.name == "Inbox" }) {
-            if inbox.isLocked != true {
-                inbox.isLocked = true
-                try? context.save()
-            }
+        guard let inboxProject = projects.first(where: { $0.name == "Inbox" }) else { return }
+
+        let tasks = (try? context.fetch(FetchDescriptor<GawinTask>())) ?? []
+        for task in tasks where task.project?.name == "Inbox" {
+            task.project = nil
+            task.isInbox = true
+            task.syncStatus = .pending
         }
+
+        inboxProject.deletedAt = .now
+        inboxProject.syncStatus = .pending
+        try? context.save()
     }
 }

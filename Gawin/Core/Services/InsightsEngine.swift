@@ -80,8 +80,8 @@ struct InsightsEngine {
 
         for task in tasks {
             let key = task.project?.name ?? ""
-            let name = task.project?.name ?? "No Project"
-            let colorHex = task.project?.colorHex ?? "#8E8E93"
+            let name = task.project?.name ?? "Inbox"
+            let colorHex = task.project?.colorHex ?? "#7BA898"
 
             if map[key] == nil {
                 map[key] = (name: name, colorHex: colorHex, completed: 0, total: 0)

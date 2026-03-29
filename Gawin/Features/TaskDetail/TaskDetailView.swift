@@ -167,12 +167,17 @@ struct TaskDetailView: View {
         Picker(selection: Binding(
             get: { task.project?.name ?? "Inbox" },
             set: { name in
-                task.project = allProjects.first { $0.name == name }
-                task.isInbox = task.project == nil
+                if name == "Inbox" {
+                    task.project = nil
+                    task.isInbox = true
+                } else {
+                    task.project = allProjects.first { $0.name == name }
+                    task.isInbox = false
+                }
             }
         )) {
             Text("Inbox").tag("Inbox")
-            ForEach(allProjects) { project in
+            ForEach(allProjects.filter { $0.name != "Inbox" }) { project in
                 SwiftUI.Label(project.name, systemImage: project.icon).tag(project.name)
             }
         } label: {

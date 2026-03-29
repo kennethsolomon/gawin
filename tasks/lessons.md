@@ -24,6 +24,12 @@
 
 **Prevention:** Always define explicit `schemes:` entries in `project.yml` for every runnable target. Run `xcodebuild -list` after every `xcodegen generate` to verify schemes are present.
 
+### [2026-03-29] Picker tag names must not collide with seeded project names
+
+**Bug:** `projectPicker` used a generic name-based setter (`allProjects.first { $0.name == name }`). The hardcoded "Inbox" tag matched the seeded "Inbox" Project record, causing it to set `task.project = InboxProject` instead of nil.
+**Root cause:** Seeded Project records are included in all `@Query(filter: #Predicate<Project> { $0.deletedAt == nil })` fetches unless explicitly filtered.
+**Prevention:** When adding a hardcoded option to a picker that maps to "no selection" (nil), handle that tag explicitly in the setter — don't rely on the lookup returning nil. Also, apply the same `$0.name != "Inbox"` filter in `TaskDetailView` that BrowseView and InboxView already use.
+
 ### [2026-03-24] Optional ViewModel with .task causes blank pages
 **Mistake:** Used `@State private var viewModel: SomeViewModel?` with `.task { viewModel = ... }` pattern. Views rendered blank because the optional was nil and `Group { if let vm = viewModel { ... } }` showed nothing.
 **Root cause:** The `.task` modifier may not fire reliably in all SwiftUI lifecycle scenarios (TabView lazy loading, sheet presentation). The optional ViewModel pattern is fragile.
