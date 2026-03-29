@@ -109,47 +109,72 @@ Progress is tracked via git branch + `tasks/todo.md` checkboxes.
 | 3 | Plan | `/sk:write-plan` | required |
 | 4 | Branch | `/sk:branch` | required |
 | 5 | Write Tests + Implement | `/sk:write-tests` then `/sk:execute-plan` | required |
+| 5.5 | Scope Check | `/sk:scope-check` | required |
 | 6 | Commit | `/sk:smart-commit` | required |
 | 7 | Gates | `/sk:gates` | required (hard gate) |
 | 8 | Finalize | `/sk:finish-feature` | required |
+| 8.5 | Learn | `/sk:learn` | required |
+| 8.6 | Retro | `/sk:retro` | required |
 
 ### Step Details
 
-1. **Explore** — run `/sk:brainstorm`. Reads `tasks/todo.md`, `tasks/lessons.md`, and `tasks/findings.md` automatically. Clarifies requirements, constraints, and approach. No code in this step.
-2. **Design** — run `/sk:frontend-design` for UI mockup (includes `/sk:accessibility` audit) or `/sk:api-design` for API contracts. No code — design only. Auto-skipped if no frontend/API keywords.
-3. **Plan** — run `/sk:write-plan` to write a decision-complete plan into `tasks/todo.md`. No code in this step.
-4. **Branch** — run `/sk:branch` to create a feature branch auto-named from the current task.
-5. **Write Tests + Implement** — run `/sk:write-tests` (TDD red phase), then `/sk:execute-plan` (TDD green phase). Log progress to `tasks/progress.md`.
-6. **Commit** — run `/sk:smart-commit` to commit tests + implementation.
-7. **Gates** — run `/sk:gates` to execute all quality gates in optimized parallel batches. This is a **hard gate** — blocks all forward progress until every check passes.
-8. **Finalize** — run `/sk:finish-feature` for changelog, PR creation, `/sk:update-task`, `/sk:features` sync.
+1.  **Explore** — run `/sk:brainstorm`. Reads `tasks/todo.md`, `tasks/lessons.md`, and `tasks/findings.md` automatically. Clarifies requirements, constraints, and approach. No code in this step.
+2.  **Design** — run `/sk:frontend-design` for UI mockup (includes `/sk:accessibility` audit) or `/sk:api-design` for API contracts. No code — design only. Auto-skipped if no frontend/API keywords in the task. Use `--pencil` for Pencil visual mockup.
+3.  **Plan** — run `/sk:write-plan` to write a decision-complete plan into `tasks/todo.md`. No code in this step. After the plan is written, auto-skip detection runs for step 2 if not already done.
+4.  **Branch** — run `/sk:branch` to create a feature branch auto-named from the current task.
+5.  **Write Tests + Implement** — run `/sk:write-tests` (TDD red phase), then `/sk:execute-plan` (TDD green phase). Includes `/sk:schema-migrate` if database keywords detected in the plan. Log progress to `tasks/progress.md`.
+5.5. **Scope Check** — run `/sk:scope-check` to compare implementation against `tasks/todo.md`. Trim scope creep before committing.
+6.  **Commit** — run `/sk:smart-commit` to commit tests + implementation.
+7.  **Gates** — run `/sk:gates` to execute all quality gates in optimized parallel batches (lint, test, security, perf, review, e2e). This is a **hard gate** — blocks all forward progress until every check passes. Individual gate commands (`/sk:lint`, `/sk:test`, `/sk:security-check`, `/sk:perf`, `/sk:review`, `/sk:e2e`) are still available standalone.
+8.  **Finalize** — run `/sk:finish-feature` for changelog, PR creation, `/sk:update-task`, `/sk:features` sync. Ask about `/sk:release` (never auto-skipped).
+8.5. **Learn** — run `/sk:learn` to extract reusable patterns from the session into `~/.claude/skills/learned/`.
+8.6. **Retro** — run `/sk:retro` for a brief post-ship retrospective (velocity, blockers, next actions).
 
 ### Workflow Rules
 
 1. **Auto-advance by default.** Move to the next step automatically after each step completes. Pause only at: plan approval (step 3), PR push (step 8), and release confirmation.
+
 2. **Conditional summary.** Only output the step summary block when the step was `skipped`, `partial`, or required fixes. Clean passes just move on silently.
+```
+--- Step [#] [Name]: [skipped/partial] ---
+Summary: [1-2 sentence summary]
+Next step: [#] [Name] — run `[command]`
+```
+
 3. **Auto-skip detection.** After the plan is written (step 3), scan `tasks/todo.md` for keywords:
-   - **Step 2 (Design)**: Auto-skip if NO frontend keywords (component, view, page, CSS, UI, form, modal, button) AND NO API keywords (endpoint, route, controller, API)
+   - **Step 2 (Design)**: Auto-skip if NO frontend keywords (component, view, page, CSS, template, blade, vue, react, svelte, UI, form, modal, button) AND NO API keywords (endpoint, route, controller, API)
+   - **Migrate** (inside step 5): Auto-skip if NO database keywords (migration, schema, table, column, model, database, foreign key, index, seed)
    - **Performance** (inside gates): Auto-skip if NO frontend AND NO database keywords
    - **Release** (inside step 8): NEVER auto-skipped — always ask
-4. **Gates are a hard gate.** Step 7 BLOCKS all forward progress until every check passes. Fix and re-run automatically.
-5. **Squash gate commits.** When a gate requires fixes, collect all fixes, then make ONE commit: `fix(<gate>): resolve <gate> issues`.
-6. **Never write code during explore, design, or plan phases.** Steps 1–3 are read/explore/plan only.
-7. **Requirements change mid-workflow?** Stop and run `/sk:change` immediately.
+   - Output: `Auto-skipped: [Name] ([reason])`
+
+4. **Gates are a hard gate.** Step 7 BLOCKS all forward progress until every check passes. Gates auto-fix and re-run internally. Do NOT ask the user to re-run — fix and re-run automatically.
+
+5. **Squash gate commits.** When a gate requires fixes, collect all fixes for that gate pass, then make ONE commit: `fix(<gate>): resolve <gate> issues`. Do not commit after each individual fix. Each gate produces at most one commit per pass.
+
+6. **Never write code during explore, design, or plan phases.** Steps 1-3 are reading/exploring/planning/design only — no code, no file edits (except `tasks/` files).
+
+7. **Requirements change mid-workflow?** Stop and run `/sk:change` immediately. It classifies the scope and tells you where to re-enter.
 
 ### Fix & Retest Protocol
 
-When a gate requires a fix, classify before committing:
+**Applies to all gates — any gate that can produce code changes.**
 
-**a. Format/style/config change** → include in gate's squash commit, re-run. No test update needed.
+When a gate requires a fix, classify the fix before committing:
 
-**b. Logic change** (new branch, modified condition, new function, algorithm change) → trigger protocol:
+**a. Format/style/config/wording change** (formatter auto-fix, CSS tweak, copy change, config value, comment) → include in the gate's squash commit and re-run. No test update needed.
+
+**b. Logic change** (new branch, modified condition, new data path, query change, new function, changed algorithm, API change) → trigger protocol:
 1. Update or add failing unit tests for the new behavior
 2. Re-run `/sk:test` — must pass at 100% coverage
-3. Commit (tests + fix together)
+3. Commit (tests + fix together in one commit)
 4. Re-run the current gate from scratch
 
+**Exception:** Lint formatter auto-fixes (Prettier, Pint, gofmt, cargo fmt) are never logic changes — bypass protocol automatically.
+
 ### Bug Fix Flow
+
+Use `/sk:debug` as the entry point:
 
 | # | Step | Command |
 |---|------|---------|
@@ -163,6 +188,8 @@ When a gate requires a fix, classify before committing:
 
 ### Hotfix Flow
 
+For production emergencies. Skips brainstorm, design, and write-tests. Quality gates still apply.
+
 | # | Step | Command |
 |---|------|---------|
 | 1 | Investigate | `/sk:debug` |
@@ -173,6 +200,17 @@ When a gate requires a fix, classify before committing:
 | 6 | Finalize | `/sk:finish-feature` |
 
 After merging: add a regression test and a lessons.md entry.
+
+### Requirement Change Flow
+
+When requirements change mid-workflow, run `/sk:change`:
+
+| # | Step | Command |
+|---|------|---------|
+| 1 | Assess | `/sk:change` — classify scope (Tier 1/2/3) |
+| 2 | Tier 1 (test update only) | update tests → re-enter at step 5 |
+| 3 | Tier 2 (plan revision) | revise plan → re-enter at step 3 |
+| 4 | Tier 3 (re-brainstorm) | re-enter at step 1 |
 
 ### Quick Entry Points
 - `/sk:start` — auto-classifies and routes to optimal flow
