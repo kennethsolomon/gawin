@@ -1,5 +1,35 @@
 # Findings
 
+## Feature Plan: Stability + High-ROI — 2026-03-29
+
+**Problem:** App has 6 local models never synced (reminders, recurring rules, comments, attachments, activity logs, locations), silent sync failure with no recovery, inconsistent bulk-edit UX, and no data portability. First-time UX is cold.
+
+**Chosen approach:** 6 milestones in ROI order — sync completeness first (trust), then widget upgrade, UX polish, export, onboarding, MCP enhancements. No Apple Developer account features.
+
+**Constraints:**
+- New SwiftData stored properties must be `Optional` (lessons: migration crash if non-optional)
+- Widget AppIntent needs shared ModelContainer via App Group or WidgetDataProvider (write access required)
+- Supabase new tables need `user_id = auth.uid()` RLS policies in migration SQL
+- task_labels pull must respect insert order (task + label before junction row)
+
+**Requirements Checklist:**
+1. [x] Reminders sync bidirectionally (Supabase table + push/pull)
+2. [x] Recurring rules sync bidirectionally (Supabase table + push/pull)
+3. [x] task_labels pull (currently push-only)
+4. [x] Retry failed sync records with user-visible badge in ProfileView
+5. [x] Interactive widgets (iOS 17+ AppIntent for task completion)
+6. [x] Lock screen widgets (accessoryCircular, accessoryRectangular, accessoryInline)
+7. [x] Bulk edit in TodayView (matching InboxView pattern)
+8. [x] Bulk edit in UpcomingView (matching InboxView pattern)
+9. [x] NLP date parsing: "next [weekday]", "in N days/weeks", "end of week/month", "next month"
+10. [x] CSV + JSON export via ShareSheet
+11. [x] Onboarding flow (4 slides, AppStorage flag, skip + get started)
+12. [x] MCP: complete_tasks (batch), add_reminder, add_task with recurrence, add_recurring_rule
+
+**Open questions:**
+- Comments, attachments, activity logs, locations — deferred to future milestone (need Supabase tables + storage decisions)
+- Collaboration (shared projects) — deferred; requires multi-user schema design
+
 ## Bug: Duplicate "Inbox" + count inconsistency — 2026-03-29
 
 **Symptom 1:** Task detail project picker showed "Inbox" twice.

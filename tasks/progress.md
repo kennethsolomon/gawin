@@ -1,5 +1,57 @@
 # Progress Log
 
+## 2026-03-29 — Stability + High-ROI Features (Milestones 1–6)
+
+### Milestone 1: Sync Completeness — BUILD SUCCEEDED
+- Created `gawin-mcp/migrations/003_sync_completeness.sql` — adds user_id, created_at, updated_at, deleted_at to reminders + recurring_rules; adds updated_at + deleted_at to task_labels; triggers, indexes, RLS policies
+- Updated `Gawin/Core/Models/Reminder.swift` — added supabaseId, syncStatusRaw, updatedAt, deletedAt (all Optional per migration-safety lesson)
+- Updated `Gawin/Core/Models/RecurringRule.swift` — same sync fields added
+- Updated `Gawin/Core/Services/SupabaseSyncService.swift` — added pullRemindersLWW, pullRecurringRulesLWW, pullTaskLabelsForTask, pushPendingReminders, pushPendingRecurringRules, tombstone handling for both, retryFailed() public method; wired all into syncAll/pushPending/pullRemote
+- Updated `Gawin/Features/Profile/ProfileView.swift` — refreshSyncCounts() + retryFailed() extended to include Reminder + RecurringRule counts
+
+### Milestone 2: Widget Upgrade — BUILD SUCCEEDED
+- Created `GawinWidget/CompleteTaskIntent.swift` — AppIntent that completes a task by supabaseId, reloads widget timelines
+- Updated `GawinWidget/WidgetDataProvider.swift` — added id: String (supabaseId) to TaskSnapshot; added fetchNextTask()
+- Updated `GawinWidget/TodayWidget.swift` — medium view wraps tasks in Button(intent: CompleteTaskIntent), widgetURL deep link
+- Updated `GawinWidget/UpcomingWidget.swift` — fixed TaskSnapshot call for new id field
+- Created `GawinWidget/LockScreenWidget.swift` — accessoryCircular, accessoryRectangular, accessoryInline families
+- Updated `GawinWidget/GawinWidgetBundle.swift` — registered LockScreenWidget
+
+### Milestone 3: UX Polish — BUILD SUCCEEDED
+- Updated `Gawin/Features/Today/TodayView.swift` — added Select/Done toolbar, List(selection:), bulk complete/move/delete action bar + moveToProjectSheet
+- Updated `Gawin/Features/Upcoming/UpcomingView.swift` — same bulk edit pattern; updated existing Edit/Done button to clear selection
+- Updated `Gawin/Core/Services/TaskInputParser.swift` — added "everyday", "in N days/weeks/months", "end of week", "end of month", "next month" NLP patterns; added endOfWeekDate/endOfMonthDate/firstDayOfNextMonthDate helpers
+
+### Milestone 4: Export — BUILD SUCCEEDED
+- Created `Gawin/Core/Services/TaskExportService.swift` — CSV + JSON formatters, RFC-4180 escaping, ISO8601 dates, pipe-delimited multi-value fields
+- Updated `Gawin/Features/Browse/BrowseView.swift` — "Export Data" section + ActivityView UIViewControllerRepresentable + exportData()
+
+### Milestone 5: Onboarding — BUILD SUCCEEDED
+- Created `Gawin/Features/Onboarding/OnboardingView.swift` — 4 slides (Welcome, Smart Input, Projects+Labels, Claude Co-work), TabView page style, Skip + Get Started
+- Updated `Gawin/GawinApp.swift` — @AppStorage("hasCompletedOnboarding") + .fullScreenCover on root view
+
+### Milestone 6: MCP Enhancements — tsc BUILD SUCCEEDED
+- Updated `gawin-mcp/src/server.ts` — added complete_tasks (batch, up to 50), add_reminder, add_recurring_rule; extended add_task with optional recurrence param
+- Fixed N+1 queries in list_projects + get_summary (batch fetch + in-memory aggregation)
+- Pending: railway deploy (requires interactive Railway CLI session — run `railway login && railway up`)
+
+### Gates — ALL PASSED (2026-03-29)
+- Lint: 12 pre-existing warnings (AppIntents deprecations, Swift 6 Sendable) — no new errors
+- Security: URL injection fixed (percent-encode in upsert/deleteWhere/fetchSince), temp file UUID paths, update_subtask user ownership filter
+- Perf: WidgetDataProvider sharedContainer + fetchLimits, SupabaseSyncService tombstone predicate fix, BrowseView ProjectRowView @Query
+- Tests: 90/90 passed
+- Review: tombstone hard-delete safety fix, TodayView deletedAt filter, BrowseView soft-delete for projects
+- E2E: 23/23 acceptance criteria verified
+- Commit: ccf3c58
+
+### Files changed
+Gawin/Core/Models/Reminder.swift, RecurringRule.swift
+Gawin/Core/Services/SupabaseSyncService.swift, TaskInputParser.swift, TaskExportService.swift (new)
+Gawin/Features/Profile/ProfileView.swift, Today/TodayView.swift, Upcoming/UpcomingView.swift, Browse/BrowseView.swift, Onboarding/OnboardingView.swift (new), GawinApp.swift
+GawinWidget/CompleteTaskIntent.swift (new), LockScreenWidget.swift (new), TodayWidget.swift, UpcomingWidget.swift, WidgetDataProvider.swift, GawinWidgetBundle.swift
+gawin-mcp/src/server.ts
+gawin-mcp/migrations/003_sync_completeness.sql (new)
+
 ## 2026-03-24
 - Initialized git repository
 - Created project scaffolding (CLAUDE.md, tasks/, .claude/, CHANGELOG.md, .gitignore)
@@ -781,3 +833,29 @@
 ### [2026-03-29 19:07:52] Session ended
 - Branch: main
 - Commits this session: 2
+
+### [2026-03-29 19:13:26] Session ended
+- Branch: main
+- Commits this session: 3
+
+### [2026-03-29 19:19:53] Session ended
+- Branch: main
+- Commits this session: 3
+
+### [2026-03-29 19:22:39] Session ended
+- Branch: main
+- Commits this session: 3
+
+### [2026-03-29 19:33:17] Session ended
+- Branch: main
+- Commits this session: 3
+
+### [2026-03-29 20:32:42] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-03-29 21:04:22] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-03-29] Context compaction occurred at 21:05:06
