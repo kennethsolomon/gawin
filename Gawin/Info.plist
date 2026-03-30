@@ -41,6 +41,10 @@
 			<string>UIApplicationShortcutIconTypeSearch</string>
 		</dict>
 	</array>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Gawin uses speech recognition to let you create tasks by voice.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Gawin needs microphone access to transcribe your voice into task text.</string>
 	<key>SUPABASE_URL</key>
 	<string>$(SUPABASE_URL)</string>
 	<key>SUPABASE_KEY</key>

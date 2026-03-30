@@ -1,6 +1,6 @@
 import AVFoundation
+import Observation
 import Speech
-import SwiftUI
 
 enum SpeechError: Error, LocalizedError {
     case notAvailable
@@ -96,6 +96,7 @@ final class SpeechRecognitionService {
             try audioSession.setActive(true, options: .notifyOthersOnDeactivation)
         } catch {
             self.error = .audioEngineError(error.localizedDescription)
+            recognitionRequest = nil
             return
         }
 
@@ -119,26 +120,25 @@ final class SpeechRecognitionService {
 
         recognitionTask = speechRecognizer.recognitionTask(with: request) { [weak self] result, error in
             Task { @MainActor in
-                guard let self else { return }
+                guard let self, self.isRecording else { return }
 
                 if let result {
                     let text = result.bestTranscription.formattedString
                     self.transcribedText = String(text.prefix(self.maxTranscriptionLength))
                     self.resetSilenceTimer()
-                }
 
-                if let error {
-                    if (error as NSError).domain == "kAFAssistantErrorDomain" && (error as NSError).code == 216 {
-                        // Recognition request was canceled — not a real error
-                    } else if self.isRecording {
-                        self.error = .recognitionFailed(error.localizedDescription)
+                    if result.isFinal {
                         self.stopRecording()
                     }
                 }
 
-                if let result, result.isFinal {
-                    let text = result.bestTranscription.formattedString
-                    self.transcribedText = String(text.prefix(self.maxTranscriptionLength))
+                if let error {
+                    // Code 216 = request canceled by the framework — not a real error
+                    let nsError = error as NSError
+                    if nsError.domain == "kAFAssistantErrorDomain" && nsError.code == 216 {
+                        return
+                    }
+                    self.error = .recognitionFailed(error.localizedDescription)
                     self.stopRecording()
                 }
             }
@@ -172,10 +172,12 @@ final class SpeechRecognitionService {
 
     private func resetSilenceTimer() {
         silenceTimer?.invalidate()
-        silenceTimer = Timer.scheduledTimer(withTimeInterval: silenceTimeout, repeats: false) { [weak self] _ in
+        let timer = Timer(timeInterval: silenceTimeout, repeats: false) { [weak self] _ in
             Task { @MainActor in
                 self?.stopRecording()
             }
         }
+        RunLoop.main.add(timer, forMode: .common)
+        silenceTimer = timer
     }
 }

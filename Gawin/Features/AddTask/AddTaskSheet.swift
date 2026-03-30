@@ -26,7 +26,7 @@ struct AddTaskSheet: View {
     // Speech recognition
     @State private var speechService = SpeechRecognitionService()
     @State private var showPermissionAlert = false
-    @State private var speechInsertionIndex: String.Index?
+    @State private var speechInsertionOffset: Int?
     @State private var isRequestingPermission = false
 
     private var sortedFilters: [Filter] {
@@ -146,23 +146,21 @@ struct AddTaskSheet: View {
         }
         .onChange(of: speechService.transcribedText) { _, newValue in
             guard speechService.isRecording, !newValue.isEmpty else { return }
-            if let start = speechInsertionIndex {
-                // Replace from insertion point to end with latest partial result
-                inputText = String(inputText[..<start]) + newValue
+            if let offset = speechInsertionOffset, offset <= inputText.count {
+                // Replace from insertion offset to end with latest partial result
+                let prefix = String(inputText.prefix(offset))
+                inputText = prefix + newValue
             } else {
-                // First speech result — record insertion point, append
+                // First speech result — record insertion offset, append
                 let separator = inputText.isEmpty ? "" : " "
-                speechInsertionIndex = inputText.endIndex
-                inputText = inputText + separator + newValue
-                // Adjust insertion index to account for separator
-                if !separator.isEmpty {
-                    speechInsertionIndex = inputText.index(speechInsertionIndex!, offsetBy: 1)
-                }
+                inputText = inputText + separator
+                speechInsertionOffset = inputText.count
+                inputText = inputText + newValue
             }
         }
         .onChange(of: speechService.isRecording) { _, recording in
             if !recording {
-                speechInsertionIndex = nil
+                speechInsertionOffset = nil
             }
         }
         .onDisappear {
@@ -568,6 +566,7 @@ struct AddTaskSheet: View {
     // MARK: - Save
 
     private func saveAndDismiss() {
+        speechService.stopRecording()
         let title = cleanTitle
         guard !title.isEmpty else { return }
         HapticManager.taskAdded()
