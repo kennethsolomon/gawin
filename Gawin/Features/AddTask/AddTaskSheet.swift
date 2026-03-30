@@ -26,7 +26,8 @@ struct AddTaskSheet: View {
     // Speech recognition
     @State private var speechService = SpeechRecognitionService()
     @State private var showPermissionAlert = false
-    @State private var previousSpeechText = ""
+    @State private var speechInsertionIndex: String.Index?
+    @State private var isRequestingPermission = false
 
     private var sortedFilters: [Filter] {
         allFilters.sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
@@ -145,22 +146,23 @@ struct AddTaskSheet: View {
         }
         .onChange(of: speechService.transcribedText) { _, newValue in
             guard speechService.isRecording, !newValue.isEmpty else { return }
-            // Replace only the portion that was previously from speech
-            if previousSpeechText.isEmpty {
-                // First speech result — append to existing text
-                let separator = inputText.isEmpty ? "" : " "
-                inputText = inputText + separator + newValue
+            if let start = speechInsertionIndex {
+                // Replace from insertion point to end with latest partial result
+                inputText = String(inputText[..<start]) + newValue
             } else {
-                // Update the speech portion (replace old partial with new partial)
-                if let range = inputText.range(of: previousSpeechText, options: .backwards) {
-                    inputText = inputText.replacingCharacters(in: range, with: newValue)
+                // First speech result — record insertion point, append
+                let separator = inputText.isEmpty ? "" : " "
+                speechInsertionIndex = inputText.endIndex
+                inputText = inputText + separator + newValue
+                // Adjust insertion index to account for separator
+                if !separator.isEmpty {
+                    speechInsertionIndex = inputText.index(speechInsertionIndex!, offsetBy: 1)
                 }
             }
-            previousSpeechText = newValue
         }
         .onChange(of: speechService.isRecording) { _, recording in
             if !recording {
-                previousSpeechText = ""
+                speechInsertionIndex = nil
             }
         }
         .onDisappear {
@@ -415,12 +417,16 @@ struct AddTaskSheet: View {
             return
         }
 
+        guard !isRequestingPermission else { return }
+
         let status = speechService.authorizationStatus
         if status == .authorized {
             speechService.startRecording()
         } else if status == .notDetermined {
+            isRequestingPermission = true
             Task {
                 let granted = await speechService.requestPermissions()
+                isRequestingPermission = false
                 if granted {
                     speechService.startRecording()
                 } else {

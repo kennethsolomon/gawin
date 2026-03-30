@@ -40,6 +40,7 @@ final class SpeechRecognitionService {
     private var audioEngine = AVAudioEngine()
     private var silenceTimer: Timer?
     private let silenceTimeout: TimeInterval = 2.0
+    private let maxTranscriptionLength = 500
 
     func requestPermissions() async -> Bool {
         let speechStatus = await withCheckedContinuation { continuation in
@@ -73,7 +74,8 @@ final class SpeechRecognitionService {
     }
 
     func startRecording() {
-        guard let speechRecognizer, speechRecognizer.isAvailable else {
+        guard let speechRecognizer, speechRecognizer.isAvailable,
+              speechRecognizer.supportsOnDeviceRecognition else {
             error = .notAvailable
             return
         }
@@ -120,7 +122,8 @@ final class SpeechRecognitionService {
                 guard let self else { return }
 
                 if let result {
-                    self.transcribedText = result.bestTranscription.formattedString
+                    let text = result.bestTranscription.formattedString
+                    self.transcribedText = String(text.prefix(self.maxTranscriptionLength))
                     self.resetSilenceTimer()
                 }
 
@@ -134,7 +137,8 @@ final class SpeechRecognitionService {
                 }
 
                 if let result, result.isFinal {
-                    self.transcribedText = result.bestTranscription.formattedString
+                    let text = result.bestTranscription.formattedString
+                    self.transcribedText = String(text.prefix(self.maxTranscriptionLength))
                     self.stopRecording()
                 }
             }
@@ -159,7 +163,11 @@ final class SpeechRecognitionService {
         recognitionTask?.cancel()
         recognitionTask = nil
 
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        do {
+            try AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        } catch {
+            self.error = .audioEngineError("Failed to deactivate audio session")
+        }
     }
 
     private func resetSilenceTimer() {
