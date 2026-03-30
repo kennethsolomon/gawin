@@ -14,6 +14,7 @@ settings:
     CURRENT_PROJECT_VERSION: "1"
     GENERATE_INFOPLIST_FILE: true
     TARGETED_DEVICE_FAMILY: "1,2"
+    SUPPORTS_MACCATALYST: true
 
 schemes:
   Gawin:
