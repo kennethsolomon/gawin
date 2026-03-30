@@ -50,6 +50,7 @@
 		4D5E7B4206B4DD30602E0A1E /* KanbanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C5A22741246983EFD239BC /* KanbanView.swift */; };
 		4E2BC682F73886531B675170 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B005A5BE3B09A6BD91992A /* KeychainService.swift */; };
 		524ADD80826C8B4E557FBF26 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2813CC75D9780087B77F9A30 /* Assets.xcassets */; };
+		54661D0CB277356F687166A7 /* SpeechRecognitionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07C013439D7C35FE4C662129 /* SpeechRecognitionServiceTests.swift */; };
 		55EF76D12EE6AD28A8C8A733 /* RecurrenceEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1727BAAD20CA0D1E303F9C76 /* RecurrenceEngine.swift */; };
 		5A8CD61885B92A8EF3DEACBD /* Reminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B93B77C95B7E6CED948142E8 /* Reminder.swift */; };
 		5AB13CCFD909DBE6563070D3 /* ReminderType.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9705A72FCBB216DCF8FE19C /* ReminderType.swift */; };
@@ -111,6 +112,7 @@
 		BE7FC36C384C564EAA56CE0E /* OverdueTasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1417EC30D85F9D0432E65112 /* OverdueTasksView.swift */; };
 		C0A214AE54657B59FFA58914 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DBA3FF16CF476ABDBD6E833 /* SampleData.swift */; };
 		C207935B0097DC31A42D4A7E /* ReminderType.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9705A72FCBB216DCF8FE19C /* ReminderType.swift */; };
+		C35EF10B8E0298996B02EE5D /* SpeechRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3400623B4286AA996E6CACC8 /* SpeechRecognitionService.swift */; };
 		C487B85420C3CB013C3AA6C4 /* AddProjectSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AFFAC41EFDC3AB753B4B5C1 /* AddProjectSheet.swift */; };
 		C50CF0990D2C7B602A4E4711 /* HapticManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = A35D04EF56CDF3887A200C0E /* HapticManager.swift */; };
 		C9F8C02067EA6B72386976A9 /* TodayView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 32377A741BECE2214EDE5102 /* TodayView.swift */; };
@@ -177,6 +179,7 @@
 /* Begin PBXFileReference section */
 		0254A831D166C4B53C87A802 /* AppIntents.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppIntents.swift; sourceTree = "<group>"; };
 		038DABBB81E963BD8A609946 /* EmptyStateView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EmptyStateView.swift; sourceTree = "<group>"; };
+		07C013439D7C35FE4C662129 /* SpeechRecognitionServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognitionServiceTests.swift; sourceTree = "<group>"; };
 		08A24A38ED3E9B78E62FFD95 /* PolishFeaturesTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PolishFeaturesTests.swift; sourceTree = "<group>"; };
 		0907DD84B59807C128F8AE1B /* LabelChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelChip.swift; sourceTree = "<group>"; };
 		09DDD781F51BECC4DDD5B935 /* AuthStateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthStateManager.swift; sourceTree = "<group>"; };
@@ -201,6 +204,7 @@
 		2E3B2D15FA4E3563E2EF236F /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
 		32377A741BECE2214EDE5102 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		3377C2E4E2325CD468FACA80 /* CompactWeekCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactWeekCalendarView.swift; sourceTree = "<group>"; };
+		3400623B4286AA996E6CACC8 /* SpeechRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognitionService.swift; sourceTree = "<group>"; };
 		365386544E72B7F4F34EB569 /* InsightsEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsEngine.swift; sourceTree = "<group>"; };
 		38681D53681197DC29A21F8B /* Filter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Filter.swift; sourceTree = "<group>"; };
 		3AD174C184F4EEE9164C5145 /* LockScreenWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LockScreenWidget.swift; sourceTree = "<group>"; };
@@ -553,6 +557,7 @@
 				0E307CFE4296EE353F00E317 /* PreviewContainer.swift */,
 				1727BAAD20CA0D1E303F9C76 /* RecurrenceEngine.swift */,
 				8599D0D8CD5AC0554E798A07 /* SharedModelContainer.swift */,
+				3400623B4286AA996E6CACC8 /* SpeechRecognitionService.swift */,
 				FF41D7FE3FBBD14EA0B717AD /* SupabaseAuthService.swift */,
 				76E07DE5D9F1A92BA7A9570C /* SupabaseSyncService.swift */,
 				CC1D85B6AB0F89F3FF445C3A /* TaskCompletionService.swift */,
@@ -594,6 +599,7 @@
 				FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */,
 				08A24A38ED3E9B78E62FFD95 /* PolishFeaturesTests.swift */,
 				FC920F677EA788E32F632526 /* QuickDatePillTests.swift */,
+				07C013439D7C35FE4C662129 /* SpeechRecognitionServiceTests.swift */,
 				D524B13725DAE1D1C42272C5 /* TaskExportServiceTests.swift */,
 				B40EFEA0BCEFFD698667B80B /* TaskInputParserNLPTests.swift */,
 			);
@@ -776,6 +782,7 @@
 				8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */,
 				15317B837D15FF289500AA9A /* PolishFeaturesTests.swift in Sources */,
 				BD9E708FF84D9B431A3232BF /* QuickDatePillTests.swift in Sources */,
+				54661D0CB277356F687166A7 /* SpeechRecognitionServiceTests.swift in Sources */,
 				95E72A997546D9ACC85771BE /* TaskExportServiceTests.swift in Sources */,
 				62448309173442D2B3081285 /* TaskInputParserNLPTests.swift in Sources */,
 			);
@@ -877,6 +884,7 @@
 				BC4B08A2A93569BFB6FF16C9 /* SectionHeaderView.swift in Sources */,
 				CFDBE9E965E45961A1BB976F /* SharedModelContainer.swift in Sources */,
 				07F61CBD1A719979E68C17F5 /* SmartTextView.swift in Sources */,
+				C35EF10B8E0298996B02EE5D /* SpeechRecognitionService.swift in Sources */,
 				CABDECBFE24F5861D946ECE5 /* Subtask.swift in Sources */,
 				92734D23BBAE7380EF650AAE /* SupabaseAuthService.swift in Sources */,
 				69A9156AEB3C996860AB7A68 /* SupabaseSyncService.swift in Sources */,
@@ -924,6 +932,8 @@
 				DEVELOPMENT_TEAM = CL4Z3C7CSV;
 				INFOPLIST_FILE = Gawin/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Gawin;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Gawin needs microphone access to transcribe your voice into task text.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Gawin uses speech recognition to let you create tasks by voice.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
@@ -971,6 +981,8 @@
 				DEVELOPMENT_TEAM = CL4Z3C7CSV;
 				INFOPLIST_FILE = Gawin/Info.plist;
 				INFOPLIST_KEY_CFBundleDisplayName = Gawin;
+				INFOPLIST_KEY_NSMicrophoneUsageDescription = "Gawin needs microphone access to transcribe your voice into task text.";
+				INFOPLIST_KEY_NSSpeechRecognitionUsageDescription = "Gawin uses speech recognition to let you create tasks by voice.";
 				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
 				INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents = YES;
 				INFOPLIST_KEY_UILaunchScreen_Generation = YES;

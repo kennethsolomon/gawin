@@ -76,6 +76,8 @@ targets:
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
         INFOPLIST_FILE: Gawin/Info.plist
+        INFOPLIST_KEY_NSSpeechRecognitionUsageDescription: "Gawin uses speech recognition to let you create tasks by voice."
+        INFOPLIST_KEY_NSMicrophoneUsageDescription: "Gawin needs microphone access to transcribe your voice into task text."
         CODE_SIGN_ENTITLEMENTS: Gawin/Gawin.entitlements
 
   GawinWidgetExtension:

@@ -23,6 +23,11 @@ struct AddTaskSheet: View {
     @State private var isInputFocused = true
     @FocusState private var isDescriptionFocused: Bool
 
+    // Speech recognition
+    @State private var speechService = SpeechRecognitionService()
+    @State private var showPermissionAlert = false
+    @State private var previousSpeechText = ""
+
     private var sortedFilters: [Filter] {
         allFilters.sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
     }
@@ -137,6 +142,39 @@ struct AddTaskSheet: View {
                 selectedDate: $selectedDate,
                 selectedRecurrence: $selectedRecurrence
             )
+        }
+        .onChange(of: speechService.transcribedText) { _, newValue in
+            guard speechService.isRecording, !newValue.isEmpty else { return }
+            // Replace only the portion that was previously from speech
+            if previousSpeechText.isEmpty {
+                // First speech result — append to existing text
+                let separator = inputText.isEmpty ? "" : " "
+                inputText = inputText + separator + newValue
+            } else {
+                // Update the speech portion (replace old partial with new partial)
+                if let range = inputText.range(of: previousSpeechText, options: .backwards) {
+                    inputText = inputText.replacingCharacters(in: range, with: newValue)
+                }
+            }
+            previousSpeechText = newValue
+        }
+        .onChange(of: speechService.isRecording) { _, recording in
+            if !recording {
+                previousSpeechText = ""
+            }
+        }
+        .onDisappear {
+            speechService.stopRecording()
+        }
+        .alert("Speech Recognition Unavailable", isPresented: $showPermissionAlert) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Please enable Speech Recognition and Microphone access in Settings to use voice input.")
         }
     }
 
@@ -311,6 +349,9 @@ struct AddTaskSheet: View {
         HStack {
             projectSelector
             Spacer()
+            if speechService.isAvailable {
+                micButton
+            }
             sendButton
         }
     }
@@ -344,6 +385,51 @@ struct AddTaskSheet: View {
                     .font(.caption2)
             }
             .foregroundStyle(color)
+        }
+    }
+
+    private var micButton: some View {
+        Button {
+            handleMicTap()
+        } label: {
+            Image(systemName: speechService.isRecording ? "mic.fill" : "mic")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(speechService.isRecording ? .white : .secondary)
+                .frame(width: 36, height: 36)
+                .background(speechService.isRecording ? Color.accentColor : Color(.systemGray5))
+                .clipShape(Circle())
+                .opacity(speechService.isRecording ? 1 : 1)
+        }
+        .animation(
+            speechService.isRecording
+                ? .easeInOut(duration: 0.8).repeatForever(autoreverses: true)
+                : .default,
+            value: speechService.isRecording
+        )
+        .scaleEffect(speechService.isRecording ? 1.08 : 1.0)
+        .accessibilityLabel(speechService.isRecording ? "Stop dictation" : "Start dictation")
+    }
+
+    private func handleMicTap() {
+        if speechService.isRecording {
+            speechService.stopRecording()
+            return
+        }
+
+        let status = speechService.authorizationStatus
+        if status == .authorized {
+            speechService.startRecording()
+        } else if status == .notDetermined {
+            Task {
+                let granted = await speechService.requestPermissions()
+                if granted {
+                    speechService.startRecording()
+                } else {
+                    showPermissionAlert = true
+                }
+            }
+        } else {
+            showPermissionAlert = true
         }
     }
 
