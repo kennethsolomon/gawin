@@ -23,6 +23,12 @@ struct AddTaskSheet: View {
     @State private var isInputFocused = true
     @FocusState private var isDescriptionFocused: Bool
 
+    // Speech recognition
+    @State private var speechService = SpeechRecognitionService()
+    @State private var showPermissionAlert = false
+    @State private var speechInsertionOffset: Int?
+    @State private var isRequestingPermission = false
+
     private var sortedFilters: [Filter] {
         allFilters.sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
     }
@@ -137,6 +143,38 @@ struct AddTaskSheet: View {
                 selectedDate: $selectedDate,
                 selectedRecurrence: $selectedRecurrence
             )
+        }
+        .onChange(of: speechService.transcribedText) { _, newValue in
+            guard speechService.isRecording, !newValue.isEmpty else { return }
+            if let offset = speechInsertionOffset, offset <= inputText.count {
+                // Replace from insertion offset to end with latest partial result
+                let prefix = String(inputText.prefix(offset))
+                inputText = prefix + newValue
+            } else {
+                // First speech result — record insertion offset, append
+                let separator = inputText.isEmpty ? "" : " "
+                inputText = inputText + separator
+                speechInsertionOffset = inputText.count
+                inputText = inputText + newValue
+            }
+        }
+        .onChange(of: speechService.isRecording) { _, recording in
+            if !recording {
+                speechInsertionOffset = nil
+            }
+        }
+        .onDisappear {
+            speechService.stopRecording()
+        }
+        .alert("Speech Recognition Unavailable", isPresented: $showPermissionAlert) {
+            Button("Open Settings") {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Please enable Speech Recognition and Microphone access in Settings to use voice input.")
         }
     }
 
@@ -311,6 +349,9 @@ struct AddTaskSheet: View {
         HStack {
             projectSelector
             Spacer()
+            if speechService.isAvailable {
+                micButton
+            }
             sendButton
         }
     }
@@ -344,6 +385,54 @@ struct AddTaskSheet: View {
                     .font(.caption2)
             }
             .foregroundStyle(color)
+        }
+    }
+
+    private var micButton: some View {
+        Button {
+            handleMicTap()
+        } label: {
+            Image(systemName: speechService.isRecording ? "mic.fill" : "mic")
+                .font(.system(size: 16, weight: .semibold))
+                .foregroundStyle(speechService.isRecording ? .white : .secondary)
+                .frame(width: 36, height: 36)
+                .background(speechService.isRecording ? Color.accentColor : Color(.systemGray5))
+                .clipShape(Circle())
+        }
+        .animation(
+            speechService.isRecording
+                ? .easeInOut(duration: 0.8).repeatForever(autoreverses: true)
+                : .default,
+            value: speechService.isRecording
+        )
+        .scaleEffect(speechService.isRecording ? 1.08 : 1.0)
+        .accessibilityLabel(speechService.isRecording ? "Stop dictation" : "Start dictation")
+    }
+
+    private func handleMicTap() {
+        if speechService.isRecording {
+            speechService.stopRecording()
+            return
+        }
+
+        guard !isRequestingPermission else { return }
+
+        let status = speechService.authorizationStatus
+        if status == .authorized {
+            speechService.startRecording()
+        } else if status == .notDetermined {
+            isRequestingPermission = true
+            Task {
+                let granted = await speechService.requestPermissions()
+                isRequestingPermission = false
+                if granted {
+                    speechService.startRecording()
+                } else {
+                    showPermissionAlert = true
+                }
+            }
+        } else {
+            showPermissionAlert = true
         }
     }
 
@@ -477,6 +566,7 @@ struct AddTaskSheet: View {
     // MARK: - Save
 
     private func saveAndDismiss() {
+        speechService.stopRecording()
         let title = cleanTitle
         guard !title.isEmpty else { return }
         HapticManager.taskAdded()

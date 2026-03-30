@@ -1,5 +1,40 @@
 # Findings
 
+## Feature: Speech-to-Text Input — 2026-03-30
+
+**Problem:** Users must type every task. Voice input lets them capture tasks hands-free (driving, cooking, walking) and feeds directly into the smart parsing pipeline.
+
+**Chosen approach:** Microphone button in AddTaskSheet bottom bar (Approach A). Tap to start on-device dictation → voice streams into SmartTextView as live text → token detection fires in real-time → tap again or pause to stop. Uses Apple Speech framework only — no 3rd party.
+
+**Key decisions:**
+- On-device only (`requiresOnDeviceRecognition = true`) — privacy + offline
+- Mic button placed left of send button in AddTaskSheet bottom bar, same 36x36pt circular style
+- Streaming partial results into SmartTextView binding for real-time token highlighting
+- Two permissions required: `NSSpeechRecognitionUsageDescription` + `NSMicrophoneUsageDescription`
+- Permission requested on first mic tap, not at launch
+- Stop on: second tap, 2s silence, or sheet dismissal
+
+**Constraints (from lessons):**
+- SmartTextView `shouldFocus` must be one-shot — speech text insertion must not trigger focus theft
+- New stored properties must be Optional (not applicable here — no new SwiftData fields)
+
+**Requirements Checklist:**
+1. [ ] Create `SpeechRecognitionService` — wraps `SFSpeechRecognizer` + `AVAudioEngine` for streaming on-device dictation
+2. [ ] Request permissions on first mic tap — `SFSpeechRecognizer.requestAuthorization()` + `AVAudioSession` microphone access
+3. [ ] Add `NSSpeechRecognitionUsageDescription` + `NSMicrophoneUsageDescription` to Info.plist via `project.yml`
+4. [ ] Add mic button to AddTaskSheet bottom bar (left of send button) — SF Symbol `mic.fill`, same 36x36pt circular style
+5. [ ] Animate mic button active state — pulsing/glowing accent color while recording
+6. [ ] Stream partial transcription results into SmartTextView's `inputText` binding in real-time
+7. [ ] Token detection fires live as speech text streams in (existing SmartTextView behavior)
+8. [ ] Stop recording on: second mic tap, 2-second silence timeout, or sheet dismissal
+9. [ ] Handle permission denied state — show alert explaining why speech needs permission, link to Settings
+10. [ ] Handle unavailable state — hide mic button if `SFSpeechRecognizer.isAvailable == false` or device lacks on-device model
+11. [ ] On-device only — set `requiresOnDeviceRecognition = true` for privacy and offline support
+12. [ ] Unit tests for SpeechRecognitionService (permission states, start/stop lifecycle, delegate callbacks)
+13. [ ] Ensure existing SmartTextView focus management is not disrupted — speech inserts text without triggering focus theft
+
+**Open questions:** None.
+
 ## Feature Plan: Stability + High-ROI — 2026-03-29
 
 **Problem:** App has 6 local models never synced (reminders, recurring rules, comments, attachments, activity logs, locations), silent sync failure with no recovery, inconsistent bulk-edit UX, and no data portability. First-time UX is cold.

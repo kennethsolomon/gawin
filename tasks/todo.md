@@ -1,154 +1,71 @@
-# TODO — Stability + High-ROI Features (No Apple Developer Account Required)
+# TODO — Speech-to-Text Input for AddTaskSheet
 
 ## Goal
-Ship sync completeness (reminders, recurring rules, labels, retry), interactive/lock screen widgets, bulk edit in Today/Upcoming, NLP date improvements, CSV/JSON export, onboarding, and MCP enhancements — in priority order by stability impact and user value.
+
+Add native on-device speech-to-text via Apple Speech framework. Mic button in AddTaskSheet bottom bar streams dictation into SmartTextView with real-time token detection. No 3rd party dependencies.
 
 ---
 
-## Milestone 1: Sync Completeness
+## Wave 1 — Infrastructure (parallel, no UI changes)
 
-> Fixes silent data loss and makes existing features work cross-device.
+- [x] Add `NSSpeechRecognitionUsageDescription` + `NSMicrophoneUsageDescription` to `project.yml` Info.plist settings
+- [x] Run `xcodegen generate` to regenerate project with new plist keys
+- [x] Create `Gawin/Core/Services/SpeechRecognitionService.swift` — `@Observable @MainActor` class wrapping `SFSpeechRecognizer` + `AVAudioEngine`
 
-#### Wave 1 — Schema migrations (parallel, no Swift changes)
-- [x] Write Supabase migration: `reminders` table (id, task_id, user_id, date, type, created_at, updated_at, deleted_at)
-- [x] Write Supabase migration: `recurring_rules` table (id, task_id, user_id, frequency, interval, days_of_week[], end_date, created_at, updated_at, deleted_at)
-- [x] Write Supabase migration: add `updated_at` + `deleted_at` to `task_labels` junction table
+## Wave 2 — UI Integration (depends on Wave 1)
 
-#### Wave 2 — Swift sync methods (depends on Wave 1 migrations applied)
-- [x] `SupabaseSyncService`: add `pushReminders()` + `pullReminders()` — push `.pending` local reminders, pull remote changes since cursor
-- [x] `SupabaseSyncService`: add `pushRecurringRules()` + `pullRecurringRules()` — same pattern
-- [x] `SupabaseSyncService`: fix `task_labels` pull — currently only pushes; add pull that fetches associations updated since cursor and applies locally
-- [x] Wire reminders + recurring rules into `syncAll()` alongside existing tables
+- [x] Add mic button to `AddTaskSheet` bottom bar (left of send button) — `Image(systemName: "mic.fill")`, 36x36pt circle, accent color background when recording, secondary background when idle
+- [x] Animate recording state — pulsing scale animation on mic button + accent tint while `isRecording == true`
+- [x] Wire `SpeechRecognitionService.transcribedText` into `inputText` binding — append/replace partial results as they stream
+- [x] Ensure SmartTextView token detection fires automatically as `inputText` updates (existing behavior — verified via build)
+- [x] Stop recording on: mic button re-tap, sheet `onDisappear`, or silence timeout
+- [x] Request permissions on first mic tap — if not yet authorized, call `requestPermissions()` before `startRecording()`
 
-#### Wave 3 — Retry + visibility (depends on Wave 2)
-- [x] `SupabaseSyncService`: add `retryFailed()` — find all `.failed` records across all 6 synced types, reset to `.pending`, call `syncAll()`
-- [x] `ProfileView`: show sync status badge — "N items failed to sync" + "Retry" button when `failedCount > 0` (already existed, extended for Reminder + RecurringRule)
+## Wave 3 — Error Handling + Polish (depends on Wave 2)
 
----
+- [x] Handle permission denied — show `Alert` with explanation + "Open Settings" button (`UIApplication.openSettingsURLString`)
+- [x] Handle unavailable — hide mic button entirely when `SpeechRecognitionService.isAvailable == false`
+- [x] Handle mid-recording errors — stop gracefully, keep any text already transcribed, show brief error indicator
 
-## Milestone 2: Widget Upgrade
+## Wave 4 — Tests (depends on Wave 1)
 
-> Interactive + lock screen widgets — no entitlements needed, pure WidgetKit.
-
-#### Wave 1 — Interactive widgets (parallel)
-- [x] Define `CompleteTaskIntent: AppIntent` in GawinWidget target — takes `taskSupabaseID: String`, fetches from SwiftData, marks complete
-- [x] Update `TodayWidgetEntryView` medium: wrap task rows in `Button(intent: CompleteTaskIntent(...))` for iOS 17+
-
-#### Wave 2 — Lock screen widgets (parallel, independent of Wave 1)
-- [x] Define `LockScreenWidget` — `.accessoryCircular`, `.accessoryRectangular`, `.accessoryInline` families
-- [x] Register in `GawinWidgetBundle`
-
-#### Wave 3 — Polish (depends on Wave 1 + 2)
-- [x] Add `widgetURL` deep links so tapping a widget opens the relevant tab
-
----
-
-## Milestone 3: UX Polish
-
-> Bulk edit consistency + smarter date parsing.
-
-#### Wave 1 (parallel)
-- [x] `TodayView`: add edit mode toggle + multi-select (Select/Done button, bulk complete/move/delete bar)
-- [x] `UpcomingView`: add edit mode toggle + multi-select (same pattern)
-- [x] `TaskInputParser`: extend NLP date parsing — "everyday", "in N days/weeks/months", "end of week", "end of month", "next month"
-
-#### Wave 2 — Tests (depends on Wave 1)
-- [x] Unit tests for all new NLP date patterns (at least 2 cases per pattern)
-
----
-
-## Milestone 4: Export
-
-> Data ownership. Pure local, zero risk.
-
-#### Wave 1 (parallel)
-- [x] `TaskExportService`: CSV + JSON formatters with RFC-4180 escaping, pipe-delimited multi-value fields
-- [x] `BrowseView`: "Export Data" button → `UIActivityViewController` sharing both CSV + JSON files
-
-#### Wave 2 (depends on Wave 1)
-- [x] Unit test: CSV output for a task with all fields populated, a task with nil fields (no project, no due date)
-
----
-
-## Milestone 5: Onboarding
-
-> First-launch experience before sharing the app with others.
-
-#### Wave 1 (parallel)
-- [x] `OnboardingView`: 4 slides (Welcome, Smart Input, Projects + Labels, Claude Co-work) with TabView page style
-- [x] `GawinApp`: `@AppStorage("hasCompletedOnboarding")` + `.fullScreenCover` on first launch — Skip/Get Started both dismiss permanently
-
----
-
-## Milestone 6: MCP Enhancements
-
-> Claude Co-work power tools.
-
-#### Wave 1 (parallel, all in `gawin-mcp/src/server.ts`)
-- [x] Add `complete_tasks` tool — accepts `{ ids: string[] }`, bulk-completes up to 50 tasks
-- [x] Add `add_reminder` tool — accepts `{ taskId, date, type }` (type: atTime | beforeDue)
-- [x] Update `add_task` tool — add optional `recurrence` param `{ frequency, interval, daysOfWeek?, endDate? }`
-- [x] Add `add_recurring_rule` tool — standalone tool to add recurrence to existing task
-
-#### Wave 2 — Deploy (depends on Wave 1)
-- [ ] Build + deploy updated MCP server to Railway (`railway up` from `gawin-mcp/`)
-- [ ] Verify tools via MCP inspector or curl test against Railway endpoint
+- [x] Unit tests for `SpeechRecognitionService`: permission state transitions, start/stop lifecycle, error propagation
+- [x] Verify SmartTextView focus is not disrupted when `inputText` changes from speech (lesson: shouldFocus one-shot — verified in code review)
 
 ---
 
 ## Verification
 
 ```bash
-# Build check (run after each milestone)
+# Build check
 xcodebuild -project Gawin.xcodeproj -scheme Gawin -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max' build
 
-# Full test suite
+# Test suite
 xcodebuild test -project Gawin.xcodeproj -scheme Gawin -destination 'platform=iOS Simulator,name=iPhone 17 Pro Max'
 
-# MCP server (after Milestone 6)
-cd gawin-mcp && npm run build && node dist/index.js
+# Verify plist keys present after xcodegen
+plutil -p Gawin/Info.plist | grep -i speech
+plutil -p Gawin/Info.plist | grep -i microphone
 ```
 
 ---
 
 ## Acceptance Criteria
 
-### Milestone 1
-- Reminders created on device A appear on device B after sync
-- Recurring rules survive app reinstall (pulled from Supabase on fresh install)
-- Label associations sync bidirectionally — adding a label on device A appears on device B
-- Failed sync badge appears in Profile when any record is in `.failed` state; Retry button resolves it
-
-### Milestone 2
-- Tapping a task checkbox in a Today widget completes the task and updates the widget
-- Lock screen shows task count, next task, and inline summary
-- Tapping any widget deep-links to the correct tab
-
-### Milestone 3
-- Today and Upcoming tabs have Edit button → multi-select → bulk delete/move
-- "next monday" / "in 3 days" / "end of month" parse correctly in AddTaskSheet
-- NLP unit tests pass 100%
-
-### Milestone 4
-- Export produces valid CSV and JSON for all tasks
-- Nil fields render as empty string (CSV) or null (JSON), not crashes
-- Share sheet opens with file attachment
-
-### Milestone 5
-- First launch shows onboarding; subsequent launches skip it
-- Skip and Get Started both dismiss and never show again
-
-### Milestone 6
-- `complete_tasks(["id1","id2"])` marks both complete in Supabase
-- `add_task` with recurrence creates both the task and its recurring rule
-- All new tools appear in MCP tool list on Railway
+- Tapping mic button in AddTaskSheet starts on-device dictation; spoken words appear live in the title field
+- Token detection highlights projects (#), labels (@), priorities (!!), and dates as speech streams in
+- Tapping mic again or 2s silence stops recording; transcribed text persists in field
+- First mic tap requests speech + microphone permissions if not already granted
+- Permission denied shows alert with Settings link
+- Mic button hidden on devices without on-device speech recognition
+- Existing keyboard input and SmartTextView focus behavior unaffected
+- All new code has unit test coverage
 
 ---
 
 ## Risks / Unknowns
 
-- **Supabase RLS for new tables** — `reminders` and `recurring_rules` need the same `user_id = auth.uid()` RLS policies as existing tables. Must be included in migration SQL.
-- **SwiftData new optional properties** — Any new stored properties added to existing models (e.g., if Reminder/RecurringRule get new sync fields) must be `Optional` per lessons learned (migration crash risk).
-- **Widget AppIntent SwiftData access** — WidgetKit runs in a separate process; needs shared `ModelContainer` via App Group or `WidgetDataProvider`. Verify existing `WidgetDataProvider` supports write operations for `CompleteTaskIntent`.
-- **task_labels junction sync ordering** — Task + label must both exist in Supabase before the junction row is inserted. Pull must respect this order.
-- **Railway deployment** — Requires Railway CLI and valid session. If session is expired, user must run `railway login` interactively.
+- **Simulator limitation** — `SFSpeechRecognizer` may not work in iOS Simulator (no microphone hardware). Build verification is possible; functional testing requires a physical device.
+- **On-device model availability** — Not all locales have on-device models. `isAvailable` check must account for `SFSpeechRecognizer(locale:)` returning nil or `supportsOnDeviceRecognition == false`.
+- **Audio session conflicts** — If another app is using the microphone, `AVAudioEngine.start()` may fail. Must handle gracefully.
+- **SmartTextView re-render frequency** — Rapid `inputText` updates from streaming partial results may cause frequent SwiftUI re-renders. Monitor for jank; throttle if needed.

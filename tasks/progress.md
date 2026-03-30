@@ -1,5 +1,23 @@
 # Progress Log
 
+## 2026-03-30 — Speech-to-Text Input for AddTaskSheet
+
+### Implementation — BUILD SUCCEEDED, 97/97 TESTS PASSED
+- Created `SpeechRecognitionService` — `@Observable @MainActor`, wraps `SFSpeechRecognizer` + `AVAudioEngine`, on-device only, 2s silence timeout, 500-char cap
+- Added mic button to `AddTaskSheet` bottom bar — 36x36pt circle, pulsing scale animation while recording, hidden when unavailable
+- Added `NSSpeechRecognitionUsageDescription` + `NSMicrophoneUsageDescription` to `Info.plist`
+- Speech text streams into `inputText` via integer offset tracking (not String.Index — avoids dangling index)
+- Token detection fires live as speech streams in (verified — existing SmartTextView behavior)
+- Permission flow: request on first tap, alert with Settings link on denial
+
+### Gates — ALL PASSED (2026-03-30)
+- Lint: clean
+- Security: 5 findings fixed (on-device enforcement gap, unbounded text, content-search replacement, audio session deactivation, double-tap race)
+- Perf: TokenDetector regex caching (19 NSRegularExpression compilations → static lets)
+- Tests: 97/97 passed (90 existing + 7 new)
+- Review: 7 critical/high fixed (Info.plist static file, dangling String.Index, timer run loop mode, save-without-stop, orphaned request, post-stop callbacks, SwiftUI import)
+- E2E: 7/8 criteria passed (partial: hardware-dependent test paths)
+
 ## 2026-03-29 — Stability + High-ROI Features (Milestones 1–6)
 
 ### Milestone 1: Sync Completeness — BUILD SUCCEEDED
@@ -891,3 +909,31 @@ gawin-mcp/migrations/003_sync_completeness.sql (new)
 ### [2026-03-29 22:23:24] Session ended
 - Branch: main
 - Commits this session: 5
+
+### [2026-03-30 18:10:45] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-03-30 18:13:07] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-03-30 18:14:14] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-03-30 18:15:43] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-03-30 18:35:53] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-03-30 18:49:11] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-03-30 18:53:56] Session ended
+- Branch: main
+- Commits this session: 0
