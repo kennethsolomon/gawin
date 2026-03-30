@@ -10,7 +10,7 @@
 - **MCP**: Node.js + TypeScript on Railway
 
 ## Project Structure
-`Gawin/` (76 Swift files): `Core/{Models,Services,Extensions,Components}`, `Features/{Inbox,Today,Upcoming,Browse,AddTask,TaskDetail,Search,Profile}`, `Navigation/`
+`Gawin/` (80 Swift files): `Core/{Models,Services,Extensions,Components}`, `Features/{Inbox,Today,Upcoming,Browse,AddTask,TaskDetail,Search,Profile}`, `Navigation/`
 `GawinWidget/`: Today + Upcoming widgets
 `gawin-mcp/src/`: MCP server (`server.ts`, `http.ts`, `index.ts`)
 
@@ -197,3 +197,39 @@ Write continuously: `tasks/progress.md`, `tasks/findings.md`
 ## 3-Strike Protocol
 
 Log every failure (error + attempt # + resolution). Same approach fails twice → change approach. After 3 failures → stop and ask the user.
+
+## Commands
+
+| Command | Purpose |
+|---------|---------|
+| `/sk:start` | Smart entry point — classifies task, routes to workflow |
+| `/sk:context` | Load context files + session brief |
+| `/sk:brainstorm` | Explore requirements and design before implementation |
+| `/sk:api-design` | Design API contracts before implementation |
+| `/sk:write-plan` | Decision-complete plan into todo.md |
+| `/sk:execute-plan` | Execute todo.md checkboxes in batches |
+| `/sk:write-tests` | TDD: write failing tests first |
+| `/sk:test` | Auto-detect and run all test suites |
+| `/sk:lint` | Auto-detect and run all linters |
+| `/sk:debug` | Structured bug investigation |
+| `/sk:review` | 7-dimension self-review |
+| `/sk:scope-check` | Detect scope creep vs plan |
+| `/sk:gates` | All quality gates in parallel batches |
+| `/sk:finish-feature` | Changelog + PR creation |
+| `/sk:fast-track` | Abbreviated workflow for small changes |
+| `/sk:autopilot` | Hands-free workflow — all steps, auto-advance |
+| `/sk:team` | Parallel domain agents (BE + FE + QA) |
+| `/sk:learn` | Extract reusable patterns from session |
+| `/sk:retro` | Post-ship retrospective |
+| `/sk:save-session` | Save session state for continuity |
+| `/sk:resume-session` | Resume previously saved session |
+| `/sk:safety-guard` | Protect against destructive operations |
+| `/sk:health` | Harness self-audit scorecard |
+| `/sk:context-budget` | Audit context window token consumption |
+| `/sk:setup-optimizer` | Diagnose + update workflow + enrich CLAUDE.md |
+| `/sk:skill-creator` | Create or modify skills |
+| `/sk:status` | Show workflow + task status |
+| `/sk:change` | Handle mid-workflow requirement changes |
+| `/sk:update-task` | Mark task done + log completion |
+| `/sk:perf` | Performance audit |
+| `/sk:schema-migrate` | Multi-ORM schema change analysis |

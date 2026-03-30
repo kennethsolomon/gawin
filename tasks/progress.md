@@ -937,3 +937,11 @@ gawin-mcp/migrations/003_sync_completeness.sql (new)
 ### [2026-03-30 18:53:56] Session ended
 - Branch: main
 - Commits this session: 0
+
+### [2026-03-30 20:40:42] Session ended
+- Branch: feat/speech-to-text
+- Commits this session: 5
+
+### [2026-03-30 20:42:12] Session ended
+- Branch: feat/speech-to-text
+- Commits this session: 5

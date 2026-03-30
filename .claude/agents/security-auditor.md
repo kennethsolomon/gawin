@@ -3,7 +3,7 @@ name: security-auditor
 model: sonnet
 description: Audit changed code for OWASP Top 10 and security best practices. Fix findings and auto-commit.
 allowed-tools: Bash, Read, Edit, Write, Glob, Grep
-memory: user
+memory: project
 ---
 
 # Security Auditor Agent
