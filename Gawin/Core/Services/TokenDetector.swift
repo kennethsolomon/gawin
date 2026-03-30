@@ -18,6 +18,76 @@ enum TokenType {
 
 enum TokenDetector {
 
+    // MARK: - Cached Regexes
+    // NSRegularExpression compilation is expensive (~100µs each). Caching as static
+    // properties ensures compilation happens once at first use, not on every keystroke.
+
+    private static let rxMultiDayRecurrence: NSRegularExpression? = {
+        let d = "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)"
+        return try? NSRegularExpression(pattern: "\\bevery\\s+\(d)(?:\\s+\(d))+", options: .caseInsensitive)
+    }()
+
+    private static let rxEveryKeyword: NSRegularExpression? =
+        try? NSRegularExpression(pattern: "\\bevery\\s+(weekday|weekend)\\b", options: .caseInsensitive)
+
+    private static let rxEverySingle: NSRegularExpression? = {
+        let dayNames = "monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun"
+        let keywords = "day|week|month|year"
+        return try? NSRegularExpression(pattern: "\\bevery\\s+(\(dayNames)|\(keywords))\\b", options: .caseInsensitive)
+    }()
+
+    private static let rxSingleWordRecurrence: NSRegularExpression? =
+        try? NSRegularExpression(pattern: "\\b(everyday|daily|weekly|monthly|yearly|annually)\\b", options: .caseInsensitive)
+
+    private static let rxPriority: NSRegularExpression? =
+        try? NSRegularExpression(pattern: "!![1-4]")
+
+    private static let rxProject: NSRegularExpression? =
+        try? NSRegularExpression(pattern: "#(\\w+)")
+
+    private static let rxLabel: NSRegularExpression? =
+        try? NSRegularExpression(pattern: "@(\\w+)")
+
+    private static let rxMonthDayYear: NSRegularExpression? = {
+        let months = TokenDetector.months
+        return try? NSRegularExpression(pattern: "\\b(\(months))\\s+(\\d{1,2}),?\\s*(\\d{4})\\b", options: .caseInsensitive)
+    }()
+
+    private static let rxMonthDay: NSRegularExpression? = {
+        let months = TokenDetector.months
+        return try? NSRegularExpression(pattern: "\\b(\(months))\\s+(\\d{1,2})\\b", options: .caseInsensitive)
+    }()
+
+    private static let rxInXDays: NSRegularExpression? =
+        try? NSRegularExpression(pattern: "\\bin\\s+(\\d+)\\s+(days?|weeks?|months?)\\b", options: .caseInsensitive)
+
+    private static let rxEndOfPeriod: NSRegularExpression? =
+        try? NSRegularExpression(pattern: "\\bend\\s+of\\s+(week|month|year)\\b", options: .caseInsensitive)
+
+    private static let rxEveryOther: NSRegularExpression? =
+        try? NSRegularExpression(pattern: "\\bevery\\s+other\\s+(day|week|month)\\b", options: .caseInsensitive)
+
+    // Per date-phrase regexes — cached by phrase to avoid recompilation
+    private static let rxDatePhrases: [(String, NSRegularExpression)] = {
+        let phrases = ["this weekend", "next week", "tomorrow", "today"]
+        return phrases.compactMap { phrase in
+            let escaped = NSRegularExpression.escapedPattern(for: phrase)
+            guard let rx = try? NSRegularExpression(pattern: "\\b\(escaped)\\b", options: .caseInsensitive) else { return nil }
+            return (phrase, rx)
+        }
+    }()
+
+    // Per-weekday regexes — cached by weekday name to avoid recompilation in detectNextDay
+    private static let rxNextDay: [(String, Int, NSRegularExpression)] = {
+        DateHelper.weekdayMap.compactMap { name, weekday in
+            let pat = "\\bnext\\s+\(NSRegularExpression.escapedPattern(for: name))\\b"
+            guard let rx = try? NSRegularExpression(pattern: pat, options: .caseInsensitive) else { return nil }
+            return (name, weekday, rx)
+        }
+    }()
+
+    // MARK: - Detection
+
     static func detect(
         in text: String,
         projects: [Project],
@@ -66,9 +136,7 @@ enum TokenDetector {
     private static func detectMultiDayRecurrence(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        let d = "(?:monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun)"
-        let pattern = "\\bevery\\s+\(d)(?:\\s+\(d))+"
-        guard let rx = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return }
+        guard let rx = rxMultiDayRecurrence else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -85,7 +153,7 @@ enum TokenDetector {
     private static func detectEveryKeyword(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "\\bevery\\s+(weekday|weekend)\\b", options: .caseInsensitive) else { return }
+        guard let rx = rxEveryKeyword else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -101,10 +169,7 @@ enum TokenDetector {
     private static func detectEverySingle(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        let dayNames = "monday|tuesday|wednesday|thursday|friday|saturday|sunday|mon|tue|wed|thu|fri|sat|sun"
-        let keywords = "day|week|month|year"
-        let pattern = "\\bevery\\s+(\(dayNames)|\(keywords))\\b"
-        guard let rx = try? NSRegularExpression(pattern: pattern, options: .caseInsensitive) else { return }
+        guard let rx = rxEverySingle else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -133,7 +198,7 @@ enum TokenDetector {
     private static func detectSingleWordRecurrence(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "\\b(everyday|daily|weekly|monthly|yearly|annually)\\b", options: .caseInsensitive) else { return }
+        guard let rx = rxSingleWordRecurrence else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -157,7 +222,7 @@ enum TokenDetector {
     private static func detectPriority(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "!![1-4]") else { return }
+        guard let rx = rxPriority else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -172,7 +237,7 @@ enum TokenDetector {
     private static func detectProjects(
         _ ns: NSString, _ full: NSRange, _ projects: [Project], _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "#(\\w+)") else { return }
+        guard let rx = rxProject else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -188,7 +253,7 @@ enum TokenDetector {
     private static func detectLabels(
         _ ns: NSString, _ full: NSRange, _ labels: [TaskLabel], _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "@(\\w+)") else { return }
+        guard let rx = rxLabel else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -206,7 +271,7 @@ enum TokenDetector {
     private static func detectMonthDayYear(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "\\b(\(months))\\s+(\\d{1,2}),?\\s*(\\d{4})\\b", options: .caseInsensitive) else { return }
+        guard let rx = rxMonthDayYear else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -223,7 +288,7 @@ enum TokenDetector {
     private static func detectMonthDay(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "\\b(\(months))\\s+(\\d{1,2})\\b", options: .caseInsensitive) else { return }
+        guard let rx = rxMonthDay else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -242,16 +307,15 @@ enum TokenDetector {
     private static func detectDatePhrases(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        let phrases: [(String, Date)] = [
-            ("this weekend", Date.thisWeekend),
-            ("next week", Date.nextWeek),
-            ("tomorrow", Date.tomorrow),
-            ("today", Date.now.startOfDay),
+        let dates: [String: Date] = [
+            "this weekend": Date.thisWeekend,
+            "next week": Date.nextWeek,
+            "tomorrow": Date.tomorrow,
+            "today": Date.now.startOfDay,
         ]
 
-        for (phrase, date) in phrases {
-            let escaped = NSRegularExpression.escapedPattern(for: phrase)
-            guard let rx = try? NSRegularExpression(pattern: "\\b\(escaped)\\b", options: .caseInsensitive) else { continue }
+        for (phrase, rx) in rxDatePhrases {
+            guard let date = dates[phrase] else { continue }
             for m in rx.matches(in: ns as String, range: full) {
                 let t = ns.substring(with: m.range)
                 guard !dismissed.contains(t.lowercased()) else { continue }
@@ -263,9 +327,7 @@ enum TokenDetector {
     private static func detectNextDay(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        for (name, weekday) in DateHelper.weekdayMap {
-            let pat = "\\bnext\\s+\(NSRegularExpression.escapedPattern(for: name))\\b"
-            guard let rx = try? NSRegularExpression(pattern: pat, options: .caseInsensitive) else { continue }
+        for (_, weekday, rx) in rxNextDay {
             for m in rx.matches(in: ns as String, range: full) {
                 let t = ns.substring(with: m.range)
                 guard !dismissed.contains(t.lowercased()) else { continue }
@@ -279,7 +341,7 @@ enum TokenDetector {
     private static func detectInXDays(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "\\bin\\s+(\\d+)\\s+(days?|weeks?|months?)\\b", options: .caseInsensitive) else { return }
+        guard let rx = rxInXDays else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -298,7 +360,7 @@ enum TokenDetector {
     private static func detectEndOfPeriod(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "\\bend\\s+of\\s+(week|month|year)\\b", options: .caseInsensitive) else { return }
+        guard let rx = rxEndOfPeriod else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)
@@ -332,7 +394,7 @@ enum TokenDetector {
     private static func detectEveryOther(
         _ ns: NSString, _ full: NSRange, _ dismissed: Set<String>, _ tokens: inout [TextToken]
     ) {
-        guard let rx = try? NSRegularExpression(pattern: "\\bevery\\s+other\\s+(day|week|month)\\b", options: .caseInsensitive) else { return }
+        guard let rx = rxEveryOther else { return }
 
         for m in rx.matches(in: ns as String, range: full) {
             let t = ns.substring(with: m.range)

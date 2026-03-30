@@ -398,7 +398,6 @@ struct AddTaskSheet: View {
                 .frame(width: 36, height: 36)
                 .background(speechService.isRecording ? Color.accentColor : Color(.systemGray5))
                 .clipShape(Circle())
-                .opacity(speechService.isRecording ? 1 : 1)
         }
         .animation(
             speechService.isRecording
