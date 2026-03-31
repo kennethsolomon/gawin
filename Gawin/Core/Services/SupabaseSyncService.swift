@@ -40,8 +40,9 @@ final class SupabaseSyncService {
         let url = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String ?? ""
         self.baseURL    = "\(url)/rest/v1"
         self.mcpBaseURL = "https://gawin-production.up.railway.app"
-        self.apiKey     = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_KEY") as? String ?? ""
-        self.userId     = userId.isEmpty ? (KeychainService.load(forKey: KeychainService.userIdKey) ?? "") : userId
+        self.apiKey  = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_KEY") as? String ?? ""
+        self.userId  = userId.isEmpty ? (KeychainService.load(forKey: KeychainService.userIdKey) ?? "") : userId
+        // accessToken is read from Keychain on every request so it stays fresh after token refresh
     }
 
     // MARK: - Sync Cursor (UserDefaults, server-provided timestamp)
@@ -160,6 +161,7 @@ final class SupabaseSyncService {
             if let lastSync = loadLastSync() {
                 let buffered = lastSync.addingTimeInterval(Self.clockSkewBuffer)
                 let since = Self.isoFormatter.string(from: buffered)
+                    .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
                 urlStr += "?since=\(since)"
             }
             guard let url = URL(string: urlStr) else { return true }
@@ -206,6 +208,12 @@ final class SupabaseSyncService {
         let remote = try await fetchSince(table: "projects", since: since)
         let local = try modelContext.fetch(FetchDescriptor<Project>())
         let localById = Dictionary(uniqueKeysWithValues: local.compactMap { p in p.supabaseId.map { ($0, p) } })
+        // Secondary lookup: unsynced local records matched by name (handles seed-vs-remote duplicates)
+        let localByName = Dictionary(
+            local.filter { $0.supabaseId == nil && $0.deletedAt == nil }
+                 .map { ($0.name.lowercased(), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         for row in remote {
             guard let id = row["id"] as? String else { continue }
@@ -233,17 +241,30 @@ final class SupabaseSyncService {
                 appliedRemoteChanges += 1
             } else {
                 if remoteDeletedAt != nil { continue } // Don't insert tombstones
-                let project = Project(
-                    name:       row["name"]        as? String ?? "Untitled",
-                    colorHex:   row["color_hex"]   as? String ?? "#7BA898",
-                    icon:       row["icon"]        as? String ?? "folder",
-                    isFavorite: row["is_favorite"] as? Bool   ?? false
-                )
-                project.sortOrder  = row["sort_order"] as? Int ?? 0
-                project.supabaseId = id
-                project.updatedAt  = remoteUpdatedAt
-                project.syncStatus = .synced
-                modelContext.insert(project)
+                let remoteName = row["name"] as? String ?? "Untitled"
+                // Merge into an unsynced local record with the same name instead of inserting a duplicate
+                if let unsynced = localByName[remoteName.lowercased()] {
+                    unsynced.name       = remoteName
+                    unsynced.colorHex   = row["color_hex"]   as? String ?? unsynced.colorHex
+                    unsynced.icon       = row["icon"]        as? String ?? unsynced.icon
+                    unsynced.isFavorite = row["is_favorite"] as? Bool   ?? unsynced.isFavorite
+                    unsynced.sortOrder  = row["sort_order"]  as? Int    ?? unsynced.sortOrder
+                    unsynced.supabaseId = id
+                    unsynced.updatedAt  = remoteUpdatedAt
+                    unsynced.syncStatus = .synced
+                } else {
+                    let project = Project(
+                        name:       remoteName,
+                        colorHex:   row["color_hex"]   as? String ?? "#7BA898",
+                        icon:       row["icon"]        as? String ?? "folder",
+                        isFavorite: row["is_favorite"] as? Bool   ?? false
+                    )
+                    project.sortOrder  = row["sort_order"] as? Int ?? 0
+                    project.supabaseId = id
+                    project.updatedAt  = remoteUpdatedAt
+                    project.syncStatus = .synced
+                    modelContext.insert(project)
+                }
                 appliedRemoteChanges += 1
             }
         }
@@ -256,6 +277,12 @@ final class SupabaseSyncService {
         let remote = try await fetchSince(table: "labels", since: since)
         let local = try modelContext.fetch(FetchDescriptor<TaskLabel>())
         let localById = Dictionary(uniqueKeysWithValues: local.compactMap { l in l.supabaseId.map { ($0, l) } })
+        // Secondary lookup: unsynced local records matched by name (handles seed-vs-remote duplicates)
+        let localByName = Dictionary(
+            local.filter { $0.supabaseId == nil && $0.deletedAt == nil }
+                 .map { ($0.name.lowercased(), $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
 
         for row in remote {
             guard let id = row["id"] as? String else { continue }
@@ -278,15 +305,26 @@ final class SupabaseSyncService {
                 appliedRemoteChanges += 1
             } else {
                 if remoteDeletedAt != nil { continue }
-                let label = TaskLabel(
-                    name:       row["name"]        as? String ?? "Untitled",
-                    colorHex:   row["color_hex"]   as? String ?? "#34C759",
-                    isFavorite: row["is_favorite"] as? Bool   ?? false
-                )
-                label.supabaseId = id
-                label.updatedAt  = remoteUpdatedAt
-                label.syncStatus = .synced
-                modelContext.insert(label)
+                let remoteName = row["name"] as? String ?? "Untitled"
+                // Merge into an unsynced local record with the same name instead of inserting a duplicate
+                if let unsynced = localByName[remoteName.lowercased()] {
+                    unsynced.name       = remoteName
+                    unsynced.colorHex   = row["color_hex"]   as? String ?? unsynced.colorHex
+                    unsynced.isFavorite = row["is_favorite"] as? Bool   ?? unsynced.isFavorite
+                    unsynced.supabaseId = id
+                    unsynced.updatedAt  = remoteUpdatedAt
+                    unsynced.syncStatus = .synced
+                } else {
+                    let label = TaskLabel(
+                        name:       remoteName,
+                        colorHex:   row["color_hex"]   as? String ?? "#34C759",
+                        isFavorite: row["is_favorite"] as? Bool   ?? false
+                    )
+                    label.supabaseId = id
+                    label.updatedAt  = remoteUpdatedAt
+                    label.syncStatus = .synced
+                    modelContext.insert(label)
+                }
                 appliedRemoteChanges += 1
             }
         }
@@ -304,10 +342,15 @@ final class SupabaseSyncService {
         let allLabels = try modelContext.fetch(FetchDescriptor<TaskLabel>())
         let labelBySupabaseId = Dictionary(uniqueKeysWithValues: allLabels.compactMap { l in l.supabaseId.map { ($0, l) } })
 
+        // Batch-fetch all task_labels in one request (avoids N+1)
+        let remoteTaskIds = remote.compactMap { $0["id"] as? String }
+        let taskLabelMap = try await fetchTaskLabelsBatch(taskIds: remoteTaskIds)
+
         for row in remote {
             guard let id = row["id"] as? String else { continue }
             let remoteUpdatedAt = parseDate(row["updated_at"]) ?? .distantPast
             let remoteDeletedAt = parseDate(row["deleted_at"])
+            let remoteLabelIds  = taskLabelMap[id] ?? []
 
             if let existing = localById[id] {
                 if let remoteDeletedAt, remoteDeletedAt >= (existing.updatedAt ?? .distantPast) {
@@ -329,7 +372,7 @@ final class SupabaseSyncService {
                 existing.updatedAt       = remoteUpdatedAt
                 existing.syncStatus      = .synced
                 if let pid = row["project_id"] as? String { existing.project = projectById[pid] }
-                try? await pullTaskLabelsForTask(supabaseTaskId: id, task: existing, labelBySupabaseId: labelBySupabaseId)
+                applyTaskLabels(task: existing, remoteLabelIds: remoteLabelIds, labelBySupabaseId: labelBySupabaseId)
                 appliedRemoteChanges += 1
             } else {
                 if remoteDeletedAt != nil { continue }
@@ -347,11 +390,44 @@ final class SupabaseSyncService {
                 task.syncStatus  = .synced
                 if let pid = row["project_id"] as? String { task.project = projectById[pid] }
                 modelContext.insert(task)
-                try? await pullTaskLabelsForTask(supabaseTaskId: id, task: task, labelBySupabaseId: labelBySupabaseId)
+                applyTaskLabels(task: task, remoteLabelIds: remoteLabelIds, labelBySupabaseId: labelBySupabaseId)
                 appliedRemoteChanges += 1
             }
         }
         try modelContext.save()
+    }
+
+    /// Single batch fetch of all task_label rows for the given task IDs.
+    /// Returns [taskId: Set<labelId>].
+    private func fetchTaskLabelsBatch(taskIds: [String]) async throws -> [String: Set<String>] {
+        guard !taskIds.isEmpty else { return [:] }
+        let encoded = taskIds
+            .compactMap { $0.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) }
+            .joined(separator: ",")
+        let data = try await request(path: "task_labels?task_id=in.(\(encoded))&deleted_at=is.null", method: "GET")
+        let rows = (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+        var result: [String: Set<String>] = [:]
+        for row in rows {
+            guard let taskId = row["task_id"] as? String,
+                  let labelId = row["label_id"] as? String else { continue }
+            result[taskId, default: []].insert(labelId)
+        }
+        return result
+    }
+
+    /// Applies remote label IDs to a task using the pre-fetched label map.
+    private func applyTaskLabels(task: GawinTask, remoteLabelIds: Set<String>, labelBySupabaseId: [String: TaskLabel]) {
+        let localIds = Set(task.labels.compactMap { $0.supabaseId })
+        for labelId in remoteLabelIds where !localIds.contains(labelId) {
+            if let label = labelBySupabaseId[labelId] {
+                task.labels.append(label)
+                appliedRemoteChanges += 1
+            }
+        }
+        task.labels.removeAll { label in
+            guard let sid = label.supabaseId else { return false }
+            return !remoteLabelIds.contains(sid)
+        }
     }
 
     // MARK: - Pull Subtasks (LWW)
@@ -499,28 +575,6 @@ final class SupabaseSyncService {
         try modelContext.save()
     }
 
-    // MARK: - Pull Task Labels for Task
-
-    private func pullTaskLabelsForTask(supabaseTaskId: String, task: GawinTask, labelBySupabaseId: [String: TaskLabel]) async throws {
-        let data = try await request(path: "task_labels?task_id=eq.\(supabaseTaskId)&deleted_at=is.null", method: "GET")
-        let rows = (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
-        let remoteIds = Set(rows.compactMap { $0["label_id"] as? String })
-
-        let localIds = Set(task.labels.compactMap { $0.supabaseId })
-
-        for id in remoteIds where !localIds.contains(id) {
-            if let label = labelBySupabaseId[id] {
-                task.labels.append(label)
-                appliedRemoteChanges += 1
-            }
-        }
-
-        task.labels.removeAll { label in
-            guard let sid = label.supabaseId else { return false }
-            return !remoteIds.contains(sid)
-        }
-    }
-
     // MARK: - Push Pending
 
     private func pushPending() async throws {
@@ -546,7 +600,10 @@ final class SupabaseSyncService {
                 else { project.supabaseId = try await insert(table: "projects", body: body) }
                 project.syncStatus = .synced
                 project.updatedAt  = .now
-            } catch { project.syncStatus = .failed }
+            } catch {
+                project.syncStatus = .failed
+                lastError = "Project '\(project.name)': \(error.localizedDescription)"
+            }
         }
         try modelContext.save()
     }
@@ -564,7 +621,10 @@ final class SupabaseSyncService {
                 else { label.supabaseId = try await insert(table: "labels", body: body) }
                 label.syncStatus = .synced
                 label.updatedAt  = .now
-            } catch { label.syncStatus = .failed }
+            } catch {
+                label.syncStatus = .failed
+                lastError = "Label '\(label.name)': \(error.localizedDescription)"
+            }
         }
         try modelContext.save()
     }
@@ -593,10 +653,13 @@ final class SupabaseSyncService {
                 if let taskId = task.supabaseId {
                     try await deleteWhere(table: "task_labels", column: "task_id", value: taskId)
                     for label in task.labels where label.supabaseId != nil {
-                        _ = try? await insert(table: "task_labels", body: ["task_id": taskId, "label_id": label.supabaseId!])
+                        _ = try await insert(table: "task_labels", body: ["task_id": taskId, "label_id": label.supabaseId!])
                     }
                 }
-            } catch { task.syncStatus = .failed }
+            } catch {
+                task.syncStatus = .failed
+                lastError = "Task '\(task.title)': \(error.localizedDescription)"
+            }
         }
         try modelContext.save()
     }
@@ -616,7 +679,10 @@ final class SupabaseSyncService {
                 else { subtask.supabaseId = try await insert(table: "subtasks", body: body) }
                 subtask.syncStatus = .synced
                 subtask.updatedAt  = .now
-            } catch { subtask.syncStatus = .failed }
+            } catch {
+                subtask.syncStatus = .failed
+                lastError = "Subtask '\(subtask.title)': \(error.localizedDescription)"
+            }
         }
         try modelContext.save()
     }
@@ -636,7 +702,10 @@ final class SupabaseSyncService {
                 else { reminder.supabaseId = try await insert(table: "reminders", body: body) }
                 reminder.syncStatus = .synced
                 reminder.updatedAt  = .now
-            } catch { reminder.syncStatus = .failed }
+            } catch {
+                reminder.syncStatus = .failed
+                lastError = "Reminder: \(error.localizedDescription)"
+            }
         }
         try modelContext.save()
     }
@@ -657,7 +726,10 @@ final class SupabaseSyncService {
                 else { rule.supabaseId = try await insert(table: "recurring_rules", body: body) }
                 rule.syncStatus = .synced
                 rule.updatedAt  = .now
-            } catch { rule.syncStatus = .failed }
+            } catch {
+                rule.syncStatus = .failed
+                lastError = "RecurringRule: \(error.localizedDescription)"
+            }
         }
         try modelContext.save()
     }
@@ -767,8 +839,9 @@ final class SupabaseSyncService {
         guard let url = URL(string: "\(baseURL)/\(path)") else { throw SyncError.invalidURL }
         var req = URLRequest(url: url)
         req.httpMethod = method
+        let token = KeychainService.load(forKey: KeychainService.accessTokenKey) ?? ""
         req.setValue(apiKey, forHTTPHeaderField: "apikey")
-        req.setValue("Bearer \(apiKey)", forHTTPHeaderField: "Authorization")
+        req.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         req.setValue("application/json", forHTTPHeaderField: "Content-Type")
         req.setValue("return=representation", forHTTPHeaderField: "Prefer")
         headers.forEach { req.setValue($1, forHTTPHeaderField: $0) }
@@ -797,7 +870,9 @@ final class SupabaseSyncService {
         let encodedUserId = userId.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? userId
         var path = "\(table)?user_id=eq.\(encodedUserId)&order=updated_at.asc"
         if let since {
-            path += "&updated_at=gte.\(Self.isoFormatter.string(from: since))"
+            let encodedDate = Self.isoFormatter.string(from: since)
+                .addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? ""
+            path += "&updated_at=gte.\(encodedDate)"
         }
         let data = try await request(path: path, method: "GET")
         return (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []

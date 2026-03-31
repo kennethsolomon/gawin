@@ -23,6 +23,7 @@ struct GawinApp: App {
         seedDataIfNeeded()
         ensurePriorityFilters()
         repairInboxTasks()
+        deduplicateProjectsAndLabels()
     }
 
     var body: some Scene {
@@ -106,6 +107,7 @@ struct GawinApp: App {
 
     @MainActor
     private func startSync() {
+        syncService?.stopPeriodicSync()
         let service = makeSyncService()
         syncService = service
 
@@ -245,6 +247,64 @@ struct GawinApp: App {
                 sortOrder: 4
             )
             context.insert(filter)
+        }
+
+        try? context.save()
+    }
+
+    /// Removes duplicate Projects and TaskLabels created when a new device seeds defaults before
+    /// the first sync completes. Keeps the record that has a supabaseId; deletes the unsynced copy.
+    @MainActor
+    private func deduplicateProjectsAndLabels() {
+        let context = container.mainContext
+
+        let projects = (try? context.fetch(FetchDescriptor<Project>())) ?? []
+        var seenProjects: [String: Project] = [:]
+        for project in projects where project.deletedAt == nil {
+            let key = project.name.lowercased()
+            if let existing = seenProjects[key] {
+                // Keep the one with supabaseId; migrate tasks then delete the unsynced duplicate
+                let (survivor, duplicate): (Project, Project) = project.supabaseId != nil && existing.supabaseId == nil
+                    ? (project, existing)
+                    : existing.supabaseId != nil && project.supabaseId == nil
+                        ? (existing, project)
+                        : (project, project) // both have supabaseId — skip
+                guard survivor !== duplicate else { continue }
+                for task in duplicate.tasks {
+                    task.project = survivor
+                    task.syncStatus = .pending
+                    task.updatedAt = .now
+                }
+                context.delete(duplicate)
+                seenProjects[key] = survivor
+            } else {
+                seenProjects[key] = project
+            }
+        }
+
+        let labels = (try? context.fetch(FetchDescriptor<TaskLabel>())) ?? []
+        var seenLabels: [String: TaskLabel] = [:]
+        for label in labels where label.deletedAt == nil {
+            let key = label.name.lowercased()
+            if let existing = seenLabels[key] {
+                let (survivor, duplicate): (TaskLabel, TaskLabel) = label.supabaseId != nil && existing.supabaseId == nil
+                    ? (label, existing)
+                    : existing.supabaseId != nil && label.supabaseId == nil
+                        ? (existing, label)
+                        : (label, label) // both have supabaseId — skip
+                guard survivor !== duplicate else { continue }
+                // Migrate task associations: add missing ones to survivor, SwiftData nullify removes duplicate from tasks on delete
+                let survivorTaskIds = Set(survivor.tasks.map { $0.persistentModelID })
+                for task in duplicate.tasks where !survivorTaskIds.contains(task.persistentModelID) {
+                    survivor.tasks.append(task)
+                    task.syncStatus = .pending
+                    task.updatedAt = .now
+                }
+                context.delete(duplicate)
+                seenLabels[key] = survivor
+            } else {
+                seenLabels[key] = label
+            }
         }
 
         try? context.save()
