@@ -11,11 +11,17 @@ struct InboxView: View {
     private var tasks: [GawinTask]
     @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.sortOrder) private var allProjects: [Project]
 
+    @AppStorage("inboxSortOption") private var sortOption: TaskSortOption = .manual
+
     @State private var completionService: TaskCompletionService?
     @State private var editMode: EditMode = .inactive
     @State private var selectedTasks: Set<PersistentIdentifier> = []
     @State private var showMoveSheet = false
     @State private var selectedTask: GawinTask?
+
+    private var sortedTasks: [GawinTask] {
+        sortOption == .manual ? tasks : tasks.sorted(by: sortOption.comparator)
+    }
 
     var body: some View {
         Group {
@@ -27,7 +33,7 @@ struct InboxView: View {
                 )
             } else {
                 List(selection: $selectedTasks) {
-                    ForEach(tasks) { task in
+                    ForEach(sortedTasks) { task in
                         Button {
                             selectedTask = task
                         } label: {
@@ -53,6 +59,7 @@ struct InboxView: View {
                         }
                     }
                     .onMove { from, to in
+                        guard sortOption == .manual else { return }
                         var ordered = Array(tasks)
                         ordered.move(fromOffsets: from, toOffset: to)
                         for (index, task) in ordered.enumerated() {
@@ -86,10 +93,15 @@ struct InboxView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    ProfileView()
-                } label: {
-                    Image(systemName: "person.circle")
+                HStack(spacing: 4) {
+                    if !tasks.isEmpty {
+                        SortMenuButton(sortOption: $sortOption, allowManual: true)
+                    }
+                    NavigationLink {
+                        ProfileView()
+                    } label: {
+                        Image(systemName: "person.circle")
+                    }
                 }
             }
         }
@@ -142,7 +154,7 @@ struct InboxView: View {
     // MARK: - Bulk Actions
 
     private func selectedTaskObjects() -> [GawinTask] {
-        tasks.filter { selectedTasks.contains($0.persistentModelID) }
+        sortedTasks.filter { selectedTasks.contains($0.persistentModelID) }
     }
 
     private func completeSelected() {

@@ -11,6 +11,8 @@ struct UpcomingView: View {
     private var allDueTasks: [GawinTask]
     @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.sortOrder) private var allProjects: [Project]
 
+    @AppStorage("upcomingSortOption") private var sortOption: TaskSortOption = .priority
+
     @State private var selectedDate: Date = Date.now.startOfDay
     @State private var completionService: TaskCompletionService?
     @State private var editMode: EditMode = .inactive
@@ -42,7 +44,7 @@ struct UpcomingView: View {
                 for (name, tasks) in grouped.sorted(by: { $0.key < $1.key }) {
                     let color = tasks.first?.project?.colorHex ?? "#7BA898"
                     let icon = tasks.first?.project?.icon ?? "tray"
-                    byProject.append((projectName: name, projectColor: color, projectIcon: icon, tasks: tasks))
+                    byProject.append((projectName: name, projectColor: color, projectIcon: icon, tasks: tasks.sorted(by: sortOption.comparator)))
                 }
                 groups.append((date: date, projectGroups: byProject))
             }
@@ -171,11 +173,14 @@ struct UpcomingView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    ProfileView()
-                } label: {
-                    Image(systemName: "person.circle")
-                        .accessibilityLabel("Profile")
+                HStack(spacing: 4) {
+                    SortMenuButton(sortOption: $sortOption)
+                    NavigationLink {
+                        ProfileView()
+                    } label: {
+                        Image(systemName: "person.circle")
+                            .accessibilityLabel("Profile")
+                    }
                 }
             }
         }

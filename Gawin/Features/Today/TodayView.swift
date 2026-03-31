@@ -11,13 +11,16 @@ struct TodayView: View {
     private var allDueTasks: [GawinTask]
     @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.sortOrder) private var allProjects: [Project]
 
+    @AppStorage("todaySortOption") private var sortOption: TaskSortOption = .priority
+
     @State private var completionService: TaskCompletionService?
     @State private var selectedTasks: Set<PersistentIdentifier> = []
     @State private var editMode: EditMode = .inactive
     @State private var showMoveSheet = false
 
     private var filteredTasks: [GawinTask] {
-        FocusFilterState.shared.filterTasks(Array(allDueTasks))
+        let base = FocusFilterState.shared.filterTasks(Array(allDueTasks))
+        return base.sorted(by: sortOption.comparator)
     }
 
     private var overdueTasks: [GawinTask] {
@@ -70,11 +73,17 @@ struct TodayView: View {
                 }
             }
             ToolbarItem(placement: .topBarTrailing) {
-                NavigationLink {
-                    ProfileView()
-                } label: {
-                    Image(systemName: "person.circle")
-                        .accessibilityLabel("Profile")
+                HStack(spacing: 4) {
+                    let hasTasks = !overdueTasks.isEmpty || !todayTasks.isEmpty
+                    if hasTasks {
+                        SortMenuButton(sortOption: $sortOption)
+                    }
+                    NavigationLink {
+                        ProfileView()
+                    } label: {
+                        Image(systemName: "person.circle")
+                            .accessibilityLabel("Profile")
+                    }
                 }
             }
         }
