@@ -473,6 +473,58 @@ export function createServer(): McpServer {
     }
   );
 
+  // ─── get_task_by_id ───────────────────────────────────────────────────────
+
+  server.tool(
+    "get_task_by_id",
+    "Get a single task by ID, including its subtasks and labels",
+    { taskId: z.string().describe("Task UUID") },
+    async ({ taskId }) => {
+      const { data: task, error } = await supabase
+        .from("tasks")
+        .select("*, projects(name, color_hex, icon)")
+        .eq("id", taskId)
+        .eq("user_id", GAWIN_USER_ID!)
+        .single();
+
+      if (error || !task) return { content: [{ type: "text" as const, text: "Task not found" }] };
+
+      const [subtasksRes, labelsRes] = await Promise.all([
+        supabase.from("subtasks").select("*").eq("task_id", taskId).order("sort_order"),
+        supabase.from("task_labels").select("labels(id, name, color_hex)").eq("task_id", taskId),
+      ]);
+
+      const subtasks = (subtasksRes.data ?? []).map((s: any) => ({
+        id:          s.id,
+        title:       s.title,
+        isCompleted: s.is_completed,
+        sortOrder:   s.sort_order,
+      }));
+
+      const labels = (labelsRes.data ?? [])
+        .map((row: any) => row.labels)
+        .filter(Boolean)
+        .map((l: any) => ({ id: l.id, name: l.name, colorHex: l.color_hex }));
+
+      const result = {
+        id:          task.id,
+        title:       task.title,
+        description: task.description || "",
+        dueDate:     task.due_date,
+        priority:    priorityLabels[task.priority] || "none",
+        isCompleted: task.is_completed,
+        isInbox:     task.is_inbox,
+        project:     task.projects?.name || null,
+        createdAt:   task.created_at,
+        completedAt: task.completed_at,
+        subtasks,
+        labels,
+      };
+
+      return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+    }
+  );
+
   // ─── add_recurring_rule ───────────────────────────────────────────────────
 
   server.tool(
