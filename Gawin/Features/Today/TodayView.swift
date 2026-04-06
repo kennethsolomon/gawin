@@ -143,6 +143,11 @@ struct TodayView: View {
                                     SwiftUI.Label("Done", systemImage: "checkmark")
                                 }
                                 .tint(.green)
+                                Button(role: .destructive) {
+                                    deleteTask(task)
+                                } label: {
+                                    SwiftUI.Label("Delete", systemImage: "trash")
+                                }
                             }
                     }
                 } header: {
@@ -172,6 +177,11 @@ struct TodayView: View {
                                     SwiftUI.Label("Done", systemImage: "checkmark")
                                 }
                                 .tint(.green)
+                                Button(role: .destructive) {
+                                    deleteTask(task)
+                                } label: {
+                                    SwiftUI.Label("Delete", systemImage: "trash")
+                                }
                             }
                     }
                 } header: {
@@ -199,6 +209,12 @@ struct TodayView: View {
         for task in selectedTaskObjects() { completionService?.completeTask(task) }
         selectedTasks.removeAll()
         editMode = .inactive
+    }
+
+    private func deleteTask(_ task: GawinTask) {
+        task.deletedAt = .now
+        task.updatedAt = .now
+        task.syncStatus = .pending
     }
 
     private func deleteSelected() {
