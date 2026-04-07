@@ -6,6 +6,7 @@ enum KeychainService {
     static let refreshTokenKey = "gawin_refresh_token"
     static let userIdKey       = "gawin_user_id"
     static let userEmailKey    = "gawin_user_email"
+    static let expiresAtKey    = "gawin_expires_at"
 
     static func save(_ value: String, forKey key: String) {
         let data = Data(value.utf8)

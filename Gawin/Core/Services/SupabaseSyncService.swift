@@ -9,6 +9,8 @@ final class SupabaseSyncService {
     private let apiKey: String
     private let userId: String
     private let session = URLSession.shared
+    private let authService = SupabaseAuthService()
+    private static let refreshBuffer: TimeInterval = 60 // proactively refresh if <60s until expiry
 
     var isSyncing = false
     var lastSyncDate: Date?
@@ -837,6 +839,33 @@ final class SupabaseSyncService {
 
     private func request(path: String, method: String, body: Data? = nil, headers: [String: String] = [:]) async throws -> Data {
         guard let url = URL(string: "\(baseURL)/\(path)") else { throw SyncError.invalidURL }
+
+        // Proactive refresh: if token is close to expiry, refresh before sending
+        await refreshTokenIfNeeded()
+
+        var req = buildRequest(url: url, method: method, body: body, headers: headers)
+        let (data, response) = try await session.data(for: req)
+
+        // Reactive refresh: on 401, refresh once and retry
+        if let http = response as? HTTPURLResponse, http.statusCode == 401 {
+            let refreshed = await forceRefreshToken()
+            if refreshed {
+                req = buildRequest(url: url, method: method, body: body, headers: headers)
+                let (retryData, retryResponse) = try await session.data(for: req)
+                if let retryHttp = retryResponse as? HTTPURLResponse, !(200...299).contains(retryHttp.statusCode) {
+                    throw SyncError.serverError(retryHttp.statusCode, String(data: retryData, encoding: .utf8) ?? "Unknown")
+                }
+                return retryData
+            }
+        }
+
+        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
+            throw SyncError.serverError(http.statusCode, String(data: data, encoding: .utf8) ?? "Unknown")
+        }
+        return data
+    }
+
+    private func buildRequest(url: URL, method: String, body: Data?, headers: [String: String]) -> URLRequest {
         var req = URLRequest(url: url)
         req.httpMethod = method
         let token = KeychainService.load(forKey: KeychainService.accessTokenKey) ?? ""
@@ -846,11 +875,37 @@ final class SupabaseSyncService {
         req.setValue("return=representation", forHTTPHeaderField: "Prefer")
         headers.forEach { req.setValue($1, forHTTPHeaderField: $0) }
         if let body { req.httpBody = body }
-        let (data, response) = try await session.data(for: req)
-        if let http = response as? HTTPURLResponse, !(200...299).contains(http.statusCode) {
-            throw SyncError.serverError(http.statusCode, String(data: data, encoding: .utf8) ?? "Unknown")
+        return req
+    }
+
+    // MARK: - Token Refresh
+
+    private func refreshTokenIfNeeded() async {
+        let expiresAtStr = KeychainService.load(forKey: KeychainService.expiresAtKey) ?? ""
+        // If no expiry is stored (legacy session from before this fix), refresh once to populate it.
+        guard let expiresAt = AuthStateManager.expiresAtFormatter.date(from: expiresAtStr) else {
+            _ = await forceRefreshToken()
+            return
         }
-        return data
+        if expiresAt.timeIntervalSinceNow < Self.refreshBuffer {
+            _ = await forceRefreshToken()
+        }
+    }
+
+    @discardableResult
+    private func forceRefreshToken() async -> Bool {
+        guard let refresh = KeychainService.load(forKey: KeychainService.refreshTokenKey),
+              !refresh.isEmpty else { return false }
+        do {
+            let newSession = try await authService.refreshToken(refresh)
+            KeychainService.save(newSession.accessToken,  forKey: KeychainService.accessTokenKey)
+            KeychainService.save(newSession.refreshToken, forKey: KeychainService.refreshTokenKey)
+            KeychainService.save(AuthStateManager.expiresAtFormatter.string(from: newSession.expiresAt),
+                                 forKey: KeychainService.expiresAtKey)
+            return true
+        } catch {
+            return false
+        }
     }
 
     private func insert(table: String, body: [String: Any]) async throws -> String {

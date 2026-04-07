@@ -7,6 +7,7 @@ struct ProfileView: View {
     @AppStorage("appearanceMode") private var appearanceMode = "system"
     @AppStorage("accentColorHex") private var accentColorHex = ""
     @AppStorage("iCloudSyncEnabled") private var iCloudSyncEnabled = false
+    @AppStorage("lastSyncErrorMessage") private var lastSyncErrorMessage = ""
     @State private var showRestartAlert = false
     @State private var showSignOutConfirm = false
     @State private var isSyncing = false
@@ -119,11 +120,20 @@ struct ProfileView: View {
                 }
 
                 if failedCount > 0 {
-                    HStack {
-                        Image(systemName: "exclamationmark.triangle")
-                            .foregroundStyle(.red)
-                        Text("\(failedCount) failed")
-                            .font(.subheadline)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            Image(systemName: "exclamationmark.triangle")
+                                .foregroundStyle(.red)
+                            Text("\(failedCount) failed")
+                                .font(.subheadline)
+                        }
+                        if !lastSyncErrorMessage.isEmpty {
+                            Text(lastSyncErrorMessage)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                                .textSelection(.enabled)
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
                     }
                 }
 
@@ -257,6 +267,7 @@ struct ProfileView: View {
         await syncService.pushAll()
         lastSyncDate = .now
         refreshSyncCounts()
+        lastSyncErrorMessage = failedCount > 0 ? (syncService.lastError ?? "") : ""
         isSyncing = false
     }
 
@@ -270,6 +281,7 @@ struct ProfileView: View {
         await syncService.pullAll()
         lastSyncDate = .now
         refreshSyncCounts()
+        lastSyncErrorMessage = failedCount > 0 ? (syncService.lastError ?? "") : ""
         isSyncing = false
     }
 

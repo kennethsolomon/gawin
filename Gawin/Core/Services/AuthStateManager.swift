@@ -47,6 +47,7 @@ final class AuthStateManager {
         KeychainService.delete(forKey: KeychainService.refreshTokenKey)
         KeychainService.delete(forKey: KeychainService.userIdKey)
         KeychainService.delete(forKey: KeychainService.userEmailKey)
+        KeychainService.delete(forKey: KeychainService.expiresAtKey)
         isAuthenticated = false
         userId          = ""
         userEmail       = ""
@@ -65,9 +66,17 @@ final class AuthStateManager {
         KeychainService.save(session.refreshToken, forKey: KeychainService.refreshTokenKey)
         KeychainService.save(session.userId,       forKey: KeychainService.userIdKey)
         KeychainService.save(session.email,        forKey: KeychainService.userEmailKey)
+        KeychainService.save(Self.expiresAtFormatter.string(from: session.expiresAt),
+                             forKey: KeychainService.expiresAtKey)
         accessToken     = session.accessToken
         userId          = session.userId
         userEmail       = session.email
         isAuthenticated = true
     }
+
+    static let expiresAtFormatter: ISO8601DateFormatter = {
+        let f = ISO8601DateFormatter()
+        f.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        return f
+    }()
 }
