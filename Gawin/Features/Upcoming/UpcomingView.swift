@@ -21,6 +21,7 @@ struct UpcomingView: View {
     @State private var taskToReschedule: GawinTask?
     @State private var rescheduleDate: Date = .now
 
+    // Overdue bypasses FocusFilter — missed tasks are too important to hide behind a Focus mode.
     private var overdueTasks: [GawinTask] {
         allDueTasks.filter { $0.isOverdue }
     }
@@ -28,13 +29,14 @@ struct UpcomingView: View {
     private var dateGroups: [(date: Date, projectGroups: [(projectName: String, projectColor: String, projectIcon: String, tasks: [GawinTask])])] {
         let calendar = Calendar.current
         let now = Date.now.startOfDay
+        let focusFiltered = FocusFilterState.shared.filterTasks(Array(allDueTasks))
         var groups: [(date: Date, projectGroups: [(projectName: String, projectColor: String, projectIcon: String, tasks: [GawinTask])])] = []
 
         // Include past 180 days + future 90 days for full calendar coverage
         for dayOffset in -180..<90 {
             guard let date = calendar.date(byAdding: .day, value: dayOffset, to: now) else { continue }
             let dayEnd = date.endOfDay
-            let dayTasks = allDueTasks.filter { task in
+            let dayTasks = focusFiltered.filter { task in
                 guard let dueDate = task.dueDate else { return false }
                 return dueDate >= date && dueDate <= dayEnd
             }

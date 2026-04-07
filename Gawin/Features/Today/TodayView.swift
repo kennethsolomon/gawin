@@ -23,8 +23,9 @@ struct TodayView: View {
         return base.sorted(by: sortOption.comparator)
     }
 
+    // Overdue bypasses FocusFilter — missed tasks are too important to hide behind a Focus mode.
     private var overdueTasks: [GawinTask] {
-        filteredTasks.filter { $0.isOverdue }
+        Array(allDueTasks).filter { $0.isOverdue }.sorted(by: sortOption.comparator)
     }
 
     private var todayTasks: [GawinTask] {
