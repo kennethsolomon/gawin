@@ -4,11 +4,26 @@ import SwiftUI
 struct HabitDetailView: View {
     @Environment(\.modelContext) private var modelContext
     let habit: Habit
+    var contextDate: Date? = nil
 
-    @State private var displayedMonth: Date = Calendar.current.startOfMonth(for: Date())
-    @State private var selectedDayCheckIn: HabitCheckIn?
+    @State private var displayedMonth: Date
+    @State private var selectedCalendarDate: Date?
     @State private var showDayDetail = false
     @State private var showEditHabit = false
+    @State private var showEditScope = false
+
+    init(habit: Habit, contextDate: Date? = nil) {
+        self.habit = habit
+        self.contextDate = contextDate
+        let initialMonth: Date
+        if let cd = contextDate {
+            initialMonth = Calendar.current.startOfMonth(for: cd)
+        } else {
+            initialMonth = Calendar.current.startOfMonth(for: Date())
+        }
+        _displayedMonth = State(initialValue: initialMonth)
+        _selectedCalendarDate = State(initialValue: nil)
+    }
 
     private var today: Date { Calendar.current.startOfDay(for: Date()) }
 
@@ -37,15 +52,32 @@ struct HabitDetailView: View {
         .navigationBarTitleDisplayMode(.large)
         .toolbar {
             ToolbarItem(placement: .primaryAction) {
-                Button("Edit") { showEditHabit = true }
+                Button("Edit") {
+                    if contextDate != nil {
+                        showEditScope = true
+                    } else {
+                        showEditHabit = true
+                    }
+                }
             }
+        }
+        .confirmationDialog("Edit Habit", isPresented: $showEditScope, titleVisibility: .visible) {
+            Button("This Event") {
+                selectedCalendarDate = contextDate
+                showDayDetail = true
+            }
+            Button("This and Following Events") { showEditHabit = true }
+            Button("All Events") { showEditHabit = true }
+            Button("Cancel", role: .cancel) { }
+        } message: {
+            Text("Which occurrences should be updated?")
         }
         .sheet(isPresented: $showEditHabit) {
             AddHabitSheet(editing: habit)
         }
-        .sheet(isPresented: $showDayDetail) {
-            if let checkIn = selectedDayCheckIn {
-                HabitDayDetailSheet(checkIn: checkIn)
+        .sheet(isPresented: $showDayDetail, onDismiss: { selectedCalendarDate = nil }) {
+            if let date = selectedCalendarDate {
+                HabitDayDetailSheet(habit: habit, date: date)
             }
         }
     }
@@ -103,130 +135,17 @@ struct HabitDetailView: View {
     // MARK: - Monthly Calendar
 
     private var monthCalendarCard: some View {
-        VStack(spacing: 12) {
-            monthNavigationHeader
-            weekdayLabels
-            calendarGrid
+        HabitsCalendarView(
+            checkInDates: checkInDates,
+            selectedDate: $selectedCalendarDate,
+            displayedMonth: $displayedMonth,
+            accentColor: Color(hex: habit.colorHex),
+            disableFutureMonths: true
+        )
+        .onChange(of: selectedCalendarDate) { _, date in
+            if date != nil { showDayDetail = true }
         }
-        .padding()
+        .padding(.vertical, 4)
         .background(.quaternary, in: RoundedRectangle(cornerRadius: 12))
-    }
-
-    private var monthNavigationHeader: some View {
-        HStack {
-            Button {
-                displayedMonth = Calendar.current.date(byAdding: .month, value: -1, to: displayedMonth) ?? displayedMonth
-            } label: {
-                Image(systemName: "chevron.left")
-                    .font(.body.weight(.semibold))
-            }
-            Spacer()
-            Text(displayedMonth, format: .dateTime.month(.wide).year())
-                .font(.headline)
-            Spacer()
-            Button {
-                displayedMonth = Calendar.current.date(byAdding: .month, value: 1, to: displayedMonth) ?? displayedMonth
-            } label: {
-                Image(systemName: "chevron.right")
-                    .font(.body.weight(.semibold))
-            }
-            .disabled(Calendar.current.isDate(displayedMonth, equalTo: Calendar.current.startOfMonth(for: Date()), toGranularity: .month))
-        }
-    }
-
-    private var weekdayLabels: some View {
-        let symbols = Calendar.current.veryShortWeekdaySymbols
-        return HStack(spacing: 0) {
-            ForEach(symbols, id: \.self) { symbol in
-                Text(symbol)
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                    .frame(maxWidth: .infinity)
-            }
-        }
-    }
-
-    private var calendarGrid: some View {
-        let days = calendarDays(for: displayedMonth)
-        return LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 4), count: 7), spacing: 4) {
-            ForEach(days.indices, id: \.self) { i in
-                let day = days[i]
-                if let day {
-                    CalendarDayCell(
-                        date: day,
-                        isToday: Calendar.current.isDateInToday(day),
-                        checkIn: checkIn(for: day),
-                        accentColor: Color(hex: habit.colorHex)
-                    )
-                    .onTapGesture {
-                        if let ci = checkIn(for: day) {
-                            selectedDayCheckIn = ci
-                            showDayDetail = true
-                        }
-                    }
-                } else {
-                    Color.clear.frame(height: 36)
-                }
-            }
-        }
-    }
-
-    // MARK: - Helpers
-
-    private func checkIn(for date: Date) -> HabitCheckIn? {
-        let startOfDay = Calendar.current.startOfDay(for: date)
-        return habit.checkIns.first {
-            $0.deletedAt == nil && Calendar.current.startOfDay(for: $0.date) == startOfDay
-        }
-    }
-
-    private func calendarDays(for month: Date) -> [Date?] {
-        let cal = Calendar.current
-        let monthStart = cal.startOfMonth(for: month)
-        guard let range = cal.range(of: .day, in: .month, for: monthStart) else { return [] }
-
-        let firstWeekday = cal.component(.weekday, from: monthStart)
-        let leadingBlanks = (firstWeekday - cal.firstWeekday + 7) % 7
-
-        var days: [Date?] = Array(repeating: nil, count: leadingBlanks)
-        for day in range {
-            days.append(cal.date(byAdding: .day, value: day - 1, to: monthStart))
-        }
-        // Pad to complete last row
-        while days.count % 7 != 0 { days.append(nil) }
-        return days
-    }
-}
-
-// MARK: - CalendarDayCell
-
-private struct CalendarDayCell: View {
-    let date: Date
-    let isToday: Bool
-    let checkIn: HabitCheckIn?
-    let accentColor: Color
-
-    var body: some View {
-        ZStack {
-            if isToday {
-                Circle().strokeBorder(accentColor, lineWidth: 1.5)
-            }
-            if checkIn != nil {
-                Circle().fill(accentColor)
-            }
-            Text(date, format: .dateTime.day())
-                .font(.caption.weight(isToday ? .bold : .regular))
-                .foregroundStyle(checkIn != nil ? .white : (isToday ? accentColor : .primary))
-        }
-        .frame(height: 36)
-    }
-}
-
-// MARK: - Calendar Extension
-
-private extension Calendar {
-    func startOfMonth(for date: Date) -> Date {
-        let components = dateComponents([.year, .month], from: date)
-        return self.date(from: components) ?? date
     }
 }

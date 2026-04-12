@@ -25,11 +25,14 @@
 		1E3C3F0D1474B349EFBB0099 /* TaskTemplate.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6135F7F0C203846B9928C92 /* TaskTemplate.swift */; };
 		1EEBCF5E0A4467ED1A0EA4CA /* Date+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ECF43E983949CF70894F1F5 /* Date+Extensions.swift */; };
 		1FAFD2F84DAC0E0A42A9FC6A /* RecurringRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE26BD3668A935A44D19F532 /* RecurringRule.swift */; };
+		218FFBC6F7E9856B0CAF8C5B /* HabitFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF11F725DBA3A36F60E94263 /* HabitFrequency.swift */; };
 		293602AF113FF35BDAEB28CF /* LoginView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5523B56AE3944CB4C9E8F4AB /* LoginView.swift */; };
 		295B5BE017E6E5E305FCF2C6 /* InsightsEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 365386544E72B7F4F34EB569 /* InsightsEngine.swift */; };
 		2D78A5184F794D4AD631843B /* ImageCompressor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */; };
+		2E650F612201EBA2DC5B861C /* HabitCheckIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175E23B6D4987D27CADFAC30 /* HabitCheckIn.swift */; };
 		2E6B195DAD6822141AD97E5A /* RecurrenceFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E13BC55401CA25486F3FB /* RecurrenceFrequency.swift */; };
 		2F8EF7F4704747AA864CD654 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60F7DD911FC09F15398CFFE7 /* OnboardingView.swift */; };
+		305220E54C9D8E04B5F3762D /* Habit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19664CBE006A8B49041EF12A /* Habit.swift */; };
 		38E188C10B3A0A0D3A8FF920 /* AddLabelSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7BFFD4C6ADA57525E3E1B14 /* AddLabelSheet.swift */; };
 		39115D8738909DCFAD4237C2 /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8A270945FF836EAF079C9 /* ActivityLog.swift */; };
 		3A76379DBF7A4DC724248E09 /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E3B2D15FA4E3563E2EF236F /* BrowseView.swift */; };
@@ -44,10 +47,12 @@
 		47EB43FD4D66057A53EEFE72 /* Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0A4DDFBDADCE693F5B2605 /* Location.swift */; };
 		485579FC59F0D4FC240F1C99 /* AddTaskSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51E9AB94246152EFB3C081EA /* AddTaskSheet.swift */; };
 		4977D033B812541BDF891BA0 /* InboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5B7ABDA498DE431841D693 /* InboxView.swift */; };
+		49C90BDF40CA4792E6064458 /* HabitFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF11F725DBA3A36F60E94263 /* HabitFrequency.swift */; };
 		4B4B5A9F55A0311195DEC88E /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29FB40D58672E64BA2B3B70 /* Attachment.swift */; };
 		4BB6DA725504CD122001A154 /* Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0A4DDFBDADCE693F5B2605 /* Location.swift */; };
 		4C6F3FAF26703A209845B270 /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8A270945FF836EAF079C9 /* ActivityLog.swift */; };
 		4D5E7B4206B4DD30602E0A1E /* KanbanView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6C5A22741246983EFD239BC /* KanbanView.swift */; };
+		4DEE8C9A348995BBF4C6ABFD /* HabitCheckIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175E23B6D4987D27CADFAC30 /* HabitCheckIn.swift */; };
 		4E2BC682F73886531B675170 /* KeychainService.swift in Sources */ = {isa = PBXBuildFile; fileRef = F1B005A5BE3B09A6BD91992A /* KeychainService.swift */; };
 		524ADD80826C8B4E557FBF26 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 2813CC75D9780087B77F9A30 /* Assets.xcassets */; };
 		54661D0CB277356F687166A7 /* SpeechRecognitionServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 07C013439D7C35FE4C662129 /* SpeechRecognitionServiceTests.swift */; };
@@ -57,9 +62,11 @@
 		5C225C8CD79F45750D30E674 /* AddFilterSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82640601F8900BEE21CC628F /* AddFilterSheet.swift */; };
 		5E4224ECCD4BE9DDE6449C28 /* Reminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B93B77C95B7E6CED948142E8 /* Reminder.swift */; };
 		60395A7E7222A6A4344915A4 /* TaskLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6020FEACF3F0DE4F8EE291E0 /* TaskLabel.swift */; };
+		6080ADD45E457C15539B153E /* HabitsCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 14A9CFDBFB3ED1627094AC34 /* HabitsCalendarView.swift */; };
 		61AE41FD212D4E8562D2ADE4 /* TaskDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = B83D829ACBC5830054F4949E /* TaskDetailView.swift */; };
 		620993B7DCF6D4B3F95FCB73 /* ProfileView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 20E01E8A36522653E5E11A54 /* ProfileView.swift */; };
 		62448309173442D2B3081285 /* TaskInputParserNLPTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = B40EFEA0BCEFFD698667B80B /* TaskInputParserNLPTests.swift */; };
+		64D9F05A8924B4D3B23AD08D /* HabitStreakEngineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9571CF531F3808734ABF2E29 /* HabitStreakEngineTests.swift */; };
 		653DF25FE2BDA59B8D581220 /* Filter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38681D53681197DC29A21F8B /* Filter.swift */; };
 		65D6236FB9DA1E14040905F3 /* TaskRowView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D42812758F2AEB6786EF355A /* TaskRowView.swift */; };
 		69A9156AEB3C996860AB7A68 /* SupabaseSyncService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76E07DE5D9F1A92BA7A9570C /* SupabaseSyncService.swift */; };
@@ -90,6 +97,7 @@
 		93822FA6E85B17C2812A4201 /* ProjectDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E5E5EAD697E2A55F7BF45108 /* ProjectDetailView.swift */; };
 		95877017038DBC37F6560105 /* Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0A4DDFBDADCE693F5B2605 /* Location.swift */; };
 		95E72A997546D9ACC85771BE /* TaskExportServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D524B13725DAE1D1C42272C5 /* TaskExportServiceTests.swift */; };
+		99C6A1754620DE7F7383191E /* HabitStreakEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E64E94580AD4D470ACBB870 /* HabitStreakEngine.swift */; };
 		9A5B733BFA582B448BBFCAF3 /* UpcomingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 25EA5C5B5017C6BF2D6F3A58 /* UpcomingView.swift */; };
 		9A673687E42BD9C9CB11467B /* NotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = ABE48D7D76302C3629165505 /* NotificationService.swift */; };
 		9AE6B7EBE00850E30163BBE6 /* GawinWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = B50482A76BDC314530FEB90F /* GawinWatchApp.swift */; };
@@ -101,10 +109,13 @@
 		A5C2D2C65055B34403608713 /* Subtask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 42F3827D369AC3148DB66A2C /* Subtask.swift */; };
 		A89D2DCF8CEF3C131C8321DF /* TaskCompletionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1D85B6AB0F89F3FF445C3A /* TaskCompletionService.swift */; };
 		ABB14D9ED6A9C2002A111DC4 /* WidgetDataProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E7ACB652F4568FB33B9D50BF /* WidgetDataProvider.swift */; };
+		ABDEE7EE53F528E748E9E4DB /* HabitCheckIn.swift in Sources */ = {isa = PBXBuildFile; fileRef = 175E23B6D4987D27CADFAC30 /* HabitCheckIn.swift */; };
 		AD4F2D1523A9B73FED634607 /* Project.swift in Sources */ = {isa = PBXBuildFile; fileRef = D047D15BB7D31E394667D86E /* Project.swift */; };
+		B002F45291630F4DA0DF99DF /* AddHabitSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = BAF67B10D80943E68201FD9A /* AddHabitSheet.swift */; };
 		B0587864AA509039ED9781E8 /* TaskExportService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6AB254C9EB1F0077AD7FE503 /* TaskExportService.swift */; };
 		B607D35991EB1FBE2A408275 /* FloatingAddButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = EA9E3B6E0B158A2860836B75 /* FloatingAddButton.swift */; };
 		B7953BB3BF588922D8D4B81D /* FiltersAndLabelsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 199D2431DF892CAF0B7AF4BF /* FiltersAndLabelsView.swift */; };
+		B8C19409C058BBC98BDC4FF6 /* HabitDayDetailSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08419815F6B74A26D4D12E9 /* HabitDayDetailSheet.swift */; };
 		B994A4541335A8C78A820951 /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29FB40D58672E64BA2B3B70 /* Attachment.swift */; };
 		B9D2D8EA454EBD39D483A077 /* WatchTaskListView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E52D88574E2DF66B1176B764 /* WatchTaskListView.swift */; };
 		BB871F86E06039CD2C869C69 /* LabelDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 99322C0537E077BCF70CA37C /* LabelDetailView.swift */; };
@@ -114,7 +125,9 @@
 		BD9E708FF84D9B431A3232BF /* QuickDatePillTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = FC920F677EA788E32F632526 /* QuickDatePillTests.swift */; };
 		BE7FC36C384C564EAA56CE0E /* OverdueTasksView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1417EC30D85F9D0432E65112 /* OverdueTasksView.swift */; };
 		C0A214AE54657B59FFA58914 /* SampleData.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DBA3FF16CF476ABDBD6E833 /* SampleData.swift */; };
+		C1836DCB10272B04D3A6FB2A /* HabitFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = BF11F725DBA3A36F60E94263 /* HabitFrequency.swift */; };
 		C207935B0097DC31A42D4A7E /* ReminderType.swift in Sources */ = {isa = PBXBuildFile; fileRef = A9705A72FCBB216DCF8FE19C /* ReminderType.swift */; };
+		C2EEFE693F833159121CFC14 /* HabitNotificationService.swift in Sources */ = {isa = PBXBuildFile; fileRef = E05A9447DB4289D686ABE21E /* HabitNotificationService.swift */; };
 		C35EF10B8E0298996B02EE5D /* SpeechRecognitionService.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3400623B4286AA996E6CACC8 /* SpeechRecognitionService.swift */; };
 		C3CDF2910140E4448AB0D601 /* UndoToastManagerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3C7C25A97DAA001A22985FCF /* UndoToastManagerTests.swift */; };
 		C487B85420C3CB013C3AA6C4 /* AddProjectSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4AFFAC41EFDC3AB753B4B5C1 /* AddProjectSheet.swift */; };
@@ -125,14 +138,19 @@
 		CE6761129ADC383EDCA0AB4C /* TemplatesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = FB36E9AE329E3B80F11FA49A /* TemplatesView.swift */; };
 		CFDBE9E965E45961A1BB976F /* SharedModelContainer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8599D0D8CD5AC0554E798A07 /* SharedModelContainer.swift */; };
 		D0361524354CB57B0A100857 /* TaskLabel.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6020FEACF3F0DE4F8EE291E0 /* TaskLabel.swift */; };
+		D0604A89995B7BB048E41885 /* Habit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19664CBE006A8B49041EF12A /* Habit.swift */; };
 		D0D4CEECE268561FDDB28FEB /* GawinApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 92F7C514B03C6EF67DD859D6 /* GawinApp.swift */; };
+		D204ACA2BAFA84B23EEA27E1 /* HabitDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0BE967EC86A226F962F7C82A /* HabitDetailView.swift */; };
 		D516167EE5278887A9E7357A /* FilterResultsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 97AD1E2F5BEE99DD21BFDC4D /* FilterResultsView.swift */; };
 		D628761963BA05AED45FAB75 /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29FB40D58672E64BA2B3B70 /* Attachment.swift */; };
+		D65F87229C3BF28E435C5460 /* HabitsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = DD3C9019F09107C0592CF4D7 /* HabitsView.swift */; };
 		D667900C4BA97C18D6800A53 /* CompleteTaskIntent.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4DC872441B23DDCEDFD0B257 /* CompleteTaskIntent.swift */; };
+		D6AD0395334B2337FEB2DF7B /* HabitNotificationServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 31D950880AC7C1EC20B55FCF /* HabitNotificationServiceTests.swift */; };
 		D8497CB19B18B040BF83BB7F /* TaskSortOption.swift in Sources */ = {isa = PBXBuildFile; fileRef = 82018DF7F93A8E02DE115F9A /* TaskSortOption.swift */; };
 		D8A30EF49CE3BE7073910C56 /* RecurringRule.swift in Sources */ = {isa = PBXBuildFile; fileRef = EE26BD3668A935A44D19F532 /* RecurringRule.swift */; };
 		DAA8B91A4C60D7AE23308824 /* Date+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7ECF43E983949CF70894F1F5 /* Date+Extensions.swift */; };
 		DFA14613F0BCFB07901F0993 /* TokenDetector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7AE89EC40C1763560B460793 /* TokenDetector.swift */; };
+		E09F8B3867015D4E5CCCEC43 /* Habit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 19664CBE006A8B49041EF12A /* Habit.swift */; };
 		E0DE0EC39AB727DE5315E49D /* RecurrenceFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E13BC55401CA25486F3FB /* RecurrenceFrequency.swift */; };
 		E4C6527B9CF94F95A3C8AA42 /* DateRecurrenceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5633F6ED56528B9BF03B01EB /* DateRecurrenceSheet.swift */; };
 		E4FC88D8F7FF6E4AE8BF4FC3 /* UndoToastManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B939251C45BC9FDD71216A /* UndoToastManager.swift */; };
@@ -192,13 +210,18 @@
 		0907DD84B59807C128F8AE1B /* LabelChip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelChip.swift; sourceTree = "<group>"; };
 		09DDD781F51BECC4DDD5B935 /* AuthStateManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AuthStateManager.swift; sourceTree = "<group>"; };
 		0B5F6A8F738C4A5A6DBB76E8 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
+		0BE967EC86A226F962F7C82A /* HabitDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDetailView.swift; sourceTree = "<group>"; };
 		0E307CFE4296EE353F00E317 /* PreviewContainer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreviewContainer.swift; sourceTree = "<group>"; };
 		0EE08D068256AE9FEA19DF14 /* Priority.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Priority.swift; sourceTree = "<group>"; };
 		113192E7347D57A708630CFF /* TabRootView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabRootView.swift; sourceTree = "<group>"; };
 		1417EC30D85F9D0432E65112 /* OverdueTasksView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OverdueTasksView.swift; sourceTree = "<group>"; };
+		14A9CFDBFB3ED1627094AC34 /* HabitsCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsCalendarView.swift; sourceTree = "<group>"; };
 		1727BAAD20CA0D1E303F9C76 /* RecurrenceEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceEngine.swift; sourceTree = "<group>"; };
+		175E23B6D4987D27CADFAC30 /* HabitCheckIn.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitCheckIn.swift; sourceTree = "<group>"; };
+		19664CBE006A8B49041EF12A /* Habit.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Habit.swift; sourceTree = "<group>"; };
 		199D2431DF892CAF0B7AF4BF /* FiltersAndLabelsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FiltersAndLabelsView.swift; sourceTree = "<group>"; };
 		1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageCompressor.swift; sourceTree = "<group>"; };
+		1E64E94580AD4D470ACBB870 /* HabitStreakEngine.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitStreakEngine.swift; sourceTree = "<group>"; };
 		1EC6A46636BFDCDC3893CF29 /* GawinWidget.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = GawinWidget.entitlements; sourceTree = "<group>"; };
 		206143673702BF8547477F87 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist; path = Info.plist; sourceTree = "<group>"; };
 		20E01E8A36522653E5E11A54 /* ProfileView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfileView.swift; sourceTree = "<group>"; };
@@ -210,6 +233,7 @@
 		287C01A0B68EA73060082632 /* TodayWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayWidget.swift; sourceTree = "<group>"; };
 		2DF93963C4EFEBA459D56D3A /* GawinTask.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GawinTask.swift; sourceTree = "<group>"; };
 		2E3B2D15FA4E3563E2EF236F /* BrowseView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrowseView.swift; sourceTree = "<group>"; };
+		31D950880AC7C1EC20B55FCF /* HabitNotificationServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitNotificationServiceTests.swift; sourceTree = "<group>"; };
 		32377A741BECE2214EDE5102 /* TodayView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TodayView.swift; sourceTree = "<group>"; };
 		3377C2E4E2325CD468FACA80 /* CompactWeekCalendarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompactWeekCalendarView.swift; sourceTree = "<group>"; };
 		3400623B4286AA996E6CACC8 /* SpeechRecognitionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SpeechRecognitionService.swift; sourceTree = "<group>"; };
@@ -249,6 +273,7 @@
 		8D121D0B0904C11E7DD639E8 /* TaskInputParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskInputParser.swift; sourceTree = "<group>"; };
 		92F7C514B03C6EF67DD859D6 /* GawinApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GawinApp.swift; sourceTree = "<group>"; };
 		944E6156CF886F7A3A369828 /* ParsedMetadataView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParsedMetadataView.swift; sourceTree = "<group>"; };
+		9571CF531F3808734ABF2E29 /* HabitStreakEngineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitStreakEngineTests.swift; sourceTree = "<group>"; };
 		959E7F93F5C69F119487695B /* ProjectBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectBadge.swift; sourceTree = "<group>"; };
 		97AD1E2F5BEE99DD21BFDC4D /* FilterResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterResultsView.swift; sourceTree = "<group>"; };
 		99322C0537E077BCF70CA37C /* LabelDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LabelDetailView.swift; sourceTree = "<group>"; };
@@ -264,7 +289,9 @@
 		B50482A76BDC314530FEB90F /* GawinWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GawinWatchApp.swift; sourceTree = "<group>"; };
 		B83D829ACBC5830054F4949E /* TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDetailView.swift; sourceTree = "<group>"; };
 		B93B77C95B7E6CED948142E8 /* Reminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminder.swift; sourceTree = "<group>"; };
+		BAF67B10D80943E68201FD9A /* AddHabitSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddHabitSheet.swift; sourceTree = "<group>"; };
 		BB02AB8A1E457AF3DF1E15A9 /* GawinWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GawinWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		BF11F725DBA3A36F60E94263 /* HabitFrequency.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitFrequency.swift; sourceTree = "<group>"; };
 		C892C500DDB37874559BDE74 /* GawinWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GawinWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC1D85B6AB0F89F3FF445C3A /* TaskCompletionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskCompletionService.swift; sourceTree = "<group>"; };
 		CD2288A98D18B67FD283FF53 /* GawinTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GawinTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -279,6 +306,9 @@
 		DB4BCC675126A4264D6D55D9 /* GawinWidgetBundle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GawinWidgetBundle.swift; sourceTree = "<group>"; };
 		DC0A4DDFBDADCE693F5B2605 /* Location.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Location.swift; sourceTree = "<group>"; };
 		DD1F0350B0E1725CE9E1E6BC /* NetworkMonitor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = NetworkMonitor.swift; sourceTree = "<group>"; };
+		DD3C9019F09107C0592CF4D7 /* HabitsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitsView.swift; sourceTree = "<group>"; };
+		E05A9447DB4289D686ABE21E /* HabitNotificationService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitNotificationService.swift; sourceTree = "<group>"; };
+		E08419815F6B74A26D4D12E9 /* HabitDayDetailSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HabitDayDetailSheet.swift; sourceTree = "<group>"; };
 		E52D88574E2DF66B1176B764 /* WatchTaskListView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WatchTaskListView.swift; sourceTree = "<group>"; };
 		E5E5EAD697E2A55F7BF45108 /* ProjectDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectDetailView.swift; sourceTree = "<group>"; };
 		E6135F7F0C203846B9928C92 /* TaskTemplate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskTemplate.swift; sourceTree = "<group>"; };
@@ -373,6 +403,7 @@
 				28BDF8A065BE875602454B76 /* Auth */,
 				0662849F3BB871D063D4C11D /* Browse */,
 				E9F6393EE97CC077799454BE /* Focus */,
+				953C65FC71A9BC73B4FA4EC8 /* Habits */,
 				772AB561D46FEC8E4D1C9EA2 /* Inbox */,
 				834213A0B5348134B134089C /* Insights */,
 				AF03FC7A841D1E29EB086ECE /* Kanban */,
@@ -411,6 +442,9 @@
 				5A5600C2D979C0CB3458908A /* Comment.swift */,
 				38681D53681197DC29A21F8B /* Filter.swift */,
 				2DF93963C4EFEBA459D56D3A /* GawinTask.swift */,
+				19664CBE006A8B49041EF12A /* Habit.swift */,
+				175E23B6D4987D27CADFAC30 /* HabitCheckIn.swift */,
+				BF11F725DBA3A36F60E94263 /* HabitFrequency.swift */,
 				DC0A4DDFBDADCE693F5B2605 /* Location.swift */,
 				0EE08D068256AE9FEA19DF14 /* Priority.swift */,
 				D047D15BB7D31E394667D86E /* Project.swift */,
@@ -515,6 +549,18 @@
 			path = GawinWatch;
 			sourceTree = "<group>";
 		};
+		953C65FC71A9BC73B4FA4EC8 /* Habits */ = {
+			isa = PBXGroup;
+			children = (
+				BAF67B10D80943E68201FD9A /* AddHabitSheet.swift */,
+				E08419815F6B74A26D4D12E9 /* HabitDayDetailSheet.swift */,
+				0BE967EC86A226F962F7C82A /* HabitDetailView.swift */,
+				14A9CFDBFB3ED1627094AC34 /* HabitsCalendarView.swift */,
+				DD3C9019F09107C0592CF4D7 /* HabitsView.swift */,
+			);
+			path = Habits;
+			sourceTree = "<group>";
+		};
 		AF03FC7A841D1E29EB086ECE /* Kanban */ = {
 			isa = PBXGroup;
 			children = (
@@ -588,6 +634,8 @@
 				09DDD781F51BECC4DDD5B935 /* AuthStateManager.swift */,
 				FA9337D36782FCB0FFD5FD50 /* DateHelper.swift */,
 				6A3A798700E34D9666B6FA8B /* FocusFilterIntent.swift */,
+				E05A9447DB4289D686ABE21E /* HabitNotificationService.swift */,
+				1E64E94580AD4D470ACBB870 /* HabitStreakEngine.swift */,
 				A35D04EF56CDF3887A200C0E /* HapticManager.swift */,
 				1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */,
 				365386544E72B7F4F34EB569 /* InsightsEngine.swift */,
@@ -638,6 +686,8 @@
 			isa = PBXGroup;
 			children = (
 				2325F5DBB0A9CFE9FF9FFF1D /* AppIntentsTests.swift */,
+				31D950880AC7C1EC20B55FCF /* HabitNotificationServiceTests.swift */,
+				9571CF531F3808734ABF2E29 /* HabitStreakEngineTests.swift */,
 				FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */,
 				08A24A38ED3E9B78E62FFD95 /* PolishFeaturesTests.swift */,
 				FC920F677EA788E32F632526 /* QuickDatePillTests.swift */,
@@ -809,6 +859,9 @@
 				460FD87E00F20D93E0805A25 /* Filter.swift in Sources */,
 				FD9DB2EE97C54E57960EB511 /* GawinTask.swift in Sources */,
 				6CB9E8E44CEEEA02F036D4A4 /* GawinWidgetBundle.swift in Sources */,
+				D0604A89995B7BB048E41885 /* Habit.swift in Sources */,
+				2E650F612201EBA2DC5B861C /* HabitCheckIn.swift in Sources */,
+				C1836DCB10272B04D3A6FB2A /* HabitFrequency.swift in Sources */,
 				47EB43FD4D66057A53EEFE72 /* Location.swift in Sources */,
 				7FB1256CCCE28DF38C49EBB5 /* LockScreenWidget.swift in Sources */,
 				1440126AAE31C8BEBD716FE8 /* Priority.swift in Sources */,
@@ -833,6 +886,8 @@
 			buildActionMask = 2147483647;
 			files = (
 				FF7AFC3B6F4EBFF718661EE9 /* AppIntentsTests.swift in Sources */,
+				D6AD0395334B2337FEB2DF7B /* HabitNotificationServiceTests.swift in Sources */,
+				64D9F05A8924B4D3B23AD08D /* HabitStreakEngineTests.swift in Sources */,
 				8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */,
 				15317B837D15FF289500AA9A /* PolishFeaturesTests.swift in Sources */,
 				BD9E708FF84D9B431A3232BF /* QuickDatePillTests.swift in Sources */,
@@ -856,6 +911,9 @@
 				653DF25FE2BDA59B8D581220 /* Filter.swift in Sources */,
 				478CD687D43C1658B22E1621 /* GawinTask.swift in Sources */,
 				9AE6B7EBE00850E30163BBE6 /* GawinWatchApp.swift in Sources */,
+				305220E54C9D8E04B5F3762D /* Habit.swift in Sources */,
+				ABDEE7EE53F528E748E9E4DB /* HabitCheckIn.swift in Sources */,
+				218FFBC6F7E9856B0CAF8C5B /* HabitFrequency.swift in Sources */,
 				95877017038DBC37F6560105 /* Location.swift in Sources */,
 				FE51CF04240AF56091DD0E6F /* Priority.swift in Sources */,
 				825B3CCEF2306BD9F2D52A53 /* Project.swift in Sources */,
@@ -878,6 +936,7 @@
 			files = (
 				4C6F3FAF26703A209845B270 /* ActivityLog.swift in Sources */,
 				5C225C8CD79F45750D30E674 /* AddFilterSheet.swift in Sources */,
+				B002F45291630F4DA0DF99DF /* AddHabitSheet.swift in Sources */,
 				38E188C10B3A0A0D3A8FF920 /* AddLabelSheet.swift in Sources */,
 				C487B85420C3CB013C3AA6C4 /* AddProjectSheet.swift in Sources */,
 				485579FC59F0D4FC240F1C99 /* AddTaskSheet.swift in Sources */,
@@ -906,6 +965,15 @@
 				0EC5B0B2E49DC76BC440CB8E /* FocusTimerView.swift in Sources */,
 				D0D4CEECE268561FDDB28FEB /* GawinApp.swift in Sources */,
 				11F7027C0B91A15A032C36E9 /* GawinTask.swift in Sources */,
+				E09F8B3867015D4E5CCCEC43 /* Habit.swift in Sources */,
+				4DEE8C9A348995BBF4C6ABFD /* HabitCheckIn.swift in Sources */,
+				B8C19409C058BBC98BDC4FF6 /* HabitDayDetailSheet.swift in Sources */,
+				D204ACA2BAFA84B23EEA27E1 /* HabitDetailView.swift in Sources */,
+				49C90BDF40CA4792E6064458 /* HabitFrequency.swift in Sources */,
+				C2EEFE693F833159121CFC14 /* HabitNotificationService.swift in Sources */,
+				99C6A1754620DE7F7383191E /* HabitStreakEngine.swift in Sources */,
+				6080ADD45E457C15539B153E /* HabitsCalendarView.swift in Sources */,
+				D65F87229C3BF28E435C5460 /* HabitsView.swift in Sources */,
 				C50CF0990D2C7B602A4E4711 /* HapticManager.swift in Sources */,
 				2D78A5184F794D4AD631843B /* ImageCompressor.swift in Sources */,
 				4977D033B812541BDF891BA0 /* InboxView.swift in Sources */,
