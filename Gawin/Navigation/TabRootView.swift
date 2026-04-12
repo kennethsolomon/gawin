@@ -56,7 +56,7 @@ struct TabRootView: View {
                     }
                 }
 
-                if !showAddTask && selectedTab != .habits {
+                if !showAddTask && [AppTab.inbox, AppTab.today, AppTab.upcoming, AppTab.browse].contains(selectedTab) {
                     FloatingAddButton {
                         withAnimation(.easeOut(duration: 0.3)) {
                             showAddTask = true

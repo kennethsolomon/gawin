@@ -53,6 +53,7 @@ struct HabitsView: View {
         }
         .navigationTitle("Habits")
         .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar {
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !habits.isEmpty {
