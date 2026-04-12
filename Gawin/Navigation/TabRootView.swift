@@ -56,7 +56,7 @@ struct TabRootView: View {
                     }
                 }
 
-                if !showAddTask {
+                if !showAddTask && selectedTab != .habits {
                     FloatingAddButton {
                         withAnimation(.easeOut(duration: 0.3)) {
                             showAddTask = true

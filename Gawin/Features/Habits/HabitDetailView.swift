@@ -3,6 +3,7 @@ import SwiftUI
 
 struct HabitDetailView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
     let habit: Habit
     var contextDate: Date? = nil
 
@@ -49,8 +50,15 @@ struct HabitDetailView: View {
             .padding()
         }
         .navigationTitle(habit.name)
-        .navigationBarTitleDisplayMode(.large)
+        .navigationBarTitleDisplayMode(.inline)
+        .navigationBarBackButtonHidden(true)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                Button { dismiss() } label: {
+                    Image(systemName: "chevron.left")
+                        .fontWeight(.semibold)
+                }
+            }
             ToolbarItem(placement: .primaryAction) {
                 Button("Edit") {
                     if contextDate != nil {
