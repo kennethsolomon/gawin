@@ -55,6 +55,9 @@ struct HabitsView: View {
         .navigationBarTitleDisplayMode(.inline)
         .navigationBarBackButtonHidden(true)
         .toolbar {
+            ToolbarItem(placement: .topBarLeading) {
+                EmptyView()
+            }
             ToolbarItemGroup(placement: .topBarTrailing) {
                 if !habits.isEmpty {
                     todayStatsBadge
