@@ -136,6 +136,7 @@
 		E0DE0EC39AB727DE5315E49D /* RecurrenceFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E13BC55401CA25486F3FB /* RecurrenceFrequency.swift */; };
 		E4C6527B9CF94F95A3C8AA42 /* DateRecurrenceSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5633F6ED56528B9BF03B01EB /* DateRecurrenceSheet.swift */; };
 		E4FC88D8F7FF6E4AE8BF4FC3 /* UndoToastManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = F5B939251C45BC9FDD71216A /* UndoToastManager.swift */; };
+		E56EBDF19B6DFBD55CDE2422 /* EditProjectSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = C685A7741F6107D7F56032CC /* EditProjectSheet.swift */; };
 		E6A5DD13ABE5AD40160AE1CC /* Priority.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0EE08D068256AE9FEA19DF14 /* Priority.swift */; };
 		E74C064811C2613425124573 /* CompactWeekCalendarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3377C2E4E2325CD468FACA80 /* CompactWeekCalendarView.swift */; };
 		EDDB1CD018092FE6BB9545A1 /* Reminder.swift in Sources */ = {isa = PBXBuildFile; fileRef = B93B77C95B7E6CED948142E8 /* Reminder.swift */; };
@@ -265,6 +266,7 @@
 		B83D829ACBC5830054F4949E /* TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDetailView.swift; sourceTree = "<group>"; };
 		B93B77C95B7E6CED948142E8 /* Reminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminder.swift; sourceTree = "<group>"; };
 		BB02AB8A1E457AF3DF1E15A9 /* GawinWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GawinWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C685A7741F6107D7F56032CC /* EditProjectSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditProjectSheet.swift; sourceTree = "<group>"; };
 		C892C500DDB37874559BDE74 /* GawinWidgetExtension.appex */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = "wrapper.app-extension"; path = GawinWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		CC1D85B6AB0F89F3FF445C3A /* TaskCompletionService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskCompletionService.swift; sourceTree = "<group>"; };
 		CD2288A98D18B67FD283FF53 /* GawinTests.xctest */ = {isa = PBXFileReference; includeInIndex = 0; lastKnownFileType = wrapper.cfbundle; path = GawinTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -308,6 +310,7 @@
 				4AFFAC41EFDC3AB753B4B5C1 /* AddProjectSheet.swift */,
 				2E3B2D15FA4E3563E2EF236F /* BrowseView.swift */,
 				9B079ADFB77EC0B32B79B5F5 /* CompletedTasksView.swift */,
+				C685A7741F6107D7F56032CC /* EditProjectSheet.swift */,
 				97AD1E2F5BEE99DD21BFDC4D /* FilterResultsView.swift */,
 				199D2431DF892CAF0B7AF4BF /* FiltersAndLabelsView.swift */,
 				99322C0537E077BCF70CA37C /* LabelDetailView.swift */,
@@ -897,6 +900,7 @@
 				8B98789307BB37733D30EA06 /* DateHelper.swift in Sources */,
 				9C5BBAEE9CAAAC52594C0DCB /* DatePresetPicker.swift in Sources */,
 				E4C6527B9CF94F95A3C8AA42 /* DateRecurrenceSheet.swift in Sources */,
+				E56EBDF19B6DFBD55CDE2422 /* EditProjectSheet.swift in Sources */,
 				F6D1D4A64C2A994ECB8D0909 /* EmptyStateView.swift in Sources */,
 				FAE53E89C04E8738D554D64A /* Filter.swift in Sources */,
 				D516167EE5278887A9E7357A /* FilterResultsView.swift in Sources */,
