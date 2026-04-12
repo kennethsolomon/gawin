@@ -67,6 +67,13 @@ struct HabitsView: View {
                 }
             }
         }
+        .onAppear {
+            NotificationCenter.default.post(name: .habitsTabActive, object: nil)
+            removeMoreNavBackButton()
+        }
+        .onDisappear {
+            NotificationCenter.default.post(name: .habitsTabInactive, object: nil)
+        }
         .sheet(isPresented: $showAddHabit) {
             AddHabitSheet()
         }
@@ -198,6 +205,25 @@ struct HabitsView: View {
     }
 
     // MARK: - Actions
+
+    /// Removes the back button injected by iOS's More navigation controller.
+    /// SwiftUI's .navigationBarBackButtonHidden doesn't reach that UIKit layer.
+    private func removeMoreNavBackButton() {
+        DispatchQueue.main.async {
+            guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+                  let rootVC = windowScene.windows.first?.rootViewController else { return }
+            func findTabVC(_ vc: UIViewController) -> UITabBarController? {
+                if let t = vc as? UITabBarController { return t }
+                return vc.children.lazy.compactMap { findTabVC($0) }.first
+            }
+            if let tabVC = findTabVC(rootVC) {
+                let moreNav = tabVC.moreNavigationController
+                moreNav.topViewController?.navigationItem.hidesBackButton = true
+                moreNav.topViewController?.navigationItem.leftBarButtonItems = []
+                moreNav.topViewController?.navigationItem.leftBarButtonItem = nil
+            }
+        }
+    }
 
     private func checkIn(_ habit: Habit) {
         let today = Calendar.current.startOfDay(for: Date())

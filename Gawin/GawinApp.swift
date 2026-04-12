@@ -5,6 +5,8 @@ import UserNotifications
 extension Notification.Name {
     static let showAddTask = Notification.Name("showAddTask")
     static let showSearch = Notification.Name("showSearch")
+    static let habitsTabActive = Notification.Name("habitsTabActive")
+    static let habitsTabInactive = Notification.Name("habitsTabInactive")
 }
 
 @main
