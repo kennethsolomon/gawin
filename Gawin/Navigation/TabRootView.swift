@@ -43,6 +43,12 @@ struct TabRootView: View {
                         }
                     }
 
+                    Tab(AppTab.habits.rawValue, systemImage: AppTab.habits.icon, value: .habits) {
+                        NavigationStack {
+                            HabitsView()
+                        }
+                    }
+
                     Tab(AppTab.insights.rawValue, systemImage: AppTab.insights.icon, value: .insights) {
                         NavigationStack {
                             InsightsView()
