@@ -102,6 +102,7 @@ struct TaskDetailView: View {
         .onChange(of: task.dueDate) {
             task.syncStatus = .pending
             task.updatedAt = .now
+            try? modelContext.save()
         }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
         .fullScreenCover(isPresented: $showFocusTimer) {

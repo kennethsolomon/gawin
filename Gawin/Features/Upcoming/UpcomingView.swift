@@ -149,6 +149,7 @@ struct UpcomingView: View {
                                                     task.deletedAt = nil
                                                     task.syncStatus = .pending
                                                     task.updatedAt = .now
+                                                    try? modelContext.save()
                                                 }
                                             } label: {
                                                 SwiftUI.Label("Delete", systemImage: "trash")
@@ -282,7 +283,7 @@ struct UpcomingView: View {
             SwiftUI.Label("Today", systemImage: "sun.max")
         }
         Button {
-            task.dueDate = Calendar.current.date(byAdding: .day, value: 1, to: Date.now.startOfDay)
+            task.dueDate = Calendar.current.date(byAdding: .day, value: 1, to: Date.now.startOfDay) ?? Date.now.startOfDay
             task.syncStatus = .pending
             task.updatedAt = .now
             try? modelContext.save()
