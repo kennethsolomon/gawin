@@ -1,4 +1,4 @@
-import SwiftUI
+import Foundation
 
 @Observable
 @MainActor
@@ -28,12 +28,13 @@ final class UndoToastManager {
         self.onUndo = onUndo
         self.actionType = type
         self.taskTitle = taskTitle
-        withAnimation(.spring(response: 0.4, dampingFraction: 0.8)) {
-            isShowing = true
-        }
+        isShowing = true
         dismissTask = Task {
-            try? await Task.sleep(for: .seconds(3))
-            guard !Task.isCancelled else { return }
+            do {
+                try await Task.sleep(for: .seconds(3))
+            } catch {
+                return // cancelled by a subsequent show() or triggerUndo()
+            }
             dismiss()
         }
     }
@@ -45,20 +46,15 @@ final class UndoToastManager {
         onUndo = nil
         actionType = nil
         taskTitle = ""
-        withAnimation(.easeOut(duration: 0.3)) {
-            isShowing = false
-        }
+        isShowing = false
         closure?()
     }
 
     func dismiss() {
-        dismissTask?.cancel()
         dismissTask = nil
         onUndo = nil
         actionType = nil
         taskTitle = ""
-        withAnimation(.easeOut(duration: 0.3)) {
-            isShowing = false
-        }
+        isShowing = false
     }
 }

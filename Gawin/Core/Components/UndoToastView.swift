@@ -23,6 +23,7 @@ struct UndoToastView: View {
         .clipShape(Capsule())
         .shadow(color: .black.opacity(0.12), radius: 8, y: 4)
         .padding(.horizontal, 20)
-        .padding(.bottom, 90)
+        .safeAreaPadding(.bottom)
+        .padding(.bottom, 16)
     }
 }

@@ -15,13 +15,12 @@ struct GawinApp: App {
     @State private var networkMonitor = NetworkMonitor.shared
     @State private var showSyncToast = false
     @State private var syncService: SupabaseSyncService?
-    @State private var undoToastManager: UndoToastManager
+    @State private var undoToastManager = UndoToastManager()
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     init() {
         UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound, .badge]) { _, _ in }
         container = SharedModelContainer.makeContainer()
-        _undoToastManager = State(initialValue: UndoToastManager())
         seedDataIfNeeded()
         ensurePriorityFilters()
         repairInboxTasks()
@@ -61,8 +60,9 @@ struct GawinApp: App {
                         if undoToastManager.isShowing {
                             UndoToastView(manager: undoToastManager)
                                 .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
-                                .transition(.move(edge: .bottom).combined(with: .opacity))
                                 .zIndex(99)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: undoToastManager.isShowing)
                         }
                     }
                 } else {

@@ -91,6 +91,7 @@ struct UpcomingView: View {
                                                 task.deletedAt = nil
                                                 task.syncStatus = .pending
                                                 task.updatedAt = .now
+                                                try? modelContext.save()
                                             }
                                         } label: {
                                             SwiftUI.Label("Delete", systemImage: "trash")
