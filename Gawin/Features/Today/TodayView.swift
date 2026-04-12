@@ -139,6 +139,8 @@ struct TodayView: View {
                             .swipeActions(edge: .leading) {
                                 Button {
                                     task.dueDate = Date.now.startOfDay
+                                    task.syncStatus = .pending
+                                    task.updatedAt = .now
                                     try? modelContext.save()
                                 } label: {
                                     SwiftUI.Label("Today", systemImage: "arrow.right")

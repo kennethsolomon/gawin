@@ -258,6 +258,9 @@ struct UpcomingView: View {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") {
                                 task.dueDate = rescheduleDate.startOfDay
+                                task.syncStatus = .pending
+                                task.updatedAt = .now
+                                try? modelContext.save()
                                 taskToReschedule = nil
                             }
                             .fontWeight(.semibold)
@@ -270,16 +273,27 @@ struct UpcomingView: View {
 
     @ViewBuilder
     private func rescheduleMenu(for task: GawinTask) -> some View {
-        Button { task.dueDate = Date.now.startOfDay } label: {
+        Button {
+            task.dueDate = Date.now.startOfDay
+            task.syncStatus = .pending
+            task.updatedAt = .now
+            try? modelContext.save()
+        } label: {
             SwiftUI.Label("Today", systemImage: "sun.max")
         }
         Button {
             task.dueDate = Calendar.current.date(byAdding: .day, value: 1, to: Date.now.startOfDay)
+            task.syncStatus = .pending
+            task.updatedAt = .now
+            try? modelContext.save()
         } label: {
             SwiftUI.Label("Tomorrow", systemImage: "sunrise")
         }
         Button {
             task.dueDate = Date.nextWeek
+            task.syncStatus = .pending
+            task.updatedAt = .now
+            try? modelContext.save()
         } label: {
             SwiftUI.Label("Next Week", systemImage: "calendar.badge.clock")
         }
@@ -290,7 +304,12 @@ struct UpcomingView: View {
             SwiftUI.Label("Pick Date...", systemImage: "calendar")
         }
         Divider()
-        Button { task.dueDate = nil } label: {
+        Button {
+            task.dueDate = nil
+            task.syncStatus = .pending
+            task.updatedAt = .now
+            try? modelContext.save()
+        } label: {
             SwiftUI.Label("Remove Date", systemImage: "xmark")
         }
     }

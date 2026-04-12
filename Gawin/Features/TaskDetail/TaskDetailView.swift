@@ -99,6 +99,10 @@ struct TaskDetailView: View {
             try? modelContext.save()
             completionService?.updateBadgeCount()
         }
+        .onChange(of: task.dueDate) {
+            task.syncStatus = .pending
+            task.updatedAt = .now
+        }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
         .fullScreenCover(isPresented: $showFocusTimer) {
             FocusTimerView(task: task)
