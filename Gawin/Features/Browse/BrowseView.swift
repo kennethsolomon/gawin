@@ -14,6 +14,7 @@ struct BrowseView: View {
     private var dueTasks: [GawinTask]
 
     @State private var showAddProject = false
+    @State private var projectToEdit: Project?
     @State private var editMode: EditMode = .inactive
     @State private var showExportSheet = false
     @State private var exportURLs: [URL] = []
@@ -116,6 +117,12 @@ struct BrowseView: View {
                                 } label: {
                                     SwiftUI.Label("Delete", systemImage: "trash")
                                 }
+                                Button {
+                                    projectToEdit = project
+                                } label: {
+                                    SwiftUI.Label("Edit", systemImage: "pencil")
+                                }
+                                .tint(.blue)
                             }
                         }
                         .swipeActions(edge: .leading) {
@@ -213,6 +220,12 @@ struct BrowseView: View {
                             } label: {
                                 SwiftUI.Label("Delete", systemImage: "trash")
                             }
+                            Button {
+                                projectToEdit = project
+                            } label: {
+                                SwiftUI.Label("Edit", systemImage: "pencil")
+                            }
+                            .tint(.blue)
                         }
                     }
                     .swipeActions(edge: .leading) {
@@ -261,6 +274,9 @@ struct BrowseView: View {
         }
         .sheet(isPresented: $showAddProject) {
             AddProjectSheet()
+        }
+        .sheet(item: $projectToEdit) { project in
+            EditProjectSheet(project: project)
         }
         .sheet(isPresented: $showExportSheet) {
             ActivityView(items: exportURLs)
