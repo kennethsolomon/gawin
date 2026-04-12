@@ -4,6 +4,7 @@ import SwiftUI
 struct InboxView: View {
     @Environment(\.modelContext) private var modelContext
     @Environment(AuthStateManager.self) private var auth
+    @Environment(UndoToastManager.self) private var undoToastManager
     @Query(
         filter: #Predicate<GawinTask> { $0.isInbox && !$0.isCompleted && $0.deletedAt == nil },
         sort: \GawinTask.sortOrder
@@ -39,12 +40,21 @@ struct InboxView: View {
                         } label: {
                             TaskRowView(task: task) {
                                 completionService?.completeTask(task)
+                                undoToastManager.show(type: .completed, taskTitle: task.title) {
+                                    completionService?.uncompleteTask(task)
+                                }
                             }
                         }
                         .tint(.primary)
                         .swipeActions(edge: .trailing, allowsFullSwipe: true) {
                             Button(role: .destructive) {
                                 deleteTask(task)
+                                undoToastManager.show(type: .deleted, taskTitle: task.title) {
+                                    task.deletedAt = nil
+                                    task.syncStatus = .pending
+                                    task.updatedAt = .now
+                                    try? modelContext.save()
+                                }
                             } label: {
                                 SwiftUI.Label("Delete", systemImage: "trash")
                             }
@@ -52,6 +62,9 @@ struct InboxView: View {
                         .swipeActions(edge: .leading, allowsFullSwipe: true) {
                             Button {
                                 completionService?.completeTask(task)
+                                undoToastManager.show(type: .completed, taskTitle: task.title) {
+                                    completionService?.uncompleteTask(task)
+                                }
                             } label: {
                                 SwiftUI.Label("Done", systemImage: "checkmark")
                             }

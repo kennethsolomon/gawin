@@ -15,6 +15,7 @@ struct GawinApp: App {
     @State private var networkMonitor = NetworkMonitor.shared
     @State private var showSyncToast = false
     @State private var syncService: SupabaseSyncService?
+    @State private var undoToastManager = UndoToastManager()
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     init() {
@@ -54,12 +55,22 @@ struct GawinApp: App {
                                 .transition(.move(edge: .top).combined(with: .opacity))
                                 .zIndex(100)
                         }
+
+                        // Undo toast
+                        if undoToastManager.isShowing {
+                            UndoToastView(manager: undoToastManager)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottom)
+                                .zIndex(99)
+                                .transition(.move(edge: .bottom).combined(with: .opacity))
+                                .animation(.spring(response: 0.4, dampingFraction: 0.8), value: undoToastManager.isShowing)
+                        }
                     }
                 } else {
                     LoginView()
                 }
             }
             .environment(authManager)
+            .environment(undoToastManager)
             .task { await authManager.restoreSession() }
             .fullScreenCover(isPresented: .init(
                 get: { !hasCompletedOnboarding },
