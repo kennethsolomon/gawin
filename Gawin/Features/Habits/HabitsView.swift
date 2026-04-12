@@ -33,43 +33,27 @@ struct HabitsView: View {
     // MARK: - Body
 
     var body: some View {
-        Group {
+        VStack(spacing: 0) {
+            pageHeader
+
             if habits.isEmpty {
                 emptyState
             } else {
-                VStack(spacing: 0) {
-                    HabitsCalendarView(
-                        checkInDates: allCheckInDates,
-                        selectedDate: $selectedDate,
-                        displayedMonth: $displayedMonth
-                    )
-                    .background(Color(.systemBackground))
+                HabitsCalendarView(
+                    checkInDates: allCheckInDates,
+                    selectedDate: $selectedDate,
+                    displayedMonth: $displayedMonth
+                )
+                .background(Color(.systemBackground))
 
-                    Divider()
+                Divider()
 
-                    habitsList
-                }
+                habitsList
             }
         }
-        .navigationTitle("Habits")
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                EmptyView()
-            }
-            ToolbarItemGroup(placement: .topBarTrailing) {
-                if !habits.isEmpty {
-                    todayStatsBadge
-                }
-                Button { showAddHabit = true } label: {
-                    Image(systemName: "plus")
-                }
-            }
-        }
+        .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             NotificationCenter.default.post(name: .habitsTabActive, object: nil)
-            removeMoreNavBackButton()
         }
         .onDisappear {
             NotificationCenter.default.post(name: .habitsTabInactive, object: nil)
@@ -101,6 +85,27 @@ struct HabitsView: View {
             .padding(.vertical, 4)
             .background(.quaternary, in: Capsule())
         }
+    }
+
+    // MARK: - Page Header
+
+    private var pageHeader: some View {
+        HStack(alignment: .center) {
+            Text("Habits")
+                .font(.largeTitle.bold())
+            Spacer()
+            HStack(spacing: 12) {
+                todayStatsBadge
+                Button { showAddHabit = true } label: {
+                    Image(systemName: "plus")
+                        .font(.title3.weight(.semibold))
+                        .foregroundStyle(.primary)
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.top, 12)
+        .padding(.bottom, 4)
     }
 
     // MARK: - Empty State
@@ -205,25 +210,6 @@ struct HabitsView: View {
     }
 
     // MARK: - Actions
-
-    /// Removes the back button injected by iOS's More navigation controller.
-    /// SwiftUI's .navigationBarBackButtonHidden doesn't reach that UIKit layer.
-    private func removeMoreNavBackButton() {
-        DispatchQueue.main.async {
-            guard let windowScene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
-                  let rootVC = windowScene.windows.first?.rootViewController else { return }
-            func findTabVC(_ vc: UIViewController) -> UITabBarController? {
-                if let t = vc as? UITabBarController { return t }
-                return vc.children.lazy.compactMap { findTabVC($0) }.first
-            }
-            if let tabVC = findTabVC(rootVC) {
-                let moreNav = tabVC.moreNavigationController
-                moreNav.topViewController?.navigationItem.hidesBackButton = true
-                moreNav.topViewController?.navigationItem.leftBarButtonItems = []
-                moreNav.topViewController?.navigationItem.leftBarButtonItem = nil
-            }
-        }
-    }
 
     private func checkIn(_ habit: Habit) {
         let today = Calendar.current.startOfDay(for: Date())
