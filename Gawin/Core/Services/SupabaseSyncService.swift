@@ -997,6 +997,12 @@ final class SupabaseSyncService {
         if let items = try? modelContext.fetch(FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
             items.forEach { $0.syncStatusRaw = pending }
         }
+        if let items = try? modelContext.fetch(FetchDescriptor<Habit>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        if let items = try? modelContext.fetch(FetchDescriptor<HabitCheckIn>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
         try? modelContext.save()
     }
 

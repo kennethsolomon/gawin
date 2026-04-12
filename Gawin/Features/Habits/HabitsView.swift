@@ -54,9 +54,11 @@ struct HabitsView: View {
         .toolbar(.hidden, for: .navigationBar)
         .onAppear {
             NotificationCenter.default.post(name: .habitsTabActive, object: nil)
+            setMoreNavigationBarHidden(true)
         }
         .onDisappear {
             NotificationCenter.default.post(name: .habitsTabInactive, object: nil)
+            setMoreNavigationBarHidden(false)
         }
         .sheet(isPresented: $showAddHabit) {
             AddHabitSheet()
@@ -246,6 +248,12 @@ struct HabitsView: View {
         habit.deletedAt = .now
         habit.syncStatus = .pending
         try? modelContext.save()
+    }
+
+    private func setMoreNavigationBarHidden(_ hidden: Bool) {
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let tabBar = scene.windows.first?.rootViewController as? UITabBarController else { return }
+        tabBar.moreNavigationController.navigationBar.isHidden = hidden
     }
 }
 

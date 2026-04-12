@@ -41,33 +41,24 @@ struct HabitDetailView: View {
     }
 
     var body: some View {
-        ScrollView {
-            VStack(spacing: 24) {
-                habitHeader
-                streakStatsRow
-                monthCalendarCard
+        VStack(spacing: 0) {
+            detailHeader
+
+            ScrollView {
+                VStack(spacing: 24) {
+                    habitHeader
+                    streakStatsRow
+                    monthCalendarCard
+                }
+                .padding()
             }
-            .padding()
         }
-        .navigationTitle(habit.name)
-        .navigationBarTitleDisplayMode(.inline)
-        .navigationBarBackButtonHidden(true)
-        .toolbar {
-            ToolbarItem(placement: .topBarLeading) {
-                Button { dismiss() } label: {
-                    Image(systemName: "chevron.left")
-                        .fontWeight(.semibold)
-                }
-            }
-            ToolbarItem(placement: .primaryAction) {
-                Button("Edit") {
-                    if contextDate != nil {
-                        showEditScope = true
-                    } else {
-                        showEditHabit = true
-                    }
-                }
-            }
+        .toolbar(.hidden, for: .navigationBar)
+        .onAppear {
+            setMoreNavigationBarHidden(true)
+        }
+        .onDisappear {
+            setMoreNavigationBarHidden(false)
         }
         .confirmationDialog("Edit Habit", isPresented: $showEditScope, titleVisibility: .visible) {
             Button("This Event") {
@@ -88,6 +79,39 @@ struct HabitDetailView: View {
                 HabitDayDetailSheet(habit: habit, date: date)
             }
         }
+    }
+
+    // MARK: - Custom Header
+
+    private var detailHeader: some View {
+        HStack {
+            Button { dismiss() } label: {
+                Image(systemName: "chevron.left")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(.primary)
+            }
+            Spacer()
+            Text(habit.name)
+                .font(.headline)
+            Spacer()
+            Button("Edit") {
+                if contextDate != nil {
+                    showEditScope = true
+                } else {
+                    showEditHabit = true
+                }
+            }
+        }
+        .padding(.horizontal, 20)
+        .padding(.vertical, 12)
+    }
+
+    // MARK: - UIKit Helpers
+
+    private func setMoreNavigationBarHidden(_ hidden: Bool) {
+        guard let scene = UIApplication.shared.connectedScenes.first as? UIWindowScene,
+              let tabBar = scene.windows.first?.rootViewController as? UITabBarController else { return }
+        tabBar.moreNavigationController.navigationBar.isHidden = hidden
     }
 
     // MARK: - Header
