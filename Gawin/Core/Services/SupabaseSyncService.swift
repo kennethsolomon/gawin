@@ -200,6 +200,8 @@ final class SupabaseSyncService {
         try await pullSubtasksLWW(since: since)
         try await pullRemindersLWW(since: since)
         try await pullRecurringRulesLWW(since: since)
+        try await pullHabitsLWW(since: since)
+        try await pullCheckInsLWW(since: since)
 
         return serverTime
     }
@@ -586,6 +588,8 @@ final class SupabaseSyncService {
         try await pushPendingSubtasks()
         try await pushPendingReminders()
         try await pushPendingRecurringRules()
+        try await pushPendingHabits()
+        try await pushPendingCheckIns()
     }
 
     private func pushPendingProjects() async throws {
@@ -795,6 +799,178 @@ final class SupabaseSyncService {
             modelContext.delete(rule)
         }
 
+        let habitDescriptor = FetchDescriptor<Habit>(predicate: #Predicate { $0.deletedAt != nil })
+        let habits = try modelContext.fetch(habitDescriptor)
+        for habit in habits {
+            if let sid = habit.supabaseId {
+                try await upsert(table: "habits", id: sid, body: ["deleted_at": iso8601(habit.deletedAt!)])
+            }
+            modelContext.delete(habit)
+        }
+
+        let checkInDescriptor = FetchDescriptor<HabitCheckIn>(predicate: #Predicate { $0.deletedAt != nil })
+        let checkIns = try modelContext.fetch(checkInDescriptor)
+        for checkIn in checkIns {
+            if let sid = checkIn.supabaseId {
+                try await upsert(table: "habit_check_ins", id: sid, body: ["deleted_at": iso8601(checkIn.deletedAt!)])
+            }
+            modelContext.delete(checkIn)
+        }
+
+        try modelContext.save()
+    }
+
+    // MARK: - Habits Sync
+
+    private func pullHabitsLWW(since: Date?) async throws {
+        let remote = try await fetchSince(table: "habits", since: since)
+        let local = try modelContext.fetch(FetchDescriptor<Habit>())
+        let localById = Dictionary(uniqueKeysWithValues: local.compactMap { h in h.supabaseId.map { ($0, h) } })
+
+        for record in remote {
+            guard let sid = record["id"] as? String else { continue }
+            let remoteDeletedAt = (record["deleted_at"] as? String).flatMap { Self.isoFormatter.date(from: $0) ?? Self.isoFormatterBasic.date(from: $0) }
+
+            if let existing = localById[sid] {
+                let remoteUpdated = (record["updated_at"] as? String).flatMap { Self.isoFormatter.date(from: $0) ?? Self.isoFormatterBasic.date(from: $0) }
+                guard let ru = remoteUpdated, let lu = existing.updatedAt, ru > lu else {
+                    if remoteDeletedAt != nil { existing.deletedAt = remoteDeletedAt; existing.syncStatus = .synced }
+                    continue
+                }
+                applyHabitFields(record, to: existing)
+                existing.syncStatus = .synced
+                appliedRemoteChanges += 1
+            } else if remoteDeletedAt == nil {
+                let h = Habit(name: record["name"] as? String ?? "")
+                applyHabitFields(record, to: h)
+                h.supabaseId = sid
+                h.syncStatus = .synced
+                modelContext.insert(h)
+                appliedRemoteChanges += 1
+            }
+        }
+        try modelContext.save()
+    }
+
+    private func applyHabitFields(_ record: [String: Any], to habit: Habit) {
+        habit.name = record["name"] as? String ?? habit.name
+        habit.frequencyRaw = record["frequency"] as? String ?? habit.frequencyRaw
+        habit.colorHex = record["color_hex"] as? String ?? habit.colorHex
+        habit.icon = record["icon"] as? String ?? habit.icon
+        habit.cueNote = record["cue_note"] as? String
+        habit.rewardNote = record["reward_note"] as? String
+        habit.targetCount = record["target_count"] as? Int ?? habit.targetCount
+        if let rtStr = record["reminder_time"] as? String {
+            habit.reminderTime = Self.isoFormatter.date(from: rtStr) ?? Self.isoFormatterBasic.date(from: rtStr)
+        } else {
+            habit.reminderTime = nil
+        }
+        habit.updatedAt = (record["updated_at"] as? String)
+            .flatMap { Self.isoFormatter.date(from: $0) ?? Self.isoFormatterBasic.date(from: $0) } ?? .now
+    }
+
+    private func pullCheckInsLWW(since: Date?) async throws {
+        let remote = try await fetchSince(table: "habit_check_ins", since: since)
+        let localAll = try modelContext.fetch(FetchDescriptor<HabitCheckIn>())
+        let localById = Dictionary(uniqueKeysWithValues: localAll.compactMap { c in c.supabaseId.map { ($0, c) } })
+        let habits = try modelContext.fetch(FetchDescriptor<Habit>())
+        let habitsBySid = Dictionary(uniqueKeysWithValues: habits.compactMap { h in h.supabaseId.map { ($0, h) } })
+
+        for record in remote {
+            guard let sid = record["id"] as? String,
+                  let habitSid = record["habit_id"] as? String,
+                  let habit = habitsBySid[habitSid] else { continue }
+            let remoteDeletedAt = (record["deleted_at"] as? String).flatMap { Self.isoFormatter.date(from: $0) ?? Self.isoFormatterBasic.date(from: $0) }
+
+            if let existing = localById[sid] {
+                if remoteDeletedAt != nil { existing.deletedAt = remoteDeletedAt; existing.syncStatus = .synced; continue }
+                let remoteUpdated = (record["updated_at"] as? String).flatMap { Self.isoFormatter.date(from: $0) ?? Self.isoFormatterBasic.date(from: $0) }
+                guard let ru = remoteUpdated, let lu = existing.updatedAt, ru > lu else { continue }
+                applyCheckInFields(record, to: existing)
+                existing.syncStatus = .synced
+                appliedRemoteChanges += 1
+            } else if remoteDeletedAt == nil {
+                let c = HabitCheckIn(date: (record["date"] as? String).flatMap { parseDate($0) } ?? .now)
+                applyCheckInFields(record, to: c)
+                c.supabaseId = sid
+                c.habit = habit
+                c.syncStatus = .synced
+                modelContext.insert(c)
+                appliedRemoteChanges += 1
+            }
+        }
+        try modelContext.save()
+    }
+
+    private func applyCheckInFields(_ record: [String: Any], to checkIn: HabitCheckIn) {
+        if let dateStr = record["date"] as? String, let d = parseDate(dateStr) { checkIn.date = d }
+        checkIn.completedCount = record["completed_count"] as? Int ?? checkIn.completedCount
+        checkIn.notes = record["notes"] as? String
+        checkIn.updatedAt = (record["updated_at"] as? String)
+            .flatMap { Self.isoFormatter.date(from: $0) ?? Self.isoFormatterBasic.date(from: $0) } ?? .now
+    }
+
+    private func parseDate(_ str: String) -> Date? {
+        // ISO date string "YYYY-MM-DD" → start of day in local calendar
+        let formatter = DateFormatter()
+        formatter.dateFormat = "yyyy-MM-dd"
+        formatter.timeZone = TimeZone.current
+        return formatter.date(from: str) ?? Self.isoFormatter.date(from: str) ?? Self.isoFormatterBasic.date(from: str)
+    }
+
+    private func pushPendingHabits() async throws {
+        let pending = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<Habit>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
+        let habits = try modelContext.fetch(descriptor)
+        for habit in habits {
+            var body: [String: Any] = [
+                "name": habit.name, "frequency": habit.frequencyRaw,
+                "color_hex": habit.colorHex, "icon": habit.icon,
+                "target_count": habit.targetCount, "user_id": userId,
+                "updated_at": iso8601(.now),
+            ]
+            body["cue_note"] = habit.cueNote ?? NSNull()
+            body["reward_note"] = habit.rewardNote ?? NSNull()
+            body["reminder_time"] = habit.reminderTime.map { iso8601($0) } ?? NSNull()
+            do {
+                if let sid = habit.supabaseId { try await upsert(table: "habits", id: sid, body: body) }
+                else { habit.supabaseId = try await insert(table: "habits", body: body) }
+                habit.syncStatus = .synced
+                habit.updatedAt = .now
+            } catch {
+                habit.syncStatus = .failed
+                lastError = "Habit: \(error.localizedDescription)"
+            }
+        }
+        try modelContext.save()
+    }
+
+    private func pushPendingCheckIns() async throws {
+        let pending = SyncStatus.pending.rawValue
+        let descriptor = FetchDescriptor<HabitCheckIn>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
+        let checkIns = try modelContext.fetch(descriptor)
+        for checkIn in checkIns {
+            guard let habitSid = checkIn.habit?.supabaseId else { continue }
+            let dateFormatter = DateFormatter()
+            dateFormatter.dateFormat = "yyyy-MM-dd"
+            dateFormatter.timeZone = TimeZone.current
+            var body: [String: Any] = [
+                "habit_id": habitSid, "user_id": userId,
+                "date": dateFormatter.string(from: checkIn.date),
+                "completed_count": checkIn.completedCount,
+                "updated_at": iso8601(.now),
+            ]
+            body["notes"] = checkIn.notes ?? NSNull()
+            do {
+                if let sid = checkIn.supabaseId { try await upsert(table: "habit_check_ins", id: sid, body: body) }
+                else { checkIn.supabaseId = try await insert(table: "habit_check_ins", body: body) }
+                checkIn.syncStatus = .synced
+                checkIn.updatedAt = .now
+            } catch {
+                checkIn.syncStatus = .failed
+                lastError = "CheckIn: \(error.localizedDescription)"
+            }
+        }
         try modelContext.save()
     }
 
@@ -819,6 +995,12 @@ final class SupabaseSyncService {
             items.forEach { $0.syncStatusRaw = pending }
         }
         if let items = try? modelContext.fetch(FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        if let items = try? modelContext.fetch(FetchDescriptor<Habit>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            items.forEach { $0.syncStatusRaw = pending }
+        }
+        if let items = try? modelContext.fetch(FetchDescriptor<HabitCheckIn>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
             items.forEach { $0.syncStatusRaw = pending }
         }
         try? modelContext.save()

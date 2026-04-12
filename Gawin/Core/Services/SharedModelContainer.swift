@@ -16,6 +16,8 @@ enum SharedModelContainer {
         Location.self,
         Comment.self,
         ActivityLog.self,
+        Habit.self,
+        HabitCheckIn.self,
     ])
 
     static let shared: ModelContainer = makeContainer()

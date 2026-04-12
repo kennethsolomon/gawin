@@ -5,6 +5,7 @@ struct TabRootView: View {
     @AppStorage("accentColorHex") private var accentColorHex = ""
     @State private var selectedTab: AppTab = .inbox
     @State private var showAddTask = false
+    @State private var habitsTabActive = false
     @State private var keyboard = KeyboardObserver()
 
     private var colorScheme: ColorScheme? {
@@ -43,6 +44,12 @@ struct TabRootView: View {
                         }
                     }
 
+                    Tab(AppTab.habits.rawValue, systemImage: AppTab.habits.icon, value: .habits) {
+                        NavigationStack {
+                            HabitsView()
+                        }
+                    }
+
                     Tab(AppTab.insights.rawValue, systemImage: AppTab.insights.icon, value: .insights) {
                         NavigationStack {
                             InsightsView()
@@ -50,7 +57,9 @@ struct TabRootView: View {
                     }
                 }
 
-                if !showAddTask {
+                // Hide when the Habits tab is active (selectedTab check covers main-tab case;
+                // notification covers More-overflow case where selectedTab may not update).
+                if !showAddTask && !habitsTabActive && selectedTab != .habits {
                     FloatingAddButton {
                         withAnimation(.easeOut(duration: 0.3)) {
                             showAddTask = true
@@ -90,6 +99,12 @@ struct TabRootView: View {
         }
         .onReceive(NotificationCenter.default.publisher(for: .showSearch)) { _ in
             selectedTab = .browse
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .habitsTabActive)) { _ in
+            habitsTabActive = true
+        }
+        .onReceive(NotificationCenter.default.publisher(for: .habitsTabInactive)) { _ in
+            habitsTabActive = false
         }
     }
 

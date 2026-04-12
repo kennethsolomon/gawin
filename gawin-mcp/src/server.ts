@@ -560,5 +560,301 @@ export function createServer(): McpServer {
     }
   );
 
+  // ─── list_habits ──────────────────────────────────────────────────────────
+
+  server.tool(
+    "list_habits",
+    "List all habits from Gawin with current streak and today's completion status.",
+    {},
+    async () => {
+      const todayStr = new Date().toISOString().split("T")[0];
+
+      const { data: habits, error: habitsError } = await supabase
+        .from("habits")
+        .select("*")
+        .eq("user_id", GAWIN_USER_ID!)
+        .is("deleted_at", null)
+        .order("name");
+
+      if (habitsError) return { content: [{ type: "text" as const, text: `Error: ${habitsError.message}` }] };
+
+      const habitIds = (habits ?? []).map((h: any) => h.id);
+      if (habitIds.length === 0) return { content: [{ type: "text" as const, text: "[]" }] };
+
+      const { data: checkIns, error: ciError } = await supabase
+        .from("habit_check_ins")
+        .select("habit_id, date, completed_count")
+        .in("habit_id", habitIds)
+        .eq("user_id", GAWIN_USER_ID!)
+        .is("deleted_at", null);
+
+      if (ciError) return { content: [{ type: "text" as const, text: `Error: ${ciError.message}` }] };
+
+      // Group check-in dates by habit
+      const checkInsByHabit: Record<string, string[]> = {};
+      for (const ci of (checkIns ?? [])) {
+        if (!checkInsByHabit[ci.habit_id]) checkInsByHabit[ci.habit_id] = [];
+        checkInsByHabit[ci.habit_id].push(ci.date);
+      }
+
+      const result = (habits ?? []).map((h: any) => {
+        const dates = checkInsByHabit[h.id] ?? [];
+        const isCompletedToday = dates.includes(todayStr);
+        const currentStreak = computeStreak(dates, h.frequency);
+        return {
+          id: h.id,
+          name: h.name,
+          frequency: h.frequency,
+          colorHex: h.color_hex,
+          icon: h.icon,
+          currentStreak,
+          isCompletedToday,
+        };
+      });
+
+      return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+    }
+  );
+
+  // ─── add_habit ────────────────────────────────────────────────────────────
+
+  server.tool(
+    "add_habit",
+    "Create a new habit in Gawin.",
+    {
+      name:      z.string().describe("Habit name"),
+      frequency: z.enum(["daily", "weekly", "monthly"]).describe("How often the habit should be completed"),
+      color:     z.string().optional().describe("Hex color code (e.g. #34C759)"),
+      icon:      z.string().optional().describe("SF Symbol name (e.g. checkmark.circle)"),
+    },
+    async ({ name, frequency, color, icon }) => {
+      const { data, error } = await supabase.from("habits").insert({
+        name,
+        frequency,
+        color_hex:    color ?? "#34C759",
+        icon:         icon ?? "checkmark.circle",
+        target_count: 1,
+        user_id:      GAWIN_USER_ID!,
+        sync_status:  "synced",
+        updated_at:   new Date().toISOString(),
+      }).select("id").single();
+
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+      return { content: [{ type: "text" as const, text: `Habit "${name}" created (id: ${data.id})` }] };
+    }
+  );
+
+  // ─── check_in_habit ───────────────────────────────────────────────────────
+
+  server.tool(
+    "check_in_habit",
+    "Mark a habit as completed for today (or a specific date).",
+    {
+      habit_id: z.string().describe("Habit ID"),
+      date:     z.string().optional().describe("ISO date string YYYY-MM-DD (defaults to today)"),
+    },
+    async ({ habit_id, date }) => {
+      const targetDate = date ?? new Date().toISOString().split("T")[0];
+
+      // Verify habit exists and belongs to user
+      const { data: habit, error: habitError } = await supabase
+        .from("habits")
+        .select("id, name")
+        .eq("id", habit_id)
+        .eq("user_id", GAWIN_USER_ID!)
+        .is("deleted_at", null)
+        .single();
+
+      if (habitError || !habit) return { content: [{ type: "text" as const, text: `Habit not found: ${habit_id}` }] };
+
+      const { error } = await supabase.from("habit_check_ins").upsert({
+        habit_id,
+        date:            targetDate,
+        completed_count: 1,
+        user_id:         GAWIN_USER_ID!,
+        sync_status:     "synced",
+        updated_at:      new Date().toISOString(),
+      }, { onConflict: "habit_id,date" });
+
+      if (error) return { content: [{ type: "text" as const, text: `Error: ${error.message}` }] };
+
+      // Compute updated streak
+      const { data: checkIns } = await supabase
+        .from("habit_check_ins")
+        .select("date")
+        .eq("habit_id", habit_id)
+        .eq("user_id", GAWIN_USER_ID!)
+        .is("deleted_at", null);
+
+      const { data: habitData } = await supabase.from("habits").select("frequency").eq("id", habit_id).eq("user_id", GAWIN_USER_ID!).single();
+      const dates = (checkIns ?? []).map((ci: any) => ci.date as string);
+      const streak = computeStreak(dates, habitData?.frequency ?? "daily");
+
+      return { content: [{ type: "text" as const, text: `Checked in "${habit.name}" for ${targetDate}. Current streak: ${streak}` }] };
+    }
+  );
+
+  // ─── get_habit_summary ────────────────────────────────────────────────────
+
+  server.tool(
+    "get_habit_summary",
+    "Get streak stats, completion rate, and history for a specific habit.",
+    {
+      habit_id: z.string().describe("Habit ID"),
+    },
+    async ({ habit_id }) => {
+      const { data: habit, error: habitError } = await supabase
+        .from("habits")
+        .select("*")
+        .eq("id", habit_id)
+        .eq("user_id", GAWIN_USER_ID!)
+        .is("deleted_at", null)
+        .single();
+
+      if (habitError || !habit) return { content: [{ type: "text" as const, text: `Habit not found: ${habit_id}` }] };
+
+      const { data: checkIns } = await supabase
+        .from("habit_check_ins")
+        .select("date, completed_count")
+        .eq("habit_id", habit_id)
+        .eq("user_id", GAWIN_USER_ID!)
+        .is("deleted_at", null)
+        .order("date", { ascending: true });
+
+      const dates = (checkIns ?? []).map((ci: any) => ci.date as string);
+      const todayStr = new Date().toISOString().split("T")[0];
+      const currentStreak = computeStreak(dates, habit.frequency);
+      const longestStreak = computeLongestStreak(dates, habit.frequency);
+
+      // Completion rate: last 30 days (denominator is frequency-aware)
+      const thirtyDaysAgo = new Date();
+      thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
+      const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split("T")[0];
+      const recentDates = dates.filter(d => d >= thirtyDaysAgoStr);
+      const expectedPeriods = habit.frequency === "daily" ? 30 : habit.frequency === "weekly" ? 4 : 1;
+      const completionRate = Math.min(100, Math.round((recentDates.length / expectedPeriods) * 100));
+
+      const result = {
+        id:             habit.id,
+        name:           habit.name,
+        frequency:      habit.frequency,
+        currentStreak,
+        longestStreak,
+        completionRate: `${completionRate}% (last 30 days)`,
+        totalCheckIns:  dates.length,
+        isCompletedToday: dates.includes(todayStr),
+        lastCheckIn:    dates.length > 0 ? dates[dates.length - 1] : null,
+      };
+
+      return { content: [{ type: "text" as const, text: JSON.stringify(result, null, 2) }] };
+    }
+  );
+
   return server;
+}
+
+// ─── Streak helpers (mirrors HabitStreakEngine.swift logic) ──────────────────
+
+/** Canonical period key for a date string given frequency. */
+function periodKey(dateStr: string, frequency: string): string {
+  const d = new Date(dateStr + "T00:00:00Z");
+  if (frequency === "daily") return dateStr;
+  if (frequency === "weekly") {
+    // ISO week: Monday-anchored
+    const day = d.getUTCDay() === 0 ? 7 : d.getUTCDay(); // 1=Mon … 7=Sun
+    const monday = new Date(d);
+    monday.setUTCDate(d.getUTCDate() - day + 1);
+    return monday.toISOString().split("T")[0];
+  }
+  // monthly: "YYYY-MM"
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** One period back from a period-key string. */
+function prevPeriodKey(pk: string, frequency: string): string {
+  if (frequency === "daily") return offsetDate(pk, -1);
+  if (frequency === "weekly") return offsetDate(pk, -7);
+  // monthly: "YYYY-MM"
+  const [y, m] = pk.split("-").map(Number);
+  const pm = m === 1 ? 12 : m - 1;
+  const py = m === 1 ? y - 1 : y;
+  return `${py}-${String(pm).padStart(2, "0")}`;
+}
+
+/** One period forward from a period-key string. */
+function nextPeriodKey(pk: string, frequency: string): string {
+  if (frequency === "daily") return offsetDate(pk, 1);
+  if (frequency === "weekly") return offsetDate(pk, 7);
+  const [y, m] = pk.split("-").map(Number);
+  const nm = m === 12 ? 1 : m + 1;
+  const ny = m === 12 ? y + 1 : y;
+  return `${ny}-${String(nm).padStart(2, "0")}`;
+}
+
+function computeStreak(dates: string[], frequency: string): number {
+  if (dates.length === 0) return 0;
+
+  const todayStr = new Date().toISOString().split("T")[0];
+  const completedPeriods = new Set(dates.map(d => periodKey(d, frequency)));
+
+  const todayPeriod = periodKey(todayStr, frequency);
+  const prevPeriod = prevPeriodKey(todayPeriod, frequency);
+
+  const todayDone = completedPeriods.has(todayPeriod);
+  const prevDone  = completedPeriods.has(prevPeriod);
+
+  if (!todayDone && !prevDone) return 0;
+
+  let cursor = todayDone ? todayPeriod : prevPeriod;
+  let streak = 0;
+  let freezeUsed = false;
+
+  for (let i = 0; i < 3650; i++) {
+    if (completedPeriods.has(cursor)) {
+      streak++;
+    } else if (frequency === "daily" && !freezeUsed) {
+      freezeUsed = true; // consume freeze, don't increment
+    } else {
+      break;
+    }
+    cursor = prevPeriodKey(cursor, frequency);
+  }
+
+  return streak;
+}
+
+function computeLongestStreak(dates: string[], frequency: string): number {
+  if (dates.length === 0) return 0;
+  const periods = [...new Set(dates.map(d => periodKey(d, frequency)))].sort();
+  if (periods.length === 0) return 0;
+
+  let longest = 1;
+  let current = 1;
+  let freezeUsed = false;
+
+  for (let i = 1; i < periods.length; i++) {
+    const expected     = nextPeriodKey(periods[i - 1], frequency);
+    const onePastExpected = nextPeriodKey(expected, frequency);
+
+    if (periods[i] === expected) {
+      current++;
+      freezeUsed = false; // reset freeze availability on consecutive hit
+      longest = Math.max(longest, current);
+    } else if (frequency === "daily" && !freezeUsed && periods[i] === onePastExpected) {
+      current++;
+      freezeUsed = true;
+      longest = Math.max(longest, current);
+    } else {
+      current = 1;
+      freezeUsed = false;
+    }
+  }
+
+  return longest;
+}
+
+function offsetDate(dateStr: string, days: number): string {
+  const d = new Date(dateStr + "T00:00:00Z");
+  d.setUTCDate(d.getUTCDate() + days);
+  return d.toISOString().split("T")[0];
 }

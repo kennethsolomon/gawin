@@ -216,6 +216,10 @@ struct ProfileView: View {
         let remindersFailed = FetchDescriptor<Reminder>(predicate: #Predicate { $0.syncStatusRaw == failed })
         let rulesPending = FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == pending })
         let rulesFailed = FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == failed })
+        let habitsPending = FetchDescriptor<Habit>(predicate: #Predicate { $0.syncStatusRaw == pending })
+        let habitsFailed = FetchDescriptor<Habit>(predicate: #Predicate { $0.syncStatusRaw == failed })
+        let checkInsPending = FetchDescriptor<HabitCheckIn>(predicate: #Predicate { $0.syncStatusRaw == pending })
+        let checkInsFailed = FetchDescriptor<HabitCheckIn>(predicate: #Predicate { $0.syncStatusRaw == failed })
 
         pendingCount = (try? modelContext.fetchCount(tasksPending)) ?? 0
         pendingCount += (try? modelContext.fetchCount(projectsPending)) ?? 0
@@ -223,12 +227,16 @@ struct ProfileView: View {
         pendingCount += (try? modelContext.fetchCount(subtasksPending)) ?? 0
         pendingCount += (try? modelContext.fetchCount(remindersPending)) ?? 0
         pendingCount += (try? modelContext.fetchCount(rulesPending)) ?? 0
+        pendingCount += (try? modelContext.fetchCount(habitsPending)) ?? 0
+        pendingCount += (try? modelContext.fetchCount(checkInsPending)) ?? 0
         failedCount = (try? modelContext.fetchCount(tasksFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(projectsFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(labelsFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(subtasksFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(remindersFailed)) ?? 0
         failedCount += (try? modelContext.fetchCount(rulesFailed)) ?? 0
+        failedCount += (try? modelContext.fetchCount(habitsFailed)) ?? 0
+        failedCount += (try? modelContext.fetchCount(checkInsFailed)) ?? 0
     }
 
     private func retryFailed() {
@@ -252,6 +260,12 @@ struct ProfileView: View {
         }
         if let rules = try? modelContext.fetch(FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
             for rule in rules { rule.syncStatusRaw = pendingRaw }
+        }
+        if let habits = try? modelContext.fetch(FetchDescriptor<Habit>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            for habit in habits { habit.syncStatusRaw = pendingRaw }
+        }
+        if let checkIns = try? modelContext.fetch(FetchDescriptor<HabitCheckIn>(predicate: #Predicate { $0.syncStatusRaw == failed })) {
+            for checkIn in checkIns { checkIn.syncStatusRaw = pendingRaw }
         }
         try? modelContext.save()
         refreshSyncCounts()

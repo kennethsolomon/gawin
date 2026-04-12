@@ -5,6 +5,7 @@ enum AppTab: String, CaseIterable, Identifiable {
     case today = "Today"
     case upcoming = "Upcoming"
     case browse = "Browse"
+    case habits = "Habits"
     case insights = "Insights"
 
     var id: String { rawValue }
@@ -15,6 +16,7 @@ enum AppTab: String, CaseIterable, Identifiable {
         case .today: "calendar.circle"
         case .upcoming: "calendar"
         case .browse: "square.grid.2x2"
+        case .habits: "figure.walk.circle"
         case .insights: "chart.bar.fill"
         }
     }
