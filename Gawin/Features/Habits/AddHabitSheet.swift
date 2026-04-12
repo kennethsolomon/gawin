@@ -96,7 +96,7 @@ struct AddHabitSheet: View {
                 }
 
                 Section("Reminder") {
-                    Toggle("Daily Reminder", isOn: $enableReminder)
+                    Toggle("\(frequency.label) Reminder", isOn: $enableReminder)
                     if enableReminder {
                         DatePicker("Time", selection: $reminderTime, displayedComponents: .hourAndMinute)
                     }

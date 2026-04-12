@@ -686,7 +686,7 @@ export function createServer(): McpServer {
         .eq("user_id", GAWIN_USER_ID!)
         .is("deleted_at", null);
 
-      const { data: habitData } = await supabase.from("habits").select("frequency").eq("id", habit_id).single();
+      const { data: habitData } = await supabase.from("habits").select("frequency").eq("id", habit_id).eq("user_id", GAWIN_USER_ID!).single();
       const dates = (checkIns ?? []).map((ci: any) => ci.date as string);
       const streak = computeStreak(dates, habitData?.frequency ?? "daily");
 
@@ -726,11 +726,13 @@ export function createServer(): McpServer {
       const currentStreak = computeStreak(dates, habit.frequency);
       const longestStreak = computeLongestStreak(dates, habit.frequency);
 
-      // Completion rate: last 30 days
+      // Completion rate: last 30 days (denominator is frequency-aware)
       const thirtyDaysAgo = new Date();
       thirtyDaysAgo.setDate(thirtyDaysAgo.getDate() - 30);
-      const recentDates = dates.filter(d => d >= thirtyDaysAgo.toISOString().split("T")[0]);
-      const completionRate = Math.round((recentDates.length / 30) * 100);
+      const thirtyDaysAgoStr = thirtyDaysAgo.toISOString().split("T")[0];
+      const recentDates = dates.filter(d => d >= thirtyDaysAgoStr);
+      const expectedPeriods = habit.frequency === "daily" ? 30 : habit.frequency === "weekly" ? 4 : 1;
+      const completionRate = Math.min(100, Math.round((recentDates.length / expectedPeriods) * 100));
 
       const result = {
         id:             habit.id,
@@ -753,52 +755,101 @@ export function createServer(): McpServer {
 
 // ─── Streak helpers (mirrors HabitStreakEngine.swift logic) ──────────────────
 
+/** Canonical period key for a date string given frequency. */
+function periodKey(dateStr: string, frequency: string): string {
+  const d = new Date(dateStr + "T00:00:00Z");
+  if (frequency === "daily") return dateStr;
+  if (frequency === "weekly") {
+    // ISO week: Monday-anchored
+    const day = d.getUTCDay() === 0 ? 7 : d.getUTCDay(); // 1=Mon … 7=Sun
+    const monday = new Date(d);
+    monday.setUTCDate(d.getUTCDate() - day + 1);
+    return monday.toISOString().split("T")[0];
+  }
+  // monthly: "YYYY-MM"
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`;
+}
+
+/** One period back from a period-key string. */
+function prevPeriodKey(pk: string, frequency: string): string {
+  if (frequency === "daily") return offsetDate(pk, -1);
+  if (frequency === "weekly") return offsetDate(pk, -7);
+  // monthly: "YYYY-MM"
+  const [y, m] = pk.split("-").map(Number);
+  const pm = m === 1 ? 12 : m - 1;
+  const py = m === 1 ? y - 1 : y;
+  return `${py}-${String(pm).padStart(2, "0")}`;
+}
+
+/** One period forward from a period-key string. */
+function nextPeriodKey(pk: string, frequency: string): string {
+  if (frequency === "daily") return offsetDate(pk, 1);
+  if (frequency === "weekly") return offsetDate(pk, 7);
+  const [y, m] = pk.split("-").map(Number);
+  const nm = m === 12 ? 1 : m + 1;
+  const ny = m === 12 ? y + 1 : y;
+  return `${ny}-${String(nm).padStart(2, "0")}`;
+}
+
 function computeStreak(dates: string[], frequency: string): number {
   if (dates.length === 0) return 0;
 
   const todayStr = new Date().toISOString().split("T")[0];
-  const sorted = [...new Set(dates)].sort();
-  const completedSet = new Set(sorted);
+  const completedPeriods = new Set(dates.map(d => periodKey(d, frequency)));
 
-  const todayDone = completedSet.has(todayStr);
-  const yesterdayStr = offsetDate(todayStr, -1);
-  const yesterdayDone = completedSet.has(yesterdayStr);
+  const todayPeriod = periodKey(todayStr, frequency);
+  const prevPeriod = prevPeriodKey(todayPeriod, frequency);
 
-  if (!todayDone && !yesterdayDone) return 0;
+  const todayDone = completedPeriods.has(todayPeriod);
+  const prevDone  = completedPeriods.has(prevPeriod);
 
-  const startDate = todayDone ? todayStr : yesterdayStr;
+  if (!todayDone && !prevDone) return 0;
+
+  let cursor = todayDone ? todayPeriod : prevPeriod;
   let streak = 0;
   let freezeUsed = false;
-  let cursor = startDate;
 
   for (let i = 0; i < 3650; i++) {
-    if (completedSet.has(cursor)) {
+    if (completedPeriods.has(cursor)) {
       streak++;
     } else if (frequency === "daily" && !freezeUsed) {
-      freezeUsed = true;
+      freezeUsed = true; // consume freeze, don't increment
     } else {
       break;
     }
-    cursor = offsetDate(cursor, -1);
+    cursor = prevPeriodKey(cursor, frequency);
   }
 
   return streak;
 }
 
-function computeLongestStreak(dates: string[], _frequency: string): number {
+function computeLongestStreak(dates: string[], frequency: string): number {
   if (dates.length === 0) return 0;
-  const sorted = [...new Set(dates)].sort();
+  const periods = [...new Set(dates.map(d => periodKey(d, frequency)))].sort();
+  if (periods.length === 0) return 0;
+
   let longest = 1;
   let current = 1;
-  for (let i = 1; i < sorted.length; i++) {
-    const expected = offsetDate(sorted[i - 1], 1);
-    if (sorted[i] === expected) {
+  let freezeUsed = false;
+
+  for (let i = 1; i < periods.length; i++) {
+    const expected     = nextPeriodKey(periods[i - 1], frequency);
+    const onePastExpected = nextPeriodKey(expected, frequency);
+
+    if (periods[i] === expected) {
       current++;
+      freezeUsed = false; // reset freeze availability on consecutive hit
+      longest = Math.max(longest, current);
+    } else if (frequency === "daily" && !freezeUsed && periods[i] === onePastExpected) {
+      current++;
+      freezeUsed = true;
       longest = Math.max(longest, current);
     } else {
       current = 1;
+      freezeUsed = false;
     }
   }
+
   return longest;
 }
 

@@ -57,19 +57,25 @@ struct HabitStreakEngine {
         let sorted = periods.sorted()
         var longest = 1
         var current = 1
+        var freezeUsed = false
 
         for i in 1..<sorted.count {
             let prev = sorted[i - 1]
             let curr = sorted[i]
             let expected = nextPeriod(after: prev, frequency: frequency)
 
-            // Allow freeze: if curr is within 2 periods after prev, still contiguous
-            let onePastExpected = nextPeriod(after: expected, frequency: frequency)
-            if curr == expected || curr == onePastExpected {
+            if curr == expected {
                 current += 1
+                freezeUsed = false // reset freeze on consecutive hit
+                longest = max(longest, current)
+            } else if frequency == .daily && !freezeUsed && curr == nextPeriod(after: expected, frequency: frequency) {
+                // Gap of exactly 1 day — consume freeze
+                current += 1
+                freezeUsed = true
                 longest = max(longest, current)
             } else {
                 current = 1
+                freezeUsed = false
             }
         }
 
