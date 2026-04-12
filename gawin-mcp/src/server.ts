@@ -25,6 +25,28 @@ const priorityMap: Record<string, number> = {
   none: 0, low: 1, medium: 2, high: 3, urgent: 4,
 };
 
+/** Return UTC instants for start/end of "today" in the given IANA timezone. */
+function todayRangeUTC(tz: string): { startOfDay: Date; endOfDay: Date } {
+  const now = new Date();
+  // "en-CA" locale gives YYYY-MM-DD
+  const dateStr = now.toLocaleDateString("en-CA", { timeZone: tz });
+
+  // Extract UTC offset for this timezone at this moment
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    timeZoneName: "shortOffset",
+  }).formatToParts(now);
+  const tzToken = parts.find((p) => p.type === "timeZoneName")?.value ?? "GMT";
+  const match = tzToken.match(/GMT([+-]?\d+)(?::(\d+))?/);
+  const offsetH = match ? parseInt(match[1]) : 0;
+  const offsetM = match ? parseInt(match[2] ?? "0") : 0;
+  const offsetMs = (offsetH * 60 + (offsetH >= 0 ? offsetM : -offsetM)) * 60_000;
+
+  const startOfDay = new Date(new Date(dateStr + "T00:00:00.000Z").getTime() - offsetMs);
+  const endOfDay = new Date(startOfDay.getTime() + 86_400_000);
+  return { startOfDay, endOfDay };
+}
+
 export function createServer(): McpServer {
   const server = new McpServer({ name: "gawin", version: "2.0.0" });
 
@@ -38,9 +60,11 @@ export function createServer(): McpServer {
       completed: z.boolean().optional().describe("Filter by completion status (default: false)"),
       overdue:   z.boolean().optional().describe("Show only overdue tasks"),
       today:     z.boolean().optional().describe("Show only today's tasks"),
+      upcoming:  z.boolean().optional().describe("Show tasks due from today onward (today + future)"),
+      timezone:  z.string().optional().describe("IANA timezone for date filtering (default: Asia/Manila)"),
       limit:     z.number().optional().describe("Max number of tasks to return (default: 50)"),
     },
-    async ({ project, completed, overdue, today, limit }) => {
+    async ({ project, completed, overdue, today, upcoming, timezone, limit }) => {
       let query = supabase
         .from("tasks")
         .select("*, projects(name, color_hex, icon)")
@@ -56,15 +80,21 @@ export function createServer(): McpServer {
         if (proj) query = query.eq("project_id", proj.id);
       }
 
+      const tz = timezone ?? "Asia/Manila";
+
       if (overdue) {
-        const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
+        const { startOfDay } = todayRangeUTC(tz);
         query = query.not("due_date", "is", null).lt("due_date", startOfDay.toISOString());
       }
 
       if (today) {
-        const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-        const endOfDay   = new Date(startOfDay); endOfDay.setDate(endOfDay.getDate() + 1);
+        const { startOfDay, endOfDay } = todayRangeUTC(tz);
         query = query.gte("due_date", startOfDay.toISOString()).lt("due_date", endOfDay.toISOString());
+      }
+
+      if (upcoming) {
+        const { startOfDay } = todayRangeUTC(tz);
+        query = query.not("due_date", "is", null).gte("due_date", startOfDay.toISOString());
       }
 
       const { data, error } = await query;
@@ -272,10 +302,11 @@ export function createServer(): McpServer {
   server.tool(
     "get_summary",
     "Get a summary of tasks — counts for inbox, today, overdue, and by project",
-    {},
-    async () => {
-      const startOfDay = new Date(); startOfDay.setHours(0, 0, 0, 0);
-      const endOfDay   = new Date(startOfDay); endOfDay.setDate(endOfDay.getDate() + 1);
+    {
+      timezone: z.string().optional().describe("IANA timezone for date calculations (default: Asia/Manila)"),
+    },
+    async ({ timezone }) => {
+      const { startOfDay, endOfDay } = todayRangeUTC(timezone ?? "Asia/Manila");
 
       const base = () => supabase.from("tasks").select("*", { count: "exact", head: true }).eq("user_id", GAWIN_USER_ID!);
 
