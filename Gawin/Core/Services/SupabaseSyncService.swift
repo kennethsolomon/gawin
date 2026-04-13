@@ -201,6 +201,8 @@ final class SupabaseSyncService {
         try await pullRemindersLWW(since: since)
         try await pullRecurringRulesLWW(since: since)
 
+        try await repairOrphanedTaskProjects()
+
         return serverTime
     }
 
@@ -430,6 +432,36 @@ final class SupabaseSyncService {
             guard let sid = label.supabaseId else { return false }
             return !remoteLabelIds.contains(sid)
         }
+    }
+
+    // MARK: - Repair Orphaned Task-Project Relationships
+
+    /// Detects tasks that lost their project link locally (e.g. after project tombstone + restore)
+    /// and batch-fetches their remote project_id to re-link them.
+    private func repairOrphanedTaskProjects() async throws {
+        let allTasks = try modelContext.fetch(FetchDescriptor<GawinTask>())
+        let orphaned = allTasks.filter { $0.project == nil && !$0.isInbox && $0.deletedAt == nil && $0.supabaseId != nil }
+        guard !orphaned.isEmpty else { return }
+
+        let orphanedIds = orphaned.compactMap { $0.supabaseId!.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) }
+        let idFilter = orphanedIds.joined(separator: ",")
+        let data = try await request(path: "tasks?id=in.(\(idFilter))&select=id,project_id&deleted_at=is.null", method: "GET")
+        let rows = (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]]) ?? []
+
+        let projects = try modelContext.fetch(FetchDescriptor<Project>())
+        let projectById = Dictionary(uniqueKeysWithValues: projects.compactMap { p in p.supabaseId.map { ($0, p) } })
+        let orphanedById = Dictionary(uniqueKeysWithValues: orphaned.compactMap { t in t.supabaseId.map { ($0, t) } })
+
+        for row in rows {
+            guard let id = row["id"] as? String,
+                  let pid = row["project_id"] as? String,
+                  let project = projectById[pid],
+                  let task = orphanedById[id] else { continue }
+            task.project = project
+            task.isInbox = false
+            appliedRemoteChanges += 1
+        }
+        if !orphaned.isEmpty { try modelContext.save() }
     }
 
     // MARK: - Pull Subtasks (LWW)

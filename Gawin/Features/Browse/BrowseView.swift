@@ -3,6 +3,7 @@ import SwiftUI
 
 struct BrowseView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(UndoToastManager.self) private var undoToastManager
     @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.sortOrder) private var projects: [Project]
     @Query(filter: #Predicate<TaskLabel> { $0.isFavorite && $0.deletedAt == nil }, sort: \TaskLabel.name)
     private var favoriteLabels: [TaskLabel]
@@ -111,9 +112,7 @@ struct BrowseView: View {
                         .swipeActions(edge: .trailing) {
                             if project.isLocked != true {
                                 Button(role: .destructive) {
-                                    project.deletedAt = .now
-                                    project.syncStatus = .pending
-                                    try? modelContext.save()
+                                    deleteProject(project)
                                 } label: {
                                     SwiftUI.Label("Delete", systemImage: "trash")
                                 }
@@ -214,9 +213,7 @@ struct BrowseView: View {
                     .swipeActions(edge: .trailing) {
                         if project.isLocked != true {
                             Button(role: .destructive) {
-                                project.deletedAt = .now
-                                project.syncStatus = .pending
-                                try? modelContext.save()
+                                deleteProject(project)
                             } label: {
                                 SwiftUI.Label("Delete", systemImage: "trash")
                             }
@@ -300,6 +297,18 @@ struct BrowseView: View {
             project.sortOrder = index
         }
         try? modelContext.save()
+    }
+
+    private func deleteProject(_ project: Project) {
+        project.deletedAt = .now
+        project.syncStatus = .pending
+        try? modelContext.save()
+        undoToastManager.show(type: .deletedProject, taskTitle: project.name) {
+            project.deletedAt = nil
+            project.syncStatus = .pending
+            project.updatedAt = .now
+            try? modelContext.save()
+        }
     }
 
     private func exportData() {

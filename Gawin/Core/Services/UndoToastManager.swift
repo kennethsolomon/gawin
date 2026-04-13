@@ -6,6 +6,7 @@ final class UndoToastManager {
     enum ActionType: Equatable {
         case completed
         case deleted
+        case deletedProject
     }
 
     private var dismissTask: Task<Void, Never>?
@@ -19,6 +20,7 @@ final class UndoToastManager {
         switch actionType {
         case .completed: "Task completed"
         case .deleted: "Task deleted"
+        case .deletedProject: "Project deleted"
         case nil: ""
         }
     }
