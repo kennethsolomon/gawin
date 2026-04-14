@@ -1,5 +1,26 @@
 # Progress Log
 
+## 2026-04-14 — Recurrence CRUD + Subtask Carry-Forward
+
+### Implementation — BUILD SUCCEEDED
+
+**Wave 1 — Model changes:**
+- `Gawin/Core/Models/Subtask.swift` — added `var isRecurring: Bool?`
+- `Gawin/Core/Models/GawinTask.swift` — added `@Relationship(deleteRule: .cascade) var nextSpawnRule: RecurringRule?`
+
+**Wave 2 — New file:**
+- `Gawin/Features/AddTask/RecurrenceEditorSheet.swift` — standalone recurrence editor (no date binding); confirmationDialog for "This and all future tasks" / "This task only"; Remove Recurrence destructive button
+
+**Wave 3 — TaskDetailView:**
+- `Gawin/Features/TaskDetail/TaskDetailView.swift` — always-show `recurrenceSection`; Add/Edit/Remove wiring; saveRecurrence/removeRecurrence helpers; subtask recurring toggle (loop icon)
+
+**Wave 4 — TaskCompletionService:**
+- `Gawin/Core/Services/TaskCompletionService.swift` — `spawnNextRecurrence` now uses `nextSpawnRule ?? recurringRule`; clones subtasks where `isRecurring != false`; clears `nextSpawnRule` after use
+
+**Fix:** ran `xcodegen generate` — new RecurrenceEditorSheet.swift wasn't in .xcodeproj until regenerated
+
+`xcodebuild` → **BUILD SUCCEEDED**
+
 ## 2026-03-30 — Speech-to-Text Input for AddTaskSheet
 
 ### Implementation — BUILD SUCCEEDED, 97/97 TESTS PASSED
@@ -1081,3 +1102,31 @@ gawin-mcp/migrations/003_sync_completeness.sql (new)
 ### [2026-04-13 08:32:09] Session ended
 - Branch: main
 - Commits this session: 2
+
+### [2026-04-14 07:44:25] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-04-14 07:48:48] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-04-14 07:51:26] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-04-14 07:54:55] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-04-14 07:57:33] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-04-14 08:02:15] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-04-14 08:14:19] Session ended
+- Branch: main
+- Commits this session: 0

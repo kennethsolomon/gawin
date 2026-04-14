@@ -17,6 +17,8 @@ struct TaskDetailView: View {
     @State private var showFocusTimer = false
     @State private var selectedPhotoItem: PhotosPickerItem?
     @State private var showFilePicker = false
+    @State private var showRecurrenceEditor = false
+    @State private var showRemoveRecurrenceAlert = false
 
     var body: some View {
         Form {
@@ -48,16 +50,7 @@ struct TaskDetailView: View {
 
             attachmentsSection
 
-            if task.recurringRule != nil {
-                Section("Recurrence") {
-                    if let rule = task.recurringRule {
-                        HStack {
-                            Image(systemName: "repeat")
-                            Text(describeRule(rule))
-                        }
-                    }
-                }
-            }
+            recurrenceSection
 
             activityLogSection
 
@@ -131,6 +124,17 @@ struct TaskDetailView: View {
                     modelContext.insert(attachment)
                 }
             }
+        }
+        .sheet(isPresented: $showRecurrenceEditor) {
+            RecurrenceEditorSheet(current: task.recurringRule) { selection, applyToFuture in
+                saveRecurrence(selection: selection, applyToFuture: applyToFuture)
+            }
+        }
+        .alert("Remove Recurrence", isPresented: $showRemoveRecurrenceAlert) {
+            Button("Remove", role: .destructive) { removeRecurrence() }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The recurrence rule will be removed from this task.")
         }
     }
 
@@ -218,6 +222,16 @@ struct TaskDetailView: View {
                         .foregroundStyle(subtask.isCompleted ? .secondary : .primary)
 
                     Spacer()
+
+                    Button {
+                        subtask.isRecurring = subtask.isRecurring == false ? nil : false
+                    } label: {
+                        Image(systemName: subtask.isRecurring == false ? "repeat.circle" : "repeat.circle.fill")
+                            .foregroundStyle(subtask.isRecurring == false ? Color.secondary : Color.accentColor)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(subtask.isRecurring == false ? "Include in future recurrences" : "Exclude from future recurrences")
+                    .opacity(task.recurringRule != nil ? 1 : 0)
                 }
             }
             .onDelete { offsets in
@@ -538,6 +552,90 @@ struct TaskDetailView: View {
         copy.labels = task.labels
         modelContext.insert(copy)
         HapticManager.taskAdded()
+    }
+
+    // MARK: - Recurrence
+
+    @ViewBuilder
+    private var recurrenceSection: some View {
+        Section("Recurrence") {
+            if let rule = task.recurringRule {
+                HStack {
+                    Image(systemName: "repeat")
+                    Text(describeRule(rule))
+                    Spacer()
+                    Button {
+                        showRecurrenceEditor = true
+                    } label: {
+                        Image(systemName: "pencil")
+                            .foregroundStyle(Color.accentColor)
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Button(role: .destructive) {
+                    showRemoveRecurrenceAlert = true
+                } label: {
+                    SwiftUI.Label("Remove Recurrence", systemImage: "xmark.circle")
+                }
+            } else {
+                Button {
+                    showRecurrenceEditor = true
+                } label: {
+                    SwiftUI.Label("Add Recurrence", systemImage: "repeat")
+                        .foregroundStyle(Color.accentColor)
+                }
+            }
+        }
+    }
+
+    private func saveRecurrence(selection: SelectedRecurrence?, applyToFuture: Bool) {
+        if selection == nil {
+            removeRecurrence()
+            return
+        }
+        guard let selection else { return }
+
+        if let existing = task.recurringRule {
+            if !applyToFuture {
+                // Snapshot current (old) rule for next spawn
+                let snapshot = RecurringRule(
+                    frequency: existing.frequency,
+                    interval: existing.interval,
+                    daysOfWeek: existing.daysOfWeek,
+                    endDate: existing.endDate
+                )
+                modelContext.insert(snapshot)
+                task.nextSpawnRule = snapshot
+            } else {
+                task.nextSpawnRule = nil
+            }
+            existing.frequency = selection.frequency
+            existing.daysOfWeek = selection.daysOfWeek
+            existing.syncStatus = .pending
+            existing.updatedAt = .now
+        } else {
+            let rule = RecurringRule(
+                frequency: selection.frequency,
+                daysOfWeek: selection.daysOfWeek
+            )
+            modelContext.insert(rule)
+            task.recurringRule = rule
+        }
+
+        task.syncStatus = .pending
+        task.updatedAt = .now
+        try? modelContext.save()
+    }
+
+    private func removeRecurrence() {
+        guard let rule = task.recurringRule else { return }
+        rule.deletedAt = .now
+        rule.syncStatus = .pending
+        task.recurringRule = nil
+        task.syncStatus = .pending
+        task.updatedAt = .now
+        try? modelContext.save()
     }
 
     private func describeRule(_ rule: RecurringRule) -> String {

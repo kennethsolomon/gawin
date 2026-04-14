@@ -78,9 +78,10 @@ final class TaskCompletionService {
     // MARK: - Recurrence
 
     private func spawnNextRecurrence(for task: GawinTask) {
-        guard let rule = task.recurringRule,
+        let spawnRule = task.nextSpawnRule ?? task.recurringRule
+        guard let spawnRule,
               let dueDate = task.dueDate,
-              let nextDate = recurrenceEngine.nextOccurrence(rule: rule, after: dueDate) else { return }
+              let nextDate = recurrenceEngine.nextOccurrence(rule: spawnRule, after: dueDate) else { return }
 
         let newTask = GawinTask(
             title: task.title,
@@ -92,15 +93,26 @@ final class TaskCompletionService {
         newTask.project = task.project
         newTask.labels = task.labels
 
+        // Clone subtasks where isRecurring != false (nil = carry forward by default)
+        for sub in task.subtasks where sub.isRecurring != false {
+            let clone = Subtask(title: sub.title, sortOrder: sub.sortOrder)
+            clone.isRecurring = sub.isRecurring
+            newTask.subtasks.append(clone)
+            modelContext.insert(clone)
+        }
+
         let newRule = RecurringRule(
-            frequency: rule.frequency,
-            interval: rule.interval,
-            daysOfWeek: rule.daysOfWeek,
-            endDate: rule.endDate
+            frequency: spawnRule.frequency,
+            interval: spawnRule.interval,
+            daysOfWeek: spawnRule.daysOfWeek,
+            endDate: spawnRule.endDate
         )
         newTask.recurringRule = newRule
         modelContext.insert(newRule)
         modelContext.insert(newTask)
+
+        // Consume nextSpawnRule once — clear after use
+        task.nextSpawnRule = nil
     }
 
     // MARK: - Badge Count

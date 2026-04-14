@@ -1,5 +1,34 @@
 # Findings
 
+## Feature: Recurrence CRUD + Subtask Carry-Forward — 2026-04-14
+
+**Problem:** TaskDetailView hides the recurrence section when no rule was set at creation. Existing recurring tasks have no edit UI. Spawned task occurrences don't clone subtasks. No UX confirmation when recurrence changes affect future tasks.
+
+**Chosen approach:** Approach A — Extract `RecurrenceEditorSheet` (no date binding), wire into TaskDetailView for full CRUD. Add `nextSpawnRule: RecurringRule?` to `GawinTask` for "This task only" branching. Add `isRecurring: Bool?` to `Subtask` for per-subtask carry-forward control.
+
+**Key decisions:**
+- Always render `Section("Recurrence")` in TaskDetailView — "Add" when nil, description + Edit/Remove when set
+- `RecurrenceEditorSheet`: standalone sheet reusing `SelectedRecurrence` type and weekday picker from `DateRecurrenceSheet`
+- Save action sheet: "This and all future tasks" (default) vs "This task only" (stores old rule in `nextSpawnRule`)
+- `spawnNextRecurrence` consumes `nextSpawnRule` once (then clears it), otherwise clones `recurringRule`
+- `spawnNextRecurrence` clones subtasks where `isRecurring != false` (nil = carry forward by default)
+- Subtask rows: loop icon toggle for `isRecurring` flag
+- "Remove Recurrence": alert → soft-delete `RecurringRule` (`deletedAt = .now`, `syncStatus = .pending`)
+- All new SwiftData fields are `Optional` (migration safety per lessons.md)
+
+**New SwiftData fields (both Optional):**
+- `GawinTask.nextSpawnRule: RecurringRule?` — stores old rule snapshot for "this task only" spawn
+- `Subtask.isRecurring: Bool?` — nil/true = carry forward; false = one-time subtask
+
+**Files:**
+1. `Gawin/Features/AddTask/RecurrenceEditorSheet.swift` — new standalone recurrence editor
+2. `Gawin/Features/TaskDetail/TaskDetailView.swift` — always-show section, CRUD wiring, subtask loop icons
+3. `Gawin/Core/Services/TaskCompletionService.swift` — clone subtasks, consume nextSpawnRule
+4. `Gawin/Core/Models/Subtask.swift` — add `isRecurring: Bool?`
+5. `Gawin/Core/Models/GawinTask.swift` — add `nextSpawnRule: RecurringRule?` relationship
+
+**Open questions:** None.
+
 ## Feature: Speech-to-Text Input — 2026-03-30
 
 **Problem:** Users must type every task. Voice input lets them capture tasks hands-free (driving, cooking, walking) and feeds directly into the smart parsing pipeline.

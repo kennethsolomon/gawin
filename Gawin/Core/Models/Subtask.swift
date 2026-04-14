@@ -11,6 +11,7 @@ final class Subtask {
     var syncStatusRaw: String?
     var updatedAt: Date?
     var deletedAt: Date?
+    var isRecurring: Bool?
 
     var syncStatus: SyncStatus {
         get { syncStatusRaw.flatMap(SyncStatus.init) ?? .pending }

@@ -36,6 +36,9 @@ final class GawinTask {
     var recurringRule: RecurringRule?
 
     @Relationship(deleteRule: .cascade)
+    var nextSpawnRule: RecurringRule?
+
+    @Relationship(deleteRule: .cascade)
     var attachments: [Attachment]
 
     @Relationship(deleteRule: .cascade)

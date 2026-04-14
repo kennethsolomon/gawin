@@ -1,117 +1,98 @@
-# Investigation: Undo Button
+# Investigation: Recurrence UI in TaskDetailView
 
-**Date:** 2026-04-12
-**Scope:** Map existing task completion and deletion flows, existing toast/feedback UI, and where an undo mechanism can hook in
+**Date:** 2026-04-14
+**Scope:** Recurrence display/edit in task detail, and "update future occurrences" capability
 **Status:** complete
 
 ---
 
 ## Entry Points
 
-### Task Completion
-
 | Type | Name | File | Handler |
 |------|------|------|---------|
-| Swipe (.leading) | "Done" | `Features/Inbox/InboxView.swift:52-59` | `completionService?.completeTask(task)` |
-| Swipe (.trailing) | "Done" | `Features/Today/TodayView.swift:143-146,177-180` | `completionService?.completeTask(task)` |
-| Swipe (.leading) | "Done" | `Features/Upcoming/UpcomingView.swift:88-95,132-139` | `completionService?.completeTask(task)` |
-| Button (circle tap) | CheckButton | `Core/Components/TaskRowView.swift:11-26` | `onComplete?()` (callback) |
-| Form button | "Mark Complete" | `Features/TaskDetail/TaskDetailView.swift:74-82` | `completionService?.toggleCompletion(task)` |
-| Toolbar | "Complete" (bulk) | `Features/Inbox/InboxView.swift:111-116` | per-task `completeTask()` |
-| Toolbar | "Complete" (bulk) | `Features/Today/TodayView.swift:94-96` | per-task `completeTask()` |
-| Swipe (.leading) | "Undo" | `Features/Browse/CompletedTasksView.swift:69-76` | `completionService?.uncompleteTask(task)` |
-
-### Task Deletion
-
-| Type | Name | File | Handler |
-|------|------|------|---------|
-| Swipe (.trailing) | "Delete" | `Features/Inbox/InboxView.swift:45-51` | `deleteTask(task)` (local view method) |
-| Swipe (.trailing) | "Delete" | `Features/Today/TodayView.swift:147-151,181-185` | `deleteTask(task)` (local view method) |
-| Swipe (.trailing) | "Delete" | `Features/Upcoming/UpcomingView.swift:81-87,125-131` | `deleteTask(task)` (local view method) |
-| Swipe (.trailing) | "Delete" | `Features/Browse/CompletedTasksView.swift:77-83` | `completionService?.deleteTask(task)` |
-| Toolbar | "Delete" (bulk) | `Features/Inbox/InboxView.swift:129-134` | `deleteSelected()` |
-| Toolbar | "Delete" (bulk) | `Features/Today/TodayView.swift:104-107` | `deleteSelected()` |
+| View | `TaskDetailView` | `Gawin/Features/TaskDetail/TaskDetailView.swift:51` | Recurrence section (conditional on `task.recurringRule != nil`) |
+| Sheet | `DateRecurrenceSheet` | `Gawin/Features/AddTask/DateRecurrenceSheet.swift` | Recurrence picker during task creation only |
+| View | `AddTaskSheet` | `Gawin/Features/AddTask/AddTaskSheet.swift:584` | Creates RecurringRule on save |
+| Service | `TaskCompletionService.spawnNextRecurrence` | `Gawin/Core/Services/TaskCompletionService.swift:80` | Clones rule into new task on completion |
 
 ---
 
 ## Data Model
 
-| Field | File | Notes |
-|-------|------|-------|
-| `isCompleted: Bool` | `Core/Models/GawinTask.swift:12` | Completion flag |
-| `completedAt: Date?` | `Core/Models/GawinTask.swift:10` | Set on complete, nil on uncomplete |
-| `deletedAt: Date?` | `Core/Models/GawinTask.swift:19` | Soft-delete tombstone |
-| `syncStatus` | `Core/Models/GawinTask.swift:21-24` | .pending / .synced / .failed |
-| `updatedAt: Date?` | `Core/Models/GawinTask.swift:18` | Updated on every state change |
+| Model | File | Key fields | Relationships |
+|-------|------|-----------|---------------|
+| `RecurringRule` | `Gawin/Core/Models/RecurringRule.swift` | `frequency`, `interval`, `daysOfWeek: [Int]`, `endDate?`, `supabaseId?`, `syncStatusRaw?`, `updatedAt?`, `deletedAt?` | `task: GawinTask?` (inverse, one-to-one) |
+| `GawinTask` | `Gawin/Core/Models/GawinTask.swift` | `recurringRule: RecurringRule?` | cascade delete |
 
----
+### RecurrenceFrequency enum
+`daily` | `weekly` | `monthly` | `yearly`
 
-## Service Layer
+### Key architectural fact — lazy spawn model
+`spawnNextRecurrence` (called on task completion) creates **one** new `GawinTask` + **one** new `RecurringRule` (a full clone). There is **no chain ID**, no parent task reference, no template. Future task instances don't exist in the DB until the current task is marked complete. This means:
 
-**`TaskCompletionService.swift`** — All state mutations go through this class.
-
-| Method | State Changes | Calls triggerSync? | File:line |
-|--------|--------------|-------------------|-----------|
-| `completeTask()` | `isCompleted=true`, `completedAt=.now`, `syncStatus=.pending`, `updatedAt=.now` | YES (immediately) | :17-33 |
-| `uncompleteTask()` | `isCompleted=false`, `completedAt=nil`, `syncStatus=.pending`, `updatedAt=.now` | YES (immediately) | :37-49 |
-| `deleteTask()` | `deletedAt=.now`, `updatedAt=.now`, `syncStatus=.pending` | **NO** (callers save) | :63-70 |
-
-**Critical:** `completeTask()` calls `triggerSync()` immediately after completion (line 32). Undo-complete still works post-sync because `uncompleteTask()` sends a new update to Supabase (not a reversal, just a new write). `deleteTask()` does NOT call `triggerSync()` — callers set `deletedAt` and save, sync fires later via the periodic 15s poller or app re-foreground. There is a soft-delete window.
-
----
-
-## Existing Feedback UI
-
-**Sync toast** — `GawinApp.swift:79-104` — This is a PERFECT template to reuse:
-- Capsule shape, `.ultraThinMaterial` background, shadow
-- `.move(edge: .top).combined(with: .opacity)` transition
-- Spring animation in, easeOut animation out
-- Auto-dismisses after 3 seconds via `Task.sleep`
-- Positioned at the top of the screen via `ZStack(alignment: .top)`
-
-No existing undo/action toast. No UndoManager anywhere in the codebase.
+> Editing a task's `recurringRule` IS effectively "update this and all future occurrences" — the next occurrence hasn't been spawned yet, and when it is, it clones the current (now-updated) rule.
 
 ---
 
 ## Existing Tests
 
-No tests for task completion or deletion found. `GawinTests/` contains 7 files (parser, export, insights, speech, polish, intents, datepill) — none cover completion/deletion.
+| Layer | File | Style | Notes |
+|-------|------|-------|-------|
+| Unit | `GawinTests/TaskInputParserNLPTests.swift` | XCTest | NLP parsing only — "everyday" keyword |
+
+No tests for `RecurrenceEngine`, `TaskCompletionService.spawnNextRecurrence`, or TaskDetailView recurrence UI.
 
 ---
 
 ## Load-Bearing Files Read
 
-- `Core/Services/TaskCompletionService.swift` — owns all state transitions
-- `GawinApp.swift` — sync toast pattern (lines 79-104) is the reuse target
-- `Core/Components/TaskRowView.swift` — shared row, `onComplete` callback
-- `Features/Browse/CompletedTasksView.swift` — already has "Undo" swipe for uncomplete
-- `Core/Models/GawinTask.swift` — no undo/snapshot fields; soft-delete via `deletedAt`
+- `TaskDetailView.swift:51-60` — Recurrence section guarded by `if task.recurringRule != nil`; read-only text, no edit button
+- `DateRecurrenceSheet.swift` — Full recurrence editor (toggle + frequency picker + weekday picker); only used from `AddTaskSheet`
+- `TaskCompletionService.swift:80-104` — `spawnNextRecurrence` clones the entire rule; no chain link
+- `tasks/lessons.md` — SwiftData migration warning: new non-optional properties crash on existing rows
+
+---
+
+## Gaps Found
+
+### Gap 1 — Recurrence section hidden when rule is nil (Issue 1)
+`TaskDetailView.swift:51`: `if task.recurringRule != nil { Section("Recurrence") { ... } }`
+
+Tasks created without recurrence never show this section. User has no way to add recurrence after creation.
+
+**Fix needed:** Always render the section. When `recurringRule == nil`, show an "Add" button row. Tapping opens a recurrence editor sheet.
+
+### Gap 2 — No edit UI for existing recurrence (Issue 2)
+The section only renders `Text(describeRule(rule))` — no edit button, no action. `DateRecurrenceSheet` (the only recurrence editor) is tightly coupled to `AddTaskSheet` and requires `@Binding var selectedDate: Date?` — it can't be reused standalone for edit-only use.
+
+**Fix needed:** A standalone `RecurrenceEditorSheet` that doesn't require a date binding. Add an edit button to the recurrence row in `TaskDetailView`. On save, update `task.recurringRule` fields + set `syncStatus = .pending` + `updatedAt = .now`.
+
+### Gap 3 — "Update future occurrences" UX expectation vs. reality
+The user expects an explicit "apply to future" confirmation. In reality (lazy spawn model), editing the current task's rule IS already "update all future" — but there's no UI copy explaining this. The edit sheet should include a label: *"Changes apply to this task and all future occurrences"* so user intent is confirmed without a dialog.
 
 ---
 
 ## God Nodes
 
-- `TaskCompletionService.swift` — all 4+ list views depend on it; undo must go through this service
-- `GawinApp.swift` — hosts the sync toast pattern; a global undo toast manager fits here
+- `TaskCompletionService.swift` — owns completion + spawn; changes here affect recurrence chain creation
+- `RecurringRule.swift` — model used by everything recurrence-related; adding fields requires migration care (see lessons.md)
+- `DateRecurrenceSheet.swift` — only existing recurrence editor; must be refactored or its recurrence section extracted
+
+---
+
+## Prior Decisions Referenced
+
+- `tasks/lessons.md` [2026-03-25]: Non-optional new SwiftData properties crash on existing rows — any new fields on `RecurringRule` must be `Optional`
 
 ---
 
 ## Unknowns / Open Questions
 
-1. **Should undo-delete delay the sync trigger?** `deleteTask()` doesn't call `triggerSync()` so there is a window, but the 15s periodic poller will eventually fire. If we show a 3s undo toast and cancel the pending sync for that task, undo is safe. If we let sync fire before the user taps Undo, we'd need to re-create the task (more complex). → Simplest: cancel pending sync for the task during the undo window, then trigger on dismiss.
-2. **Bottom vs top toast placement?** The sync toast is at `.top`. An undo toast with a button should be at `.bottom` (above the tab bar) for thumb reach — no collision with sync toast.
-3. **Bulk actions** — completing/deleting multiple selected tasks. Undo-bulk would be "undo all N"? Simpler to exclude bulk undo in v1.
+1. Should the "Add Recurrence" action in task detail also prompt to set/update the due date? (RecurrenceEngine requires `dueDate` to spawn the next occurrence.)
+2. If a task has recurrence but no `dueDate`, `spawnNextRecurrence` silently no-ops. Should the editor warn the user?
 
 ---
 
-## Suggested Questions
+## Entry Points for the Brainstorm
 
-1. How does the sync toast avoid conflicting with the undo toast if both fire in quick succession? (Placement: top vs bottom solves this.)
-2. Do we want undo for both complete AND delete, or just delete?
-3. Should the undo toast be a shared environment object (one instance, dequeued) or per-view state?
-
----
-
-## Entry Point for Brainstorm
-
-The sync toast in `GawinApp.swift:79-104` is the exact visual pattern to clone for an undo toast. The key architectural decision is: **single global `UndoToastManager` in the environment (mirrors how `syncToastView` lives in GawinApp) vs. local state in each list view**. Global is simpler — one ZStack, one dismiss timer, works across all 4 list views without per-view wiring.
+The simplest correct approach: extract `DateRecurrenceSheet`'s `recurrenceSection` into a new `RecurrenceEditorSheet` (no date binding), then wire it into `TaskDetailView` for both add and edit flows. No model changes needed — the lazy spawn model makes "update all future" free.

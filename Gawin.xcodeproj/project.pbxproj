@@ -70,6 +70,7 @@
 		76FAAC8D975762B48A08505D /* AutocompleteOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = D3553C2EB8C1B187D0FE73F3 /* AutocompleteOverlay.swift */; };
 		797C8BA47FAD9DC5C4AD6219 /* AuthStateManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 09DDD781F51BECC4DDD5B935 /* AuthStateManager.swift */; };
 		7D90C4446BDE28DFEC13FC06 /* KeyboardObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = F90050681ECBB628E359FD99 /* KeyboardObserver.swift */; };
+		7D9E64F328325A083FE9EA97 /* RecurrenceEditorSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B151329772146F3A6C6E4C5 /* RecurrenceEditorSheet.swift */; };
 		7DDDA894053C19C3D6D36615 /* SyncStatus.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7215796D4496FDF8A507EF69 /* SyncStatus.swift */; };
 		7FB1256CCCE28DF38C49EBB5 /* LockScreenWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3AD174C184F4EEE9164C5145 /* LockScreenWidget.swift */; };
 		809926638071AFE2D5DDDF0A /* TodayWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 287C01A0B68EA73060082632 /* TodayWidget.swift */; };
@@ -240,6 +241,7 @@
 		76D8A270945FF836EAF079C9 /* ActivityLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ActivityLog.swift; sourceTree = "<group>"; };
 		76E07DE5D9F1A92BA7A9570C /* SupabaseSyncService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SupabaseSyncService.swift; sourceTree = "<group>"; };
 		7AE89EC40C1763560B460793 /* TokenDetector.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TokenDetector.swift; sourceTree = "<group>"; };
+		7B151329772146F3A6C6E4C5 /* RecurrenceEditorSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RecurrenceEditorSheet.swift; sourceTree = "<group>"; };
 		7ECF43E983949CF70894F1F5 /* Date+Extensions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "Date+Extensions.swift"; sourceTree = "<group>"; };
 		82018DF7F93A8E02DE115F9A /* TaskSortOption.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskSortOption.swift; sourceTree = "<group>"; };
 		82640601F8900BEE21CC628F /* AddFilterSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AddFilterSheet.swift; sourceTree = "<group>"; };
@@ -437,6 +439,7 @@
 				D3553C2EB8C1B187D0FE73F3 /* AutocompleteOverlay.swift */,
 				5633F6ED56528B9BF03B01EB /* DateRecurrenceSheet.swift */,
 				944E6156CF886F7A3A369828 /* ParsedMetadataView.swift */,
+				7B151329772146F3A6C6E4C5 /* RecurrenceEditorSheet.swift */,
 			);
 			path = AddTask;
 			sourceTree = "<group>";
@@ -934,6 +937,7 @@
 				AD4F2D1523A9B73FED634607 /* Project.swift in Sources */,
 				BBDEB345CBCB98A577E0E07D /* ProjectBadge.swift in Sources */,
 				93822FA6E85B17C2812A4201 /* ProjectDetailView.swift in Sources */,
+				7D9E64F328325A083FE9EA97 /* RecurrenceEditorSheet.swift in Sources */,
 				55EF76D12EE6AD28A8C8A733 /* RecurrenceEngine.swift in Sources */,
 				E0DE0EC39AB727DE5315E49D /* RecurrenceFrequency.swift in Sources */,
 				D8A30EF49CE3BE7073910C56 /* RecurringRule.swift in Sources */,
