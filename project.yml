@@ -1,6 +1,6 @@
 name: Gawin
 options:
-  bundleIdPrefix: com.gawin
+  bundleIdPrefix: com.kennethsolomon.gawin
   deploymentTarget:
     iOS: "18.0"
     watchOS: "11.0"
@@ -63,7 +63,7 @@ targets:
       - target: GawinWidgetExtension
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gawin.app
+        PRODUCT_BUNDLE_IDENTIFIER: com.kennethsolomon.gawin
         INFOPLIST_KEY_CFBundleDisplayName: Gawin
         INFOPLIST_KEY_UIApplicationSceneManifest_Generation: true
         INFOPLIST_KEY_UIApplicationSupportsIndirectInputEvents: true
@@ -92,7 +92,7 @@ targets:
       - path: Gawin/Core/Extensions
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gawin.app.widget
+        PRODUCT_BUNDLE_IDENTIFIER: com.kennethsolomon.gawin.GawinWidget
         DEVELOPMENT_TEAM: CL4Z3C7CSV
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
@@ -110,7 +110,7 @@ targets:
       - target: Gawin
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gawin.tests
+        PRODUCT_BUNDLE_IDENTIFIER: com.kennethsolomon.gawin.tests
         DEVELOPMENT_TEAM: CL4Z3C7CSV
         CODE_SIGN_STYLE: Automatic
         CODE_SIGN_IDENTITY: "Apple Development"
@@ -126,9 +126,9 @@ targets:
       - path: Gawin/Core/Extensions
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: com.gawin.app.watch
+        PRODUCT_BUNDLE_IDENTIFIER: com.kennethsolomon.gawin.watch
         DEVELOPMENT_TEAM: CL4Z3C7CSV
         CODE_SIGN_STYLE: Automatic
         GENERATE_INFOPLIST_FILE: true
-        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.gawin.app
+        INFOPLIST_KEY_WKCompanionAppBundleIdentifier: com.kennethsolomon.gawin
         SWIFT_EMIT_LOC_STRINGS: true

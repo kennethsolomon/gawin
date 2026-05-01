@@ -2,7 +2,7 @@ import Foundation
 import SwiftData
 
 enum WidgetDataProvider {
-    static let appGroupID = "group.com.gawin.app"
+    static let appGroupID = "group.com.kennethsolomon.gawin"
 
     @MainActor
     static let sharedContainer: ModelContainer = makeContainer()

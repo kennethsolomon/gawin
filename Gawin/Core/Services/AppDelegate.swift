@@ -16,11 +16,11 @@ class AppDelegate: NSObject, UIApplicationDelegate {
 
     private func handleShortcut(_ shortcut: UIApplicationShortcutItem) {
         switch shortcut.type {
-        case "com.gawin.addTask":
+        case "com.kennethsolomon.gawin.addTask":
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 NotificationCenter.default.post(name: .showAddTask, object: nil)
             }
-        case "com.gawin.search":
+        case "com.kennethsolomon.gawin.search":
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) {
                 NotificationCenter.default.post(name: .showSearch, object: nil)
             }
@@ -36,10 +36,10 @@ class SceneDelegate: NSObject, UIWindowSceneDelegate {
         performActionFor shortcutItem: UIApplicationShortcutItem
     ) async -> Bool {
         switch shortcutItem.type {
-        case "com.gawin.addTask":
+        case "com.kennethsolomon.gawin.addTask":
             NotificationCenter.default.post(name: .showAddTask, object: nil)
             return true
-        case "com.gawin.search":
+        case "com.kennethsolomon.gawin.search":
             NotificationCenter.default.post(name: .showSearch, object: nil)
             return true
         default:

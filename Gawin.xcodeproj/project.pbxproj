@@ -1011,7 +1011,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kennethsolomon.gawin;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1031,7 +1031,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.app.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kennethsolomon.gawin.GawinWidget;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1060,7 +1060,7 @@
 					"$(inherited)",
 					"@executable_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.app;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kennethsolomon.gawin;
 				SDKROOT = iphoneos;
 				SWIFT_EMIT_LOC_STRINGS = YES;
 				TARGETED_DEVICE_FAMILY = "1,2";
@@ -1080,7 +1080,7 @@
 					"@executable_path/Frameworks",
 					"@executable_path/../../Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.app.widget;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kennethsolomon.gawin.GawinWidget;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 			};
@@ -1154,8 +1154,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = CL4Z3C7CSV;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.gawin.app;
-				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.app.watch;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.kennethsolomon.gawin;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kennethsolomon.gawin.watch;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1175,7 +1175,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kennethsolomon.gawin.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gawin.app/Gawin";
@@ -1257,8 +1257,8 @@
 				CODE_SIGN_STYLE = Automatic;
 				DEVELOPMENT_TEAM = CL4Z3C7CSV;
 				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.gawin.app;
-				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.app.watch;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = com.kennethsolomon.gawin;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kennethsolomon.gawin.watch;
 				SDKROOT = watchos;
 				SKIP_INSTALL = YES;
 				SWIFT_EMIT_LOC_STRINGS = YES;
@@ -1278,7 +1278,7 @@
 					"@executable_path/Frameworks",
 					"@loader_path/Frameworks",
 				);
-				PRODUCT_BUNDLE_IDENTIFIER = com.gawin.tests;
+				PRODUCT_BUNDLE_IDENTIFIER = com.kennethsolomon.gawin.tests;
 				SDKROOT = iphoneos;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/Gawin.app/Gawin";
