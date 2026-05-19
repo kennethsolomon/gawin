@@ -1,5 +1,30 @@
 # Progress Log
 
+## 2026-05-19 — Retro: Post-ship intent fixes + Expo cross-pollination
+
+- **What went well:** Real-device testing surfaced two bugs (`IntentDialog` debug-dump + blocking "Done" modal) that the simulator and unit tests missed entirely. Triple-tap → real Shortcut → actual phone is the only way to validate App Intent UX. Both fixes shipped within minutes of discovery.
+- **What slowed down:** Got the wrong device ID format the first time (`devicectl list devices` returns a different UUID than xcodebuild expects — xcodebuild wants the one shown in `xcodebuild -showdestinations`). Cost one failed build (~30s).
+- **Surprise — twice:**
+  1. `App Shortcuts` don't appear in Back Tap's Shortcut picker until the user adds them to their Shortcuts library manually. Documented in new lesson; the in-app "Siri & Back Tap" section in Profile already gives the right instructions.
+  2. The dialog UX user fell in love with (Task Name / Cancel / Done) is iOS Shortcuts auto-prompting for a missing `@Parameter` — not custom UI. Free with native App Intents, impossible to perfectly replicate with URL schemes alone.
+- **Cross-project value:** Spent ~20 min mapping the Gawin → Expo equivalent for PayFlow Planner. Found PayFlow's `app/quick-add.tsx` already had a comment "Deep-link entry point for the Back Tap shortcut" — past-Kenneth was already thinking this way. URL scheme path works zero-code; native AppIntent parity would be ~1 day of bridge work.
+- **Action items:**
+  - Always test new App Intents on a real device with a real Shortcut, not just the simulator + unit tests. Add to onboarding-style checklist.
+  - When deploying via `devicectl`, use `xcodebuild -showdestinations -project … -scheme …` to get the correct device ID format.
+  - For any cross-app pattern (Gawin → PayFlow), check the target repo first — past patterns often exist as TODOs or stub files.
+- **Commits shipped to `main`:** `31eaee9` (IntentDialog dump fix), `04a94a5` (drop ProvidesDialog from actions).
+
+## 2026-05-19 — Post-ship: Intent dialog fixes + device deploy
+
+After the initial Back Tap ship landed on `main`, deployed to physical iPhone 14 Pro Max and discovered two UX bugs by running the intents through real Shortcuts:
+
+1. **`IntentDialog` debug-dump bug** — confirmation modal showed raw Swift storage struct. Cause: string-interpolating IntentDialog into the dialog parameter. Fixed in commit `31eaee9` (11 sites across 6 intents).
+2. **Blocking "Done" modal on every action** — Action intents (Add, Complete) had `ProvidesDialog`, forcing user to tap Done after every save. Fixed in commit `04a94a5` — dropped `ProvidesDialog` from action intents, kept it for query intents (Today/Inbox/Overdue/Summary).
+
+Both fixes pushed straight to `main`, redeployed to device. Verified by user with real "Add Task → hello" Shortcut run.
+
+Also explored: replicating the dialog UX in user's Expo app (PayFlow Planner). Found PayFlow already has the URL-scheme deep-link wired (`payflowplanner://quick-add` → `app/quick-add.tsx` → transactions screen with `quickAdd` param → bottom sheet). Three viable paths documented (URL+Ask-for-Input shortcut, hardcoded list, native AppIntent), user chose to defer the PayFlow work.
+
 ## 2026-05-19 — Retro: Back Tap → Quick Add Task
 
 - **What went well:** Inline investigation (instead of full `/sk:investigate`) caught that `QuickAddTaskIntent` was already registered — saved ~80% of scope. Tests written before any production code, all green on first run.
@@ -1200,3 +1225,43 @@ gawin-mcp/migrations/003_sync_completeness.sql (new)
 ### [2026-05-19 19:43:26] Session ended
 - Branch: main
 - Commits this session: 0
+
+### [2026-05-19 21:14:36] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-19 22:22:56] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-19 22:24:59] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-19 22:27:25] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-19 22:33:11] Session ended
+- Branch: main
+- Commits this session: 1
+
+### [2026-05-19 22:36:12] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-19 22:37:29] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-19 22:39:34] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-19 22:41:48] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-19 22:45:51] Session ended
+- Branch: main
+- Commits this session: 2

@@ -48,3 +48,37 @@
 4. The `consume()` pattern guarantees the action fires exactly once across all view appearances.
 
 Reference: `PendingActionService.swift` + `QuickAddTaskIntent.perform()` + `TabRootView.onAppear` for the canonical implementation.
+
+### [2026-05-19] Never string-interpolate IntentDialog into the dialog parameter
+
+**Bug:** Shortcuts confirmation modal showed raw Swift debug dump (`IntentDialog(storage: AppIntents.IntentDialog.Storage.dialog(<LNStaticDeferredLocalizedString: …>))`) instead of the intended message.
+
+**Root cause:** `.result(dialog: "\(IntentDialog(stringLiteral: text))")` interpolates the IntentDialog instance into a string, which produces the default `description` of the storage struct. That string then gets re-converted back into an IntentDialog via `ExpressibleByStringInterpolation` — but the resulting dialog contains the debug dump, not the original text.
+
+**Prevention:** Always pass `IntentDialog` directly, never wrapped in interpolation.
+- Wrong: `.result(dialog: "\(IntentDialog(stringLiteral: text))")`
+- Right: `.result(dialog: IntentDialog(stringLiteral: text))`
+- Also right: `.result(dialog: "\(text)")` — the dialog parameter is `ExpressibleByStringInterpolation`, so a plain string literal interpolation works.
+
+### [2026-05-19] Drop `ProvidesDialog` from action intents — keep it for query intents
+
+**Mistake:** All AppIntents declared `func perform() async throws -> some IntentResult & ProvidesDialog` and returned `.result(dialog: …)`. In Shortcuts, this rendered a blocking modal with a "Done" button after every save/complete action — terrible for a hands-free Back Tap → Quick Add flow.
+
+**Root cause:** `ProvidesDialog` tells Shortcuts to show a confirmation modal that the user must dismiss. This is the right UX when the intent's purpose is to surface information (Today, Inbox, Summary). It's the wrong UX for actions that should be fire-and-forget (Add Task, Complete Task).
+
+**Prevention:** Categorize intents and pick the return type accordingly.
+- Action intents (Add, Complete, Delete, Update, etc.) → `func perform() async throws -> some IntentResult` returning `.result()`. Shortcuts shows a brief auto-dismissing checkmark.
+- Query intents (List, Show, Get, Summary) → keep `& ProvidesDialog` and return `.result(dialog: …)`. The dialog IS the value.
+- For auth/error early-returns inside an action intent, just `return .result()` silently — don't add ProvidesDialog back just to surface "please sign in".
+
+### [2026-05-19] App Shortcuts don't appear in Back Tap until added to Shortcuts library
+
+**Discovery:** Even when an app registers `AppShortcutsProvider` correctly, the intents do NOT appear in Settings → Accessibility → Touch → Back Tap → Triple Tap → Shortcuts UNTIL the user has added them to their personal Shortcuts library via the Shortcuts app.
+
+**Prevention:** When telling users how to wire Back Tap to an App Intent, the steps are:
+1. Open the Shortcuts app
+2. Find your app's section under "From Your Apps" (or scroll All Shortcuts)
+3. Tap the desired intent → tap "Add Shortcut" / "+"
+4. THEN go to Settings → Back Tap and bind it.
+
+Document this in the in-app setup instructions ("Siri & Back Tap" section in Profile) — users will not figure it out on their own.
