@@ -58,7 +58,7 @@ struct AddTaskIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         if let error = requireSignedIn() {
-            return .result(dialog: "\(IntentDialog(stringLiteral: error))")
+            return .result(dialog: IntentDialog(stringLiteral: error))
         }
 
         let context = SharedModelContainer.shared.mainContext
@@ -106,7 +106,7 @@ struct AddTaskIntent: AppIntent {
             confirmation += ", due \(formatter.string(from: due))"
         }
 
-        return .result(dialog: "\(IntentDialog(stringLiteral: confirmation))")
+        return .result(dialog: IntentDialog(stringLiteral: confirmation))
     }
 }
 
@@ -120,7 +120,7 @@ struct ListTodayTasksIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         if let error = requireSignedIn() {
-            return .result(dialog: "\(IntentDialog(stringLiteral: error))")
+            return .result(dialog: IntentDialog(stringLiteral: error))
         }
 
         let context = SharedModelContainer.shared.mainContext
@@ -144,7 +144,7 @@ struct ListTodayTasksIntent: AppIntent {
             today.prefix(5).forEach { lines.append("  • \($0.title)") }
         }
 
-        return .result(dialog: "\(IntentDialog(stringLiteral: lines.joined(separator: "\n")))")
+        return .result(dialog: IntentDialog(stringLiteral: lines.joined(separator: "\n")))
     }
 }
 
@@ -158,7 +158,7 @@ struct ShowInboxIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         if let error = requireSignedIn() {
-            return .result(dialog: "\(IntentDialog(stringLiteral: error))")
+            return .result(dialog: IntentDialog(stringLiteral: error))
         }
 
         let context = SharedModelContainer.shared.mainContext
@@ -174,7 +174,7 @@ struct ShowInboxIntent: AppIntent {
         inbox.prefix(5).forEach { lines.append("  • \($0.title)") }
         if inbox.count > 5 { lines.append("  … and \(inbox.count - 5) more") }
 
-        return .result(dialog: "\(IntentDialog(stringLiteral: lines.joined(separator: "\n")))")
+        return .result(dialog: IntentDialog(stringLiteral: lines.joined(separator: "\n")))
     }
 }
 
@@ -188,7 +188,7 @@ struct ShowOverdueIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         if let error = requireSignedIn() {
-            return .result(dialog: "\(IntentDialog(stringLiteral: error))")
+            return .result(dialog: IntentDialog(stringLiteral: error))
         }
 
         let context = SharedModelContainer.shared.mainContext
@@ -212,7 +212,7 @@ struct ShowOverdueIntent: AppIntent {
         }
         if overdue.count > 5 { lines.append("  … and \(overdue.count - 5) more") }
 
-        return .result(dialog: "\(IntentDialog(stringLiteral: lines.joined(separator: "\n")))")
+        return .result(dialog: IntentDialog(stringLiteral: lines.joined(separator: "\n")))
     }
 }
 
@@ -229,7 +229,7 @@ struct CompleteTaskIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         if let error = requireSignedIn() {
-            return .result(dialog: "\(IntentDialog(stringLiteral: error))")
+            return .result(dialog: IntentDialog(stringLiteral: error))
         }
 
         let context = SharedModelContainer.shared.mainContext
@@ -260,7 +260,7 @@ struct GetSummaryIntent: AppIntent {
     @MainActor
     func perform() async throws -> some IntentResult & ProvidesDialog {
         if let error = requireSignedIn() {
-            return .result(dialog: "\(IntentDialog(stringLiteral: error))")
+            return .result(dialog: IntentDialog(stringLiteral: error))
         }
 
         let context = SharedModelContainer.shared.mainContext
@@ -276,7 +276,7 @@ struct GetSummaryIntent: AppIntent {
         Today: \(today.count) • Overdue: \(overdue.count) • Inbox: \(inbox.count)
         """
 
-        return .result(dialog: "\(IntentDialog(stringLiteral: summary))")
+        return .result(dialog: IntentDialog(stringLiteral: summary))
     }
 }
 
