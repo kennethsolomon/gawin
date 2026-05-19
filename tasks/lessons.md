@@ -34,3 +34,17 @@
 **Mistake:** Used `@State private var viewModel: SomeViewModel?` with `.task { viewModel = ... }` pattern. Views rendered blank because the optional was nil and `Group { if let vm = viewModel { ... } }` showed nothing.
 **Root cause:** The `.task` modifier may not fire reliably in all SwiftUI lifecycle scenarios (TabView lazy loading, sheet presentation). The optional ViewModel pattern is fragile.
 **Prevention:** Use `@Query` for data fetching in SwiftData views. It's reactive, always available, and the idiomatic SwiftData approach. Only use ViewModels for complex stateful logic (parsing, autocomplete), and initialize them eagerly, not optionally.
+
+### [2026-05-19] App Intent cold-launch race: NotificationCenter alone is unreliable
+
+**Mistake:** An `AppIntent` with `openAppWhenRun = true` that only posts a `NotificationCenter` notification from `perform()` will silently fail on cold launches — the notification fires before any SwiftUI view mounts its `.onReceive`, so listeners miss it.
+
+**Root cause:** When iOS cold-launches the host app in response to an intent, `perform()` runs early in the app lifecycle (often before `WindowGroup`'s body has rendered). `NotificationCenter` does not buffer — late subscribers never see prior posts.
+
+**Prevention:** Use a dual-path pattern for any intent that needs to drive UI state.
+1. A `@MainActor @Observable` singleton "pending action" service with `requestX()` / `consumeX()` semantics (`consumeX()` returns the flag value and resets it atomically).
+2. The intent calls **both** `Service.shared.requestX()` AND `NotificationCenter.default.post(.x)`.
+3. The target view listens via `.onReceive(.x)` for warm-launch AND drains the pending flag in `.onAppear` for cold-launch.
+4. The `consume()` pattern guarantees the action fires exactly once across all view appearances.
+
+Reference: `PendingActionService.swift` + `QuickAddTaskIntent.perform()` + `TabRootView.onAppear` for the canonical implementation.

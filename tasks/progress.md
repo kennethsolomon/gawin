@@ -1,5 +1,15 @@
 # Progress Log
 
+## 2026-05-19 — Retro: Back Tap → Quick Add Task
+
+- **What went well:** Inline investigation (instead of full `/sk:investigate`) caught that `QuickAddTaskIntent` was already registered — saved ~80% of scope. Tests written before any production code, all green on first run.
+- **What slowed down:** Two pre-existing-state checks (parked Ship #1 plan, fresh-install onboarding wall during UI verification) cost ~10 min each. Neither was avoidable without prior state.
+- **Surprise:** The "preference toggle for which intent is default" the user originally requested became redundant once we realized iOS Back Tap binding is the actual preference mechanism — dropped at direction approval with sign-off.
+- **Action items:**
+  - For future Apple Intelligence / App Intents work, default to a `PendingActionService`-style dual-path pattern (see new lesson 2026-05-19).
+  - Consider adding a debug-mode "skip auth" toggle so UI verification doesn't require credentials on fresh installs.
+- **Branch shipped:** `feat/back-tap-quick-add` → fast-forwarded to `main` at commit `b6b3b66`. No PR (user opted to push direct to main).
+
 ## 2026-05-19 — Back Tap → Quick Add Task
 
 ### Implementation — BUILD SUCCEEDED, 22/22 AppIntentsTests PASSED
