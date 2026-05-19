@@ -56,10 +56,8 @@ struct AddTaskIntent: AppIntent {
     var priority: Int
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        if let error = requireSignedIn() {
-            return .result(dialog: IntentDialog(stringLiteral: error))
-        }
+    func perform() async throws -> some IntentResult {
+        guard requireSignedIn() == nil else { return .result() }
 
         let context = SharedModelContainer.shared.mainContext
 
@@ -78,7 +76,6 @@ struct AddTaskIntent: AppIntent {
         task.syncStatus = .pending
         task.updatedAt = .now
 
-        // Match project by name if parsed
         if let projectName = parsed.projectName {
             let allProjects = (try? context.fetch(FetchDescriptor<Project>())) ?? []
             task.project = allProjects.first {
@@ -86,7 +83,6 @@ struct AddTaskIntent: AppIntent {
             }
         }
 
-        // Match labels by name if parsed
         if !parsed.labelNames.isEmpty {
             let allLabels = (try? context.fetch(FetchDescriptor<TaskLabel>())) ?? []
             task.labels = parsed.labelNames.compactMap { labelName in
@@ -97,16 +93,7 @@ struct AddTaskIntent: AppIntent {
         context.insert(task)
         try context.save()
 
-        var confirmation = "Added \"\(parsed.title)\""
-        if let project = task.project { confirmation += " to \(project.name)" }
-        if resolvedPriority != .none { confirmation += " (\(resolvedPriority) priority)" }
-        if let due = task.dueDate {
-            let formatter = DateFormatter()
-            formatter.dateStyle = .medium
-            confirmation += ", due \(formatter.string(from: due))"
-        }
-
-        return .result(dialog: IntentDialog(stringLiteral: confirmation))
+        return .result()
     }
 }
 
@@ -227,17 +214,15 @@ struct CompleteTaskIntent: AppIntent {
     var taskName: String
 
     @MainActor
-    func perform() async throws -> some IntentResult & ProvidesDialog {
-        if let error = requireSignedIn() {
-            return .result(dialog: IntentDialog(stringLiteral: error))
-        }
+    func perform() async throws -> some IntentResult {
+        guard requireSignedIn() == nil else { return .result() }
 
         let context = SharedModelContainer.shared.mainContext
         let descriptor = IntentTaskFilter.activeFetchDescriptor()
         let allTasks = (try? context.fetch(descriptor)) ?? []
 
         guard let task = IntentTaskFilter.matchTask(named: taskName, in: allTasks) else {
-            return .result(dialog: "Couldn't find an active task matching \"\(taskName)\"")
+            return .result()
         }
 
         task.isCompleted = true
@@ -246,7 +231,7 @@ struct CompleteTaskIntent: AppIntent {
         task.updatedAt = .now
         try context.save()
 
-        return .result(dialog: "Completed \"\(task.title)\" ✓")
+        return .result()
     }
 }
 
