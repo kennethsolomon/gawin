@@ -91,6 +91,13 @@ struct TabRootView: View {
         .onReceive(NotificationCenter.default.publisher(for: .showSearch)) { _ in
             selectedTab = .browse
         }
+        .onAppear {
+            if PendingActionService.shared.consumePendingAddTask() {
+                withAnimation(.easeOut(duration: 0.3)) {
+                    showAddTask = true
+                }
+            }
+        }
     }
 
     private func dismissAddTask() {

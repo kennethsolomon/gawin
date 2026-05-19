@@ -1,5 +1,29 @@
 # Progress Log
 
+## 2026-05-19 — Back Tap → Quick Add Task
+
+### Implementation — BUILD SUCCEEDED, 22/22 AppIntentsTests PASSED
+
+**Discovery:** All upstream infra already existed — `QuickAddTaskIntent`, `AddTaskIntent` (silent + parameterized), `gawin://add` URL scheme, `.showAddTask` notification, TabRootView listener, AppShortcutsProvider. The only break: `QuickAddTaskIntent.perform()` was a no-op.
+
+**Wave 1 — New service:**
+- `Gawin/Core/Services/PendingActionService.swift` — `@MainActor @Observable` singleton with `requestAddTask()` / `consumePendingAddTask()`. Handles cold-launch race where the intent fires before TabRootView mounts its `.onReceive`.
+
+**Wave 2 — Wire intent:**
+- `Gawin/Core/Services/AppIntents.swift` — `QuickAddTaskIntent.perform()` now `@MainActor`, calls `PendingActionService.shared.requestAddTask()` + posts `.showAddTask` (covers both cold and warm launches).
+
+**Wave 3 — Cold-launch consume:**
+- `Gawin/Navigation/TabRootView.swift` — added `.onAppear { if PendingActionService.shared.consumePendingAddTask() { withAnimation { showAddTask = true } } }`.
+
+**Wave 4 — Profile section:**
+- `Gawin/Features/Profile/ProfileView.swift` — new `siriBackTapSection` between Sync and Text Shortcuts. Step-by-step Back Tap setup, "Open Settings" deep-link (iOS doesn't allow deep-linking to the Back Tap pane), and a list of the 7 available shortcuts with icons matching `GawinShortcuts.appShortcuts`.
+
+**Tests:** 4 new in `GawinTests/AppIntentsTests.swift` — `test_pendingActionService_isInitiallyEmpty`, `test_pendingActionService_setAndConsume`, `test_quickAddTaskIntent_setsPendingFlag`, `test_quickAddTaskIntent_postsShowAddTaskNotification`. All green.
+
+**Project:** ran `xcodegen generate` to pick up the new file.
+
+`xcodebuild test` → **TEST SUCCEEDED**
+
 ## 2026-04-14 — Recurrence CRUD + Subtask Carry-Forward
 
 ### Implementation — BUILD SUCCEEDED
@@ -1150,3 +1174,19 @@ gawin-mcp/migrations/003_sync_completeness.sql (new)
 ### [2026-05-01 12:43:34] Session ended
 - Branch: main
 - Commits this session: 1
+
+### [2026-05-01 13:18:20] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-02 09:45:17] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-19 19:39:23] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-19 19:43:26] Session ended
+- Branch: main
+- Commits this session: 0

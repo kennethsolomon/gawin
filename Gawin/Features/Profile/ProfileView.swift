@@ -163,6 +163,7 @@ struct ProfileView: View {
                 .disabled(isSyncing)
             }
 
+            siriBackTapSection
             shortcutsSection
             dateKeywordsSection
             recurringKeywordsSection
@@ -286,6 +287,68 @@ struct ProfileView: View {
     }
 
     // MARK: - Help Sections
+
+    private var siriBackTapSection: some View {
+        Section("Siri & Back Tap") {
+            Text("Trigger Gawin shortcuts hands-free — triple-tap the back of your iPhone or say a Siri command.")
+                .font(.caption)
+                .foregroundStyle(.secondary)
+
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Set up Back Tap")
+                    .font(.subheadline.weight(.semibold))
+                backTapStep(number: 1, text: "Open the Settings app.")
+                backTapStep(number: 2, text: "Accessibility → Touch → Back Tap.")
+                backTapStep(number: 3, text: "Tap Double Tap or Triple Tap.")
+                backTapStep(number: 4, text: "Choose Shortcut → \"Quick Add\" (or \"Add Task\" for dictated text).")
+            }
+            .padding(.vertical, 4)
+
+            Button {
+                if let url = URL(string: UIApplication.openSettingsURLString) {
+                    UIApplication.shared.open(url)
+                }
+            } label: {
+                SwiftUI.Label("Open Settings", systemImage: "gear")
+            }
+
+            VStack(alignment: .leading, spacing: 6) {
+                Text("Available Shortcuts")
+                    .font(.subheadline.weight(.semibold))
+                shortcutItem(icon: "bolt.circle", title: "Quick Add", description: "Open the Add Task sheet")
+                shortcutItem(icon: "plus.circle", title: "Add Task", description: "Save a task from dictated text")
+                shortcutItem(icon: "sun.max", title: "Today's Tasks", description: "Read tasks due today")
+                shortcutItem(icon: "tray", title: "Inbox", description: "List inbox tasks")
+                shortcutItem(icon: "exclamationmark.circle", title: "Overdue", description: "List overdue tasks")
+                shortcutItem(icon: "checkmark.circle", title: "Complete Task", description: "Mark a task done by name")
+                shortcutItem(icon: "chart.bar", title: "Summary", description: "Get a task count summary")
+            }
+            .padding(.vertical, 4)
+        }
+    }
+
+    private func backTapStep(number: Int, text: String) -> some View {
+        HStack(alignment: .top, spacing: 8) {
+            Text("\(number).")
+                .font(.subheadline.monospacedDigit())
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 20, alignment: .leading)
+            Text(text)
+                .font(.subheadline)
+        }
+    }
+
+    private func shortcutItem(icon: String, title: String, description: String) -> some View {
+        HStack(spacing: 10) {
+            Image(systemName: icon)
+                .foregroundStyle(Color.accentColor)
+                .frame(width: 22)
+            VStack(alignment: .leading, spacing: 1) {
+                Text(title).font(.subheadline.weight(.medium))
+                Text(description).font(.caption).foregroundStyle(.secondary)
+            }
+        }
+    }
 
     private var shortcutsSection: some View {
         Section("Text Shortcuts") {

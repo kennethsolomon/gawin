@@ -178,4 +178,45 @@ final class AppIntentsTests: XCTestCase {
         XCTAssertNil(parsed.projectName)
         XCTAssertEqual(parsed.priority, .none)
     }
+
+    // MARK: - PendingActionService
+
+    func test_pendingActionService_isInitiallyEmpty() {
+        PendingActionService.shared.reset()
+        XCTAssertFalse(PendingActionService.shared.pendingAddTask)
+    }
+
+    func test_pendingActionService_setAndConsume() {
+        PendingActionService.shared.reset()
+        PendingActionService.shared.requestAddTask()
+        XCTAssertTrue(PendingActionService.shared.pendingAddTask)
+
+        let firstConsume = PendingActionService.shared.consumePendingAddTask()
+        XCTAssertTrue(firstConsume)
+        XCTAssertFalse(PendingActionService.shared.pendingAddTask)
+
+        let secondConsume = PendingActionService.shared.consumePendingAddTask()
+        XCTAssertFalse(secondConsume)
+    }
+
+    // MARK: - QuickAddTaskIntent wiring
+
+    func test_quickAddTaskIntent_setsPendingFlag() async throws {
+        PendingActionService.shared.reset()
+        _ = try await QuickAddTaskIntent().perform()
+        XCTAssertTrue(PendingActionService.shared.pendingAddTask)
+        PendingActionService.shared.reset()
+    }
+
+    func test_quickAddTaskIntent_postsShowAddTaskNotification() async throws {
+        PendingActionService.shared.reset()
+        let expectation = XCTNSNotificationExpectation(
+            name: .showAddTask,
+            object: nil,
+            notificationCenter: .default
+        )
+        _ = try await QuickAddTaskIntent().perform()
+        await fulfillment(of: [expectation], timeout: 1.0)
+        PendingActionService.shared.reset()
+    }
 }

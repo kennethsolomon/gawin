@@ -287,7 +287,10 @@ struct QuickAddTaskIntent: AppIntent {
     static var description: IntentDescription = "Open Gawin to quickly add a task"
     static var openAppWhenRun: Bool = true
 
+    @MainActor
     func perform() async throws -> some IntentResult {
+        PendingActionService.shared.requestAddTask()
+        NotificationCenter.default.post(name: .showAddTask, object: nil)
         return .result()
     }
 }
