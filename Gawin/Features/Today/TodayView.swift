@@ -51,7 +51,9 @@ struct TodayView: View {
                 EmptyStateView(
                     icon: "sun.max",
                     title: "All clear for today",
-                    subtitle: "No tasks scheduled — enjoy your day"
+                    subtitle: "No tasks scheduled — enjoy your day",
+                    actionTitle: "Add task",
+                    action: { NotificationCenter.default.post(name: .showAddTask, object: nil) }
                 )
             } else {
                 taskList
@@ -195,11 +197,17 @@ struct TodayView: View {
                     HStack {
                         SectionHeaderView(title: "Overdue", icon: "exclamationmark.circle", tint: .red)
                         Spacer()
-                        Button("Mark All Done") {
+                        Button {
                             completeAllOverdue()
+                        } label: {
+                            Text("Mark All Done")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(.red)
+                                .padding(.horizontal, 8)
+                                .padding(.vertical, 4)
+                                .background(Color.red.opacity(0.12), in: Capsule())
                         }
-                        .font(.caption)
-                        .foregroundStyle(.red)
+                        .buttonStyle(.plain)
                         .accessibilityLabel("Mark all overdue tasks as done")
                     }
                 }

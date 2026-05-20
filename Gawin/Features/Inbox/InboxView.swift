@@ -30,7 +30,9 @@ struct InboxView: View {
                 EmptyStateView(
                     icon: "tray",
                     title: "Inbox is empty",
-                    subtitle: "Quickly capture tasks — organize them later"
+                    subtitle: "Quickly capture tasks — organize them later",
+                    actionTitle: "Add task",
+                    action: { NotificationCenter.default.post(name: .showAddTask, object: nil) }
                 )
             } else {
                 List(selection: $selectedTasks) {

@@ -15,6 +15,10 @@ struct TabRootView: View {
         }
     }
 
+    private var contextualInitialDate: Date? {
+        selectedTab == .today ? Date.now.startOfDay : nil
+    }
+
     var body: some View {
         ZStack(alignment: .bottom) {
             ZStack(alignment: .bottomTrailing) {
@@ -69,8 +73,11 @@ struct TabRootView: View {
                             dismissAddTask()
                         }
 
-                    AddTaskSheet(isPresented: $showAddTask)
-                        .padding(.bottom, keyboard.keyboardHeight)
+                    AddTaskSheet(
+                        isPresented: $showAddTask,
+                        initialDate: contextualInitialDate
+                    )
+                    .padding(.bottom, keyboard.keyboardHeight)
                 }
                 .ignoresSafeArea(edges: .bottom)
                 .animation(.easeOut(duration: 0.25), value: keyboard.keyboardHeight)

@@ -66,7 +66,9 @@ struct UpcomingView: View {
                 EmptyStateView(
                     icon: "calendar",
                     title: "Nothing upcoming",
-                    subtitle: "Scheduled tasks will appear here"
+                    subtitle: "Scheduled tasks will appear here",
+                    actionTitle: "Add task",
+                    action: { NotificationCenter.default.post(name: .showAddTask, object: nil) }
                 )
             } else {
                 ScrollViewReader { proxy in
@@ -192,7 +194,7 @@ struct UpcomingView: View {
         .navigationTitle("Upcoming")
         .toolbar {
             ToolbarItem(placement: .topBarLeading) {
-                Button(editMode == .active ? "Done" : "Edit") {
+                Button(editMode == .active ? "Done" : "Select") {
                     withAnimation {
                         if editMode == .active {
                             editMode = .inactive
