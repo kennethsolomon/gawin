@@ -103,7 +103,9 @@ struct FiltersAndLabelsView: View {
                         }
                         .swipeActions(edge: .trailing) {
                             Button(role: .destructive) {
-                                modelContext.delete(label)
+                                label.deletedAt = .now
+                                label.syncStatus = .pending
+                                try? modelContext.save()
                             } label: {
                                 SwiftUI.Label("Delete", systemImage: "trash")
                             }

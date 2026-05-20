@@ -240,7 +240,9 @@ struct TaskDetailView: View {
     // MARK: - Subtasks
 
     private var sortedSubtasks: [Subtask] {
-        task.subtasks.sorted { $0.sortOrder < $1.sortOrder }
+        task.subtasks
+            .filter { $0.deletedAt == nil }
+            .sorted { $0.sortOrder < $1.sortOrder }
     }
 
     @ViewBuilder
@@ -280,8 +282,11 @@ struct TaskDetailView: View {
             .onDelete { offsets in
                 let sorted = sortedSubtasks
                 for index in offsets {
-                    modelContext.delete(sorted[index])
+                    let subtask = sorted[index]
+                    subtask.deletedAt = .now
+                    subtask.syncStatus = .pending
                 }
+                try? modelContext.save()
             }
 
             HStack(spacing: 10) {
@@ -296,9 +301,9 @@ struct TaskDetailView: View {
             HStack {
                 Text("Subtasks")
                 Spacer()
-                if !task.subtasks.isEmpty {
-                    let done = task.subtasks.filter(\.isCompleted).count
-                    Text("\(done)/\(task.subtasks.count)")
+                if !sortedSubtasks.isEmpty {
+                    let done = sortedSubtasks.filter(\.isCompleted).count
+                    Text("\(done)/\(sortedSubtasks.count)")
                         .font(.caption)
                         .foregroundStyle(.secondary)
                 }
@@ -344,10 +349,16 @@ struct TaskDetailView: View {
 
     // MARK: - Reminders
 
+    private var visibleReminders: [Reminder] {
+        task.reminders
+            .filter { $0.deletedAt == nil }
+            .sorted(by: { $0.date < $1.date })
+    }
+
     @ViewBuilder
     private var remindersSection: some View {
         Section("Reminders") {
-            ForEach(task.reminders.sorted(by: { $0.date < $1.date })) { reminder in
+            ForEach(visibleReminders) { reminder in
                 HStack {
                     Image(systemName: "bell.fill")
                         .foregroundStyle(reminder.date < .now ? .secondary : Color.accentColor)
@@ -358,12 +369,14 @@ struct TaskDetailView: View {
                 }
             }
             .onDelete { offsets in
-                let sorted = task.reminders.sorted(by: { $0.date < $1.date })
+                let sorted = visibleReminders
                 for index in offsets {
                     let reminder = sorted[index]
                     NotificationService.cancelReminder(taskId: task.supabaseId ?? task.persistentModelID.hashValue.description, at: reminder.date)
-                    modelContext.delete(reminder)
+                    reminder.deletedAt = .now
+                    reminder.syncStatus = .pending
                 }
+                try? modelContext.save()
             }
 
             if showReminderPicker {
