@@ -15,11 +15,11 @@
 `gawin-mcp/src/`: MCP server (`server.ts`, `http.ts`, `index.ts`)
 
 ## Cloud Infrastructure
-- **Supabase**: `https://hejumcjrxmoovscpnhge.supabase.co` — PostgreSQL cloud database
-- **Railway**: `https://gawin-production.up.railway.app/mcp` — MCP server (Streamable HTTP)
-- **Claude Co-work**: 9 tools (list_tasks, add_task, complete_task, uncomplete_task, delete_task, update_task, list_projects, list_labels, get_summary)
+- **Supabase** (required): `https://hejumcjrxmoovscpnhge.supabase.co` — PostgreSQL cloud database. All persisted state lives here; the iOS app talks to it via PostgREST.
+- **MCP server** (optional, currently undeployed): `gawin-mcp/` is a Node/TS server that provides a `/sync/check` "are-there-changes-since-X" endpoint and exposes 9 Claude Co-work tools. When deployed it speeds up the periodic-poll path. When NOT deployed, the iOS app degrades gracefully — periodic polling becomes a no-op (foreground/event-driven sync still works) and the sync cursor falls back to client `.now`. To deploy, set `GAWIN_MCP_SECRET` on both server and `Gawin/Secrets.xcconfig` (the server is fail-closed without it).
+- **Claude Co-work tools** (gated on MCP deployment): list_tasks, add_task, complete_task, uncomplete_task, delete_task, update_task, list_projects, list_labels, get_summary
 - **Credentials**: `Gawin/Secrets.xcconfig` (gitignored) via Info.plist
-- **Sync triggers**: App launch, foreground return, task create/complete/delete
+- **Sync triggers**: App launch, foreground return, task create/complete/delete. Periodic 15s polling is wired but is a no-op when `GAWIN_MCP_SECRET` is empty.
 
 ## Conventions
 

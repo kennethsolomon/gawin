@@ -82,3 +82,48 @@ Reference: `PendingActionService.swift` + `QuickAddTaskIntent.perform()` + `TabR
 4. THEN go to Settings → Back Tap and bind it.
 
 Document this in the in-app setup instructions ("Siri & Back Tap" section in Profile) — users will not figure it out on their own.
+
+### [2026-05-20] SwiftData @Query predicates do NOT reach through relationships
+
+**Discovery:** Added `@Query(filter: #Predicate<GawinTask> { $0.deletedAt == nil })` to SearchView and assumed soft-deleted child entities (Subtasks, Reminders accessed via `task.subtasks`, `task.reminders`) would also disappear from views that rendered them. They don't. `@Query` only filters root-level collection queries. Relationship traversals (`parent.children`) yield the raw to-many array including tombstones, so a freshly soft-deleted subtask stays visible in TaskDetailView until the next full view refresh.
+
+**Prevention:** For every model with `deletedAt`, apply the filter at BOTH layers:
+- Root collection access → `@Query(filter: #Predicate<T> { $0.deletedAt == nil })`
+- Relationship traversal → wrap the array in a computed `var visibleX: [T] { parent.children.filter { $0.deletedAt == nil }.sorted(...) }` and use that everywhere (ForEach, counts, badges). Never access `parent.children` directly in view code once the type is soft-deletable.
+
+Concrete example landed in this branch: `TaskDetailView` now has `sortedSubtasks` and `visibleReminders` helpers that both filter `deletedAt == nil`; the section header count was switched from `task.subtasks.count` to `sortedSubtasks.count` so the "done/total" badge stays in sync after a swipe.
+
+### [2026-05-20] Audit findings can overreach — verify supabaseId before applying soft-delete
+
+**Discovery:** An audit flagged `BrowseView:173` (Filter), `TaskDetailView:417` (Comment), `TaskDetailView:469` (Attachment), and `FiltersAndLabelsView:52` (Filter) as "synced entities being hard-deleted" alongside the legitimate Subtask/Reminder/TaskLabel violations. None of them are actually synced. They have `deletedAt` fields in some cases, but no `supabaseId`, no entry in SupabaseSyncService's push/pull tables, and no entry in CLAUDE.md's synced-entity list. Converting them to soft-delete would have created phantom-tombstone records that never go away.
+
+**Prevention:** Before applying CLAUDE.md sync-safety rules to an entity, check three signals in this order:
+1. Does the model have a `supabaseId: String?` field? (Hard requirement — if no, it's local-only.)
+2. Is the entity listed in CLAUDE.md's "synced entities" enumeration?
+3. Does SupabaseSyncService push/pull it? (`grep -n "table: \"<name>\"" Gawin/Core/Services/SupabaseSyncService.swift`)
+
+If any answer is no, hard-delete is the correct behavior — soft-delete just bloats the local DB.
+
+The synced set in this codebase: `GawinTask`, `Project`, `TaskLabel`, `Subtask`, `Reminder`, `RecurringRule`. Everything else (Filter, Comment, Attachment, TaskTemplate, ActivityLog, Location) is local-only.
+
+### [2026-05-20] Dead functions with `try?` patterns are footguns — delete, don't patch
+
+**Discovery:** Found `SupabaseSyncService.deleteRemoteTask(supabaseId:)` — five `try? await deleteWhere(...)` calls in sequence. Zero callers across the codebase (`grep -rn "deleteRemoteTask" Gawin/` returned only the declaration). The `try?` pattern would have silently lost data on the first network failure if it were ever wired up.
+
+**Prevention:** When responding to an audit, before patching a broken function with `try?` patterns:
+1. `grep -rn <funcName>` for callers across the entire codebase
+2. If zero callers → delete the function entirely. Dead code with broken patterns is a latent footgun waiting to be wired up.
+3. If callers exist → fix the function AND add tests covering the error path
+
+CLAUDE.md mandate: "If you are certain that something is unused, you can delete it completely." Lean into it.
+
+### [2026-05-20] iOS sync layer must survive backend infra removal
+
+**Discovery:** Gawin started with a Node/TS MCP server on Railway providing `/sync/check` and `/sync/time` endpoints for cursor management. The iOS `SupabaseSyncService` hard-coded `mcpBaseURL = "https://gawin-production.up.railway.app"` and called these endpoints unconditionally on every periodic tick. When the user decided to drop Railway entirely, these calls would 401/timeout/connect-refused forever — and the original `catch` block returned `true` from `checkForChanges`, which caused the 15-second periodic poller to hammer `syncAll()` continuously.
+
+**Prevention:** Any optional backend integration in the iOS sync layer must satisfy three guards:
+1. **Empty-credential short-circuit** — if the secret/key for the integration is unset (`Bundle.main.object(...) ?? ""`), skip the call entirely. Don't make a doomed-to-401 request.
+2. **Degraded checkForChanges returns `false`, not `true`** — `false` makes the periodic poller a no-op. `true` makes it hammer sync. The semantics is "I don't know if there are changes, so don't sync speculatively"; the safer default is no work, since event-driven sync (foreground, task create/complete) still triggers `syncAll` directly.
+3. **`pullRemote` must tolerate nil serverTime** — fall back to client `.now` as the sync cursor (`if let serverTime { saveLastSync(serverTime) } else { saveLastSync(.now) }`). The clock-skew buffer applied later absorbs the difference.
+
+The Gawin/Core/Services/SupabaseSyncService.swift implementation now satisfies all three guards. The MCP server code in `gawin-mcp/` is retained for possible future redeployment, but the iOS app no longer requires it to function — Supabase REST is the actual source of truth, MCP is just a latency optimization for "are there changes since X" checks.

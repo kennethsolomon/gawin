@@ -1,9 +1,16 @@
 # P0 Deploy Checklist — MCP Bearer Auth Rotation
 
-This branch (`fix/p0-audit-batch`) makes the MCP server reject any request to
-`/mcp`, `/sync/check`, or `/sync/time` without an `Authorization: Bearer
-$GAWIN_MCP_SECRET` header, and refuse to start if `GAWIN_MCP_SECRET` is unset
-(fail-closed).
+> **2026-05-20 update — MCP server currently undeployed.** Railway has been
+> retired. The iOS app runs in degraded mode (no `GAWIN_MCP_SECRET` set) and
+> works correctly: periodic polling becomes a no-op, foreground/event-driven
+> sync still hits Supabase REST directly. Skip the steps below unless you spin
+> the MCP server back up on a different host. See CLAUDE.md → "Cloud
+> Infrastructure" for the current architecture.
+
+This checklist applies only when redeploying the MCP server. It makes the
+server reject any request to `/mcp`, `/sync/check`, or `/sync/time` without an
+`Authorization: Bearer $GAWIN_MCP_SECRET` header, and refuse to start if
+`GAWIN_MCP_SECRET` is unset (fail-closed).
 
 **Deploying the server before the iOS app has the secret will lock the app out
 of sync.** Follow this checklist in order.
