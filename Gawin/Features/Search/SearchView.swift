@@ -21,7 +21,7 @@ struct SearchView: View {
         List {
             if searchText.isEmpty {
                 ContentUnavailableView {
-                    Label("Search tasks", systemImage: "magnifyingglass")
+                    SwiftUI.Label("Search tasks", systemImage: "magnifyingglass")
                 } description: {
                     Text("Find tasks by title or description")
                 }
