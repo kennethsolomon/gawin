@@ -79,6 +79,19 @@ struct TabRootView: View {
                     removal: .move(edge: .bottom).combined(with: .opacity)
                 ))
             }
+
+            #if targetEnvironment(macCatalyst)
+            Button("") {
+                guard !showAddTask else { return }
+                withAnimation(.easeOut(duration: 0.3)) {
+                    showAddTask = true
+                }
+            }
+            .keyboardShortcut("q", modifiers: [])
+            .frame(width: 0, height: 0)
+            .opacity(0)
+            .accessibilityHidden(true)
+            #endif
         }
         .ignoresSafeArea(.keyboard)
         .tint(accentColorHex.isEmpty ? nil : Color(hex: accentColorHex))
