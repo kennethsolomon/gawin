@@ -149,3 +149,19 @@ The entitlements file does not include `com.apple.developer.speechrecognition`. 
 ### Verdict
 
 The feature is architecturally sound — on-device recognition is correctly requested, permissions are checked before use, and the audio session is properly categorized. The two high-severity findings are both fixable with small, targeted changes and do not indicate a design flaw. No credentials, secrets, or network data paths were introduced by this feature.
+
+## Deps Audit — 2026-05-20 — fix/p0-audit-batch
+
+### Critical / High CVEs
+- [HIGH] fast-uri@<=3.1.1 — CVE GHSA-q3j6-qgpj-74h6 (path traversal) + GHSA-v39h-62p7-jpjc (host confusion) → fixed via `npm audit fix` ✓
+- [MODERATE x4] esbuild / vite / vite-node / @vitest/mocker — transitive via vitest 2.x → resolved by bumping vitest to 4.1.7 (semver major) ✓
+- [MODERATE x5] hono, ws, ip-address, express-rate-limit, @vitest/mocker — resolved by `npm audit fix` ✓
+
+### License Issues
+None — all production deps (express, @supabase/supabase-js, @modelcontextprotocol/sdk, zod) are MIT/Apache-2.0.
+
+### Significantly Outdated
+None blocking.
+
+### Status
+0 vulnerabilities reported by `npm audit` after fixes. Tests pass on vitest 4.1.7 (7/7).
