@@ -28,6 +28,7 @@ struct AddTaskSheet: View {
     @State private var showPermissionAlert = false
     @State private var speechInsertionOffset: Int?
     @State private var isRequestingPermission = false
+    @State private var selectedAutocompleteIndex: Int = 0
 
     private var sortedFilters: [Filter] {
         allFilters.sorted { ($0.sortOrder ?? 0) < ($1.sortOrder ?? 0) }
@@ -192,7 +193,11 @@ struct AddTaskSheet: View {
                 onTokenDeleted: { _ in },
                 onTokenTapped: { token in
                     dismissedKeywords.insert(token.text.lowercased())
-                }
+                },
+                autocompleteActive: autocompleteState != nil && currentAutocompleteItemCount > 0,
+                onArrowUp: { moveAutocompleteSelection(by: -1) },
+                onArrowDown: { moveAutocompleteSelection(by: 1) },
+                onAutocompleteConfirm: { confirmAutocompleteSelection() }
             )
             .padding(.top, 16)
 
@@ -488,39 +493,83 @@ struct AddTaskSheet: View {
 
     @ViewBuilder
     private var autocompleteSection: some View {
-        if let state = autocompleteState {
-            switch state.type {
-            case .project:
-                let filtered = state.query.isEmpty
-                    ? allProjects
-                    : allProjects.filter { $0.name.lowercased().hasPrefix(state.query) }
-                AutocompleteOverlay(
-                    items: filtered, icon: "folder",
-                    colorForItem: { Color(hex: $0.colorHex) },
-                    titleForItem: { $0.name },
-                    onSelect: { selectProject($0) }
-                )
-            case .label:
-                let filtered = state.query.isEmpty
-                    ? allLabels
-                    : allLabels.filter { $0.name.lowercased().hasPrefix(state.query) }
-                AutocompleteOverlay(
-                    items: filtered, icon: "tag",
-                    colorForItem: { Color(hex: $0.colorHex) },
-                    titleForItem: { $0.name },
-                    onSelect: { selectLabel($0) }
-                )
-            case .filter:
-                let filtered = state.query.isEmpty
-                    ? sortedFilters
-                    : sortedFilters.filter { $0.name.lowercased().hasPrefix(state.query) }
-                AutocompleteOverlay(
-                    items: filtered, icon: "line.3.horizontal.decrease.circle",
-                    colorForItem: { _ in Color.accentColor },
-                    titleForItem: { $0.name },
-                    onSelect: { selectFilter($0) }
-                )
+        Group {
+            if let state = autocompleteState {
+                switch state.type {
+                case .project:
+                    AutocompleteOverlay(
+                        items: filteredProjects(for: state.query), icon: "folder",
+                        colorForItem: { Color(hex: $0.colorHex) },
+                        titleForItem: { $0.name },
+                        onSelect: { selectProject($0) },
+                        selectedIndex: selectedAutocompleteIndex
+                    )
+                case .label:
+                    AutocompleteOverlay(
+                        items: filteredLabels(for: state.query), icon: "tag",
+                        colorForItem: { Color(hex: $0.colorHex) },
+                        titleForItem: { $0.name },
+                        onSelect: { selectLabel($0) },
+                        selectedIndex: selectedAutocompleteIndex
+                    )
+                case .filter:
+                    AutocompleteOverlay(
+                        items: filteredFilters(for: state.query), icon: "line.3.horizontal.decrease.circle",
+                        colorForItem: { _ in Color.accentColor },
+                        titleForItem: { $0.name },
+                        onSelect: { selectFilter($0) },
+                        selectedIndex: selectedAutocompleteIndex
+                    )
+                }
             }
+        }
+        .onChange(of: autocompleteState?.type) { _, _ in selectedAutocompleteIndex = 0 }
+        .onChange(of: autocompleteState?.query) { _, _ in selectedAutocompleteIndex = 0 }
+    }
+
+    private func filteredProjects(for query: String) -> [Project] {
+        query.isEmpty ? allProjects : allProjects.filter { $0.name.lowercased().hasPrefix(query) }
+    }
+
+    private func filteredLabels(for query: String) -> [TaskLabel] {
+        query.isEmpty ? allLabels : allLabels.filter { $0.name.lowercased().hasPrefix(query) }
+    }
+
+    private func filteredFilters(for query: String) -> [Filter] {
+        query.isEmpty ? sortedFilters : sortedFilters.filter { $0.name.lowercased().hasPrefix(query) }
+    }
+
+    private var currentAutocompleteItemCount: Int {
+        guard let state = autocompleteState else { return 0 }
+        switch state.type {
+        case .project: return filteredProjects(for: state.query).count
+        case .label: return filteredLabels(for: state.query).count
+        case .filter: return filteredFilters(for: state.query).count
+        }
+    }
+
+    private func moveAutocompleteSelection(by delta: Int) {
+        let count = currentAutocompleteItemCount
+        guard count > 0 else { return }
+        let next = (selectedAutocompleteIndex + delta + count) % count
+        selectedAutocompleteIndex = next
+    }
+
+    private func confirmAutocompleteSelection() {
+        guard let state = autocompleteState else { return }
+        switch state.type {
+        case .project:
+            let items = filteredProjects(for: state.query)
+            guard selectedAutocompleteIndex < items.count else { return }
+            selectProject(items[selectedAutocompleteIndex])
+        case .label:
+            let items = filteredLabels(for: state.query)
+            guard selectedAutocompleteIndex < items.count else { return }
+            selectLabel(items[selectedAutocompleteIndex])
+        case .filter:
+            let items = filteredFilters(for: state.query)
+            guard selectedAutocompleteIndex < items.count else { return }
+            selectFilter(items[selectedAutocompleteIndex])
         }
     }
 

@@ -6,29 +6,28 @@ struct AutocompleteOverlay<Item: Identifiable>: View {
     let colorForItem: (Item) -> Color
     let titleForItem: (Item) -> String
     let onSelect: (Item) -> Void
+    var selectedIndex: Int = 0
 
     var body: some View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
-                ForEach(items) { item in
-                    Button {
-                        onSelect(item)
-                    } label: {
-                        HStack(spacing: 8) {
-                            Image(systemName: icon)
-                                .foregroundStyle(colorForItem(item))
-                                .frame(width: 20)
-                            Text(titleForItem(item))
-                                .font(.subheadline)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .contentShape(Rectangle())
+                ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
+                    HStack(spacing: 8) {
+                        Image(systemName: icon)
+                            .foregroundStyle(colorForItem(item))
+                            .frame(width: 20)
+                        Text(titleForItem(item))
+                            .font(.subheadline)
+                            .foregroundStyle(Color.primary)
                     }
-                    .buttonStyle(.plain)
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(index == selectedIndex ? Color.accentColor.opacity(0.18) : Color.clear)
+                    .contentShape(Rectangle())
+                    .onTapGesture { onSelect(item) }
 
-                    if item.id as AnyHashable != items.last?.id as AnyHashable {
+                    if index < items.count - 1 {
                         Divider().padding(.leading, 40)
                     }
                 }

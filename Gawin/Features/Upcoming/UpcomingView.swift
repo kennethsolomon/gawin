@@ -313,6 +313,26 @@ struct UpcomingView: View {
         } label: {
             SwiftUI.Label("Remove Date", systemImage: "xmark")
         }
+        Divider()
+        Button {
+            completionService?.completeTask(task)
+            undoToastManager.show(type: .completed, taskTitle: task.title) {
+                completionService?.uncompleteTask(task)
+            }
+        } label: {
+            SwiftUI.Label("Complete", systemImage: "checkmark.circle")
+        }
+        Button(role: .destructive) {
+            deleteTask(task)
+            undoToastManager.show(type: .deleted, taskTitle: task.title) {
+                task.deletedAt = nil
+                task.syncStatus = .pending
+                task.updatedAt = .now
+                try? modelContext.save()
+            }
+        } label: {
+            SwiftUI.Label("Delete", systemImage: "trash")
+        }
     }
 
     // MARK: - Bulk Actions

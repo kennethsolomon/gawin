@@ -169,6 +169,27 @@ struct TodayView: View {
                                     SwiftUI.Label("Delete", systemImage: "trash")
                                 }
                             }
+                            .contextMenu {
+                                Button {
+                                    completionService?.completeTask(task)
+                                    undoToastManager.show(type: .completed, taskTitle: task.title) {
+                                        completionService?.uncompleteTask(task)
+                                    }
+                                } label: {
+                                    SwiftUI.Label("Complete", systemImage: "checkmark.circle")
+                                }
+                                Button(role: .destructive) {
+                                    deleteTask(task)
+                                    undoToastManager.show(type: .deleted, taskTitle: task.title) {
+                                        task.deletedAt = nil
+                                        task.syncStatus = .pending
+                                        task.updatedAt = .now
+                                        try? modelContext.save()
+                                    }
+                                } label: {
+                                    SwiftUI.Label("Delete", systemImage: "trash")
+                                }
+                            }
                     }
                 } header: {
                     HStack {
@@ -207,6 +228,27 @@ struct TodayView: View {
                                     SwiftUI.Label("Done", systemImage: "checkmark")
                                 }
                                 .tint(.green)
+                                Button(role: .destructive) {
+                                    deleteTask(task)
+                                    undoToastManager.show(type: .deleted, taskTitle: task.title) {
+                                        task.deletedAt = nil
+                                        task.syncStatus = .pending
+                                        task.updatedAt = .now
+                                        try? modelContext.save()
+                                    }
+                                } label: {
+                                    SwiftUI.Label("Delete", systemImage: "trash")
+                                }
+                            }
+                            .contextMenu {
+                                Button {
+                                    completionService?.completeTask(task)
+                                    undoToastManager.show(type: .completed, taskTitle: task.title) {
+                                        completionService?.uncompleteTask(task)
+                                    }
+                                } label: {
+                                    SwiftUI.Label("Complete", systemImage: "checkmark.circle")
+                                }
                                 Button(role: .destructive) {
                                     deleteTask(task)
                                     undoToastManager.show(type: .deleted, taskTitle: task.title) {

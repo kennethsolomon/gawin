@@ -4,6 +4,8 @@ import SwiftUI
 
 struct TaskDetailView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(\.dismiss) private var dismiss
+    @State private var showDeleteConfirm = false
     @Query(filter: #Predicate<Project> { $0.deletedAt == nil }, sort: \Project.name) private var allProjects: [Project]
     @Query(filter: #Predicate<TaskLabel> { $0.deletedAt == nil }, sort: \TaskLabel.name) private var allLabels: [TaskLabel]
 
@@ -86,7 +88,28 @@ struct TaskDetailView: View {
                     Image(systemName: "square.on.square")
                 }
                 .accessibilityLabel("Duplicate task")
+                Button(role: .destructive) {
+                    showDeleteConfirm = true
+                } label: {
+                    Image(systemName: "trash")
+                }
+                .tint(.red)
+                .accessibilityLabel("Delete task")
             }
+        }
+        .confirmationDialog(
+            "Delete \"\(task.title)\"?",
+            isPresented: $showDeleteConfirm,
+            titleVisibility: .visible
+        ) {
+            Button("Delete", role: .destructive) {
+                task.deletedAt = .now
+                task.updatedAt = .now
+                task.syncStatus = .pending
+                try? modelContext.save()
+                dismiss()
+            }
+            Button("Cancel", role: .cancel) {}
         }
         .onDisappear {
             try? modelContext.save()

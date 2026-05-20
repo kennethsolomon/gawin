@@ -1,6 +1,26 @@
 import SwiftUI
 import UIKit
 
+final class KeyAwareTextView: UITextView {
+    var autocompleteActive: Bool = false
+    var onArrowUp: (() -> Void)?
+    var onArrowDown: (() -> Void)?
+    var onAutocompleteConfirm: (() -> Void)?
+
+    override var keyCommands: [UIKeyCommand]? {
+        guard autocompleteActive else { return super.keyCommands }
+        return [
+            UIKeyCommand(input: UIKeyCommand.inputUpArrow, modifierFlags: [], action: #selector(handleArrowUp)),
+            UIKeyCommand(input: UIKeyCommand.inputDownArrow, modifierFlags: [], action: #selector(handleArrowDown)),
+            UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(handleReturn)),
+        ]
+    }
+
+    @objc private func handleArrowUp() { onArrowUp?() }
+    @objc private func handleArrowDown() { onArrowDown?() }
+    @objc private func handleReturn() { onAutocompleteConfirm?() }
+}
+
 struct SmartTextView: UIViewRepresentable {
     @Binding var text: String
     var placeholder: String = ""
@@ -10,11 +30,15 @@ struct SmartTextView: UIViewRepresentable {
     var onReturn: (() -> Void)?
     var onTokenDeleted: ((TextToken) -> Void)?
     var onTokenTapped: ((TextToken) -> Void)?
+    var autocompleteActive: Bool = false
+    var onArrowUp: (() -> Void)?
+    var onArrowDown: (() -> Void)?
+    var onAutocompleteConfirm: (() -> Void)?
 
     func makeCoordinator() -> Coordinator { Coordinator(self) }
 
     func makeUIView(context: Context) -> UITextView {
-        let tv = UITextView()
+        let tv = KeyAwareTextView()
         tv.delegate = context.coordinator
         tv.font = font
         tv.backgroundColor = .clear
@@ -52,6 +76,13 @@ struct SmartTextView: UIViewRepresentable {
 
     func updateUIView(_ tv: UITextView, context: Context) {
         context.coordinator.parent = self
+
+        if let keyAware = tv as? KeyAwareTextView {
+            keyAware.autocompleteActive = autocompleteActive
+            keyAware.onArrowUp = onArrowUp
+            keyAware.onArrowDown = onArrowDown
+            keyAware.onAutocompleteConfirm = onAutocompleteConfirm
+        }
 
         if tv.text != text {
             let oldLen = (tv.text ?? "").utf16.count
