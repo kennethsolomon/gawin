@@ -32,17 +32,22 @@ final class AuthStateManager {
     // MARK: - Auth Actions
 
     func signIn(email: String, password: String) async throws {
+        let priorUserId = KeychainService.load(forKey: KeychainService.userIdKey) ?? ""
         let session = try await authService.signIn(email: email, password: password)
+        wipeLocalDataIfDifferentUser(priorUserId: priorUserId, newUserId: session.userId)
         store(session)
     }
 
     func signUp(email: String, password: String) async throws {
+        let priorUserId = KeychainService.load(forKey: KeychainService.userIdKey) ?? ""
         let session = try await authService.signUp(email: email, password: password)
+        wipeLocalDataIfDifferentUser(priorUserId: priorUserId, newUserId: session.userId)
         store(session)
     }
 
     func signOut() async {
         await authService.signOut(accessToken: accessToken)
+        LocalDataWipeService.wipeAll(context: SharedModelContainer.shared.mainContext)
         KeychainService.delete(forKey: KeychainService.accessTokenKey)
         KeychainService.delete(forKey: KeychainService.refreshTokenKey)
         KeychainService.delete(forKey: KeychainService.userIdKey)
@@ -52,6 +57,11 @@ final class AuthStateManager {
         userId          = ""
         userEmail       = ""
         accessToken     = ""
+    }
+
+    private func wipeLocalDataIfDifferentUser(priorUserId: String, newUserId: String) {
+        guard !priorUserId.isEmpty, priorUserId != newUserId else { return }
+        LocalDataWipeService.wipeAll(context: SharedModelContainer.shared.mainContext)
     }
 
     // MARK: - Private

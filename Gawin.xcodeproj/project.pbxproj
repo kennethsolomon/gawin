@@ -30,6 +30,7 @@
 		2D78A5184F794D4AD631843B /* ImageCompressor.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1C78D89ADDC042FD112B8511 /* ImageCompressor.swift */; };
 		2E6B195DAD6822141AD97E5A /* RecurrenceFrequency.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C0E13BC55401CA25486F3FB /* RecurrenceFrequency.swift */; };
 		2F8EF7F4704747AA864CD654 /* OnboardingView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 60F7DD911FC09F15398CFFE7 /* OnboardingView.swift */; };
+		32FCFBC2E9AE80189023EAAD /* LocalDataWipeService.swift in Sources */ = {isa = PBXBuildFile; fileRef = B647C679F62C58575F6BCE3D /* LocalDataWipeService.swift */; };
 		38E188C10B3A0A0D3A8FF920 /* AddLabelSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = A7BFFD4C6ADA57525E3E1B14 /* AddLabelSheet.swift */; };
 		39115D8738909DCFAD4237C2 /* ActivityLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 76D8A270945FF836EAF079C9 /* ActivityLog.swift */; };
 		3A76379DBF7A4DC724248E09 /* BrowseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E3B2D15FA4E3563E2EF236F /* BrowseView.swift */; };
@@ -147,6 +148,7 @@
 		F54FAFCFAFA5183E1F5930B0 /* Color+Extensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = 56ED2999CA6C86E2587C15BD /* Color+Extensions.swift */; };
 		F59F4511D9BCC8FA431A92EA /* AppIntents.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0254A831D166C4B53C87A802 /* AppIntents.swift */; };
 		F6D1D4A64C2A994ECB8D0909 /* EmptyStateView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 038DABBB81E963BD8A609946 /* EmptyStateView.swift */; };
+		F906CA218FECCA05DA247CF6 /* LocalDataWipeServiceTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 934814AAB8A6B22E8476BA08 /* LocalDataWipeServiceTests.swift */; };
 		F9FF726DF77D91823C3ECC01 /* SortMenuButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8986B1E8E0C2843BA509950F /* SortMenuButton.swift */; };
 		FAAF7DB46E8DBF77176D572C /* PriorityBadge.swift in Sources */ = {isa = PBXBuildFile; fileRef = 89F7CBB8F9E4DA7580D369DF /* PriorityBadge.swift */; };
 		FAE53E89C04E8738D554D64A /* Filter.swift in Sources */ = {isa = PBXBuildFile; fileRef = 38681D53681197DC29A21F8B /* Filter.swift */; };
@@ -252,6 +254,7 @@
 		89F7CBB8F9E4DA7580D369DF /* PriorityBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PriorityBadge.swift; sourceTree = "<group>"; };
 		8D121D0B0904C11E7DD639E8 /* TaskInputParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskInputParser.swift; sourceTree = "<group>"; };
 		92F7C514B03C6EF67DD859D6 /* GawinApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GawinApp.swift; sourceTree = "<group>"; };
+		934814AAB8A6B22E8476BA08 /* LocalDataWipeServiceTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDataWipeServiceTests.swift; sourceTree = "<group>"; };
 		944E6156CF886F7A3A369828 /* ParsedMetadataView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ParsedMetadataView.swift; sourceTree = "<group>"; };
 		959E7F93F5C69F119487695B /* ProjectBadge.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProjectBadge.swift; sourceTree = "<group>"; };
 		97AD1E2F5BEE99DD21BFDC4D /* FilterResultsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterResultsView.swift; sourceTree = "<group>"; };
@@ -266,6 +269,7 @@
 		B3708A6E251DA9D9C586DBC0 /* InsightsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = InsightsView.swift; sourceTree = "<group>"; };
 		B40EFEA0BCEFFD698667B80B /* TaskInputParserNLPTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskInputParserNLPTests.swift; sourceTree = "<group>"; };
 		B50482A76BDC314530FEB90F /* GawinWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GawinWatchApp.swift; sourceTree = "<group>"; };
+		B647C679F62C58575F6BCE3D /* LocalDataWipeService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocalDataWipeService.swift; sourceTree = "<group>"; };
 		B83D829ACBC5830054F4949E /* TaskDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskDetailView.swift; sourceTree = "<group>"; };
 		B93B77C95B7E6CED948142E8 /* Reminder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Reminder.swift; sourceTree = "<group>"; };
 		BB02AB8A1E457AF3DF1E15A9 /* GawinWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = GawinWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -601,6 +605,7 @@
 				365386544E72B7F4F34EB569 /* InsightsEngine.swift */,
 				F90050681ECBB628E359FD99 /* KeyboardObserver.swift */,
 				F1B005A5BE3B09A6BD91992A /* KeychainService.swift */,
+				B647C679F62C58575F6BCE3D /* LocalDataWipeService.swift */,
 				DD1F0350B0E1725CE9E1E6BC /* NetworkMonitor.swift */,
 				ABE48D7D76302C3629165505 /* NotificationService.swift */,
 				F5D3EE9CD2C3865D1192EC98 /* PendingActionService.swift */,
@@ -648,6 +653,7 @@
 			children = (
 				2325F5DBB0A9CFE9FF9FFF1D /* AppIntentsTests.swift */,
 				FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */,
+				934814AAB8A6B22E8476BA08 /* LocalDataWipeServiceTests.swift */,
 				08A24A38ED3E9B78E62FFD95 /* PolishFeaturesTests.swift */,
 				FC920F677EA788E32F632526 /* QuickDatePillTests.swift */,
 				07C013439D7C35FE4C662129 /* SpeechRecognitionServiceTests.swift */,
@@ -843,6 +849,7 @@
 			files = (
 				FF7AFC3B6F4EBFF718661EE9 /* AppIntentsTests.swift in Sources */,
 				8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */,
+				F906CA218FECCA05DA247CF6 /* LocalDataWipeServiceTests.swift in Sources */,
 				15317B837D15FF289500AA9A /* PolishFeaturesTests.swift in Sources */,
 				BD9E708FF84D9B431A3232BF /* QuickDatePillTests.swift in Sources */,
 				54661D0CB277356F687166A7 /* SpeechRecognitionServiceTests.swift in Sources */,
@@ -926,6 +933,7 @@
 				4E2BC682F73886531B675170 /* KeychainService.swift in Sources */,
 				3CE1577DBE74BB7AF4B52D83 /* LabelChip.swift in Sources */,
 				BB871F86E06039CD2C869C69 /* LabelDetailView.swift in Sources */,
+				32FCFBC2E9AE80189023EAAD /* LocalDataWipeService.swift in Sources */,
 				4BB6DA725504CD122001A154 /* Location.swift in Sources */,
 				293602AF113FF35BDAEB28CF /* LoginView.swift in Sources */,
 				043F5E4EA3FA2BAF92BB7AFD /* NetworkMonitor.swift in Sources */,
