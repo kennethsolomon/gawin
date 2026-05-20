@@ -186,12 +186,32 @@ struct TaskDetailView: View {
     }
 
     private var priorityPicker: some View {
-        Picker(selection: $task.priority) {
-            ForEach(Priority.allCases) { p in
-                SwiftUI.Label(p.label, systemImage: p.iconName).tag(p)
-            }
-        } label: {
+        HStack {
             SwiftUI.Label("Priority", systemImage: "flag")
+            Spacer()
+            HStack(spacing: 6) {
+                ForEach(Priority.allCases) { p in
+                    Button {
+                        task.priority = p
+                    } label: {
+                        Image(systemName: p.iconName)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(p == .none ? .secondary : p.color)
+                            .frame(width: 32, height: 32)
+                            .background(
+                                Circle()
+                                    .fill(task.priority == p ? p.color.opacity(0.18) : Color.clear)
+                            )
+                            .overlay(
+                                Circle()
+                                    .strokeBorder(task.priority == p ? p.color : Color.clear, lineWidth: 1.5)
+                            )
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Priority \(p.label)")
+                    .accessibilityAddTraits(task.priority == p ? [.isSelected] : [])
+                }
+            }
         }
     }
 

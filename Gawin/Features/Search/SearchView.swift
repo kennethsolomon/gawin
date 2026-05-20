@@ -19,7 +19,13 @@ struct SearchView: View {
 
     var body: some View {
         List {
-            if filteredTasks.isEmpty && !searchText.isEmpty {
+            if searchText.isEmpty {
+                ContentUnavailableView {
+                    Label("Search tasks", systemImage: "magnifyingglass")
+                } description: {
+                    Text("Find tasks by title or description")
+                }
+            } else if filteredTasks.isEmpty {
                 ContentUnavailableView.search(text: searchText)
             } else {
                 ForEach(filteredTasks) { task in

@@ -9,6 +9,17 @@ struct AddTaskSheet: View {
 
     @Binding var isPresented: Bool
 
+    let initialDate: Date?
+    let initialProject: Project?
+
+    init(isPresented: Binding<Bool>, initialDate: Date? = nil, initialProject: Project? = nil) {
+        self._isPresented = isPresented
+        self.initialDate = initialDate
+        self.initialProject = initialProject
+        self._selectedDate = State(initialValue: initialDate)
+        self._selectedProject = State(initialValue: initialProject)
+    }
+
     @State private var inputText = ""
     @State private var taskDescription = ""
     @State private var dismissedKeywords: Set<String> = []
@@ -255,9 +266,9 @@ struct AddTaskSheet: View {
             selectedDate = isActive ? nil : target
         } label: {
             Text(label)
-                .font(.subheadline)
-                .padding(.horizontal, 10)
-                .padding(.vertical, 6)
+                .font(.footnote.weight(.medium))
+                .padding(.horizontal, 14)
+                .padding(.vertical, 9)
                 .foregroundStyle(isActive ? Color.accentColor : .secondary)
                 .background(Color(.systemGray5))
                 .clipShape(Capsule())
@@ -336,12 +347,12 @@ struct AddTaskSheet: View {
     ) -> some View {
         HStack(spacing: 4) {
             Image(systemName: icon)
-                .font(.subheadline)
+                .font(.footnote.weight(.medium))
             Text(text)
-                .font(.subheadline)
+                .font(.footnote.weight(.medium))
         }
-        .padding(.horizontal, 10)
-        .padding(.vertical, 6)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 9)
         .foregroundStyle(isActive ? activeColor : .secondary)
         .background(Color(.systemGray5))
         .clipShape(Capsule())
