@@ -1317,3 +1317,66 @@ gawin-mcp/migrations/003_sync_completeness.sql (new)
 ### [2026-05-20 15:33:03] Session ended
 - Branch: feat/ux-quick-wins
 - Commits this session: 1
+
+### [2026-05-20 15:58:07] Session ended
+- Branch: main
+- Commits this session: 3
+
+### [2026-05-20 16:03:50] Session ended
+- Branch: main
+- Commits this session: 4
+
+### [2026-05-20 17:44:42] Session ended
+- Branch: main
+- Commits this session: 1
+
+### [2026-05-20 22:34:21] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-20 22:34:46] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-20 22:35:17] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-20 22:35:31] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-20 22:37:53] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-20 22:46:01] Session ended
+- Branch: main
+- Commits this session: 0
+
+## [2026-05-20] P0 Audit Batch — fix/p0-audit-batch
+
+### Scope
+5 P0 findings from `tasks/audit-improvements.md`:
+1. MCP `/mcp`, `/sync/check`, `/sync/time` endpoints — bearer auth via `GAWIN_MCP_SECRET`
+2. `pushTombstones` — `guard let supabaseId` before local hard-delete to protect unsynced records
+3. Dead `deleteRemoteTask` removed entirely (no callers)
+4. UI soft-delete on synced entities: Subtask + Reminder (TaskDetailView), TaskLabel (BrowseView + FiltersAndLabelsView)
+5. SearchView `@Query` predicate filters `deletedAt == nil` at the DB layer
+
+### Audit scope correction (mid-session)
+Audit had overreached on three "violations" — Filter, Comment, Attachment hard-deletes are correct (these models have no `supabaseId`, are local-only, and aren't in CLAUDE.md's synced-entity list). Confirmed by user; only the 4 genuine synced-entity sites converted.
+
+### Tests added
+- `gawin-mcp/tests/auth.test.ts` — 7 vitest cases (no header, wrong scheme, wrong secret, empty token, valid token, lowercase header, fail-closed startup)
+- `GawinTests/SupabaseSyncServiceTests.swift` — pushTombstones nil-guard (3 cases)
+- `GawinTests/SoftDeleteUITests.swift` — soft-delete pattern on Subtask/Reminder/TaskLabel + regression guard on Filter/Comment hard-delete
+- `GawinTests/SearchViewQueryTests.swift` — predicate excludes tombstones
+
+### Build + test status
+- `npm test` in gawin-mcp: 7/7 passing
+- `xcodebuild test` for Gawin scheme: 113/113 passing
+- Build: clean on iPhone 17 Pro Max simulator
+
+### Deploy
+`tasks/p0-deploy-checklist.md` documents the secret-rotation order: local iOS Secrets.xcconfig first, then Railway env var, then verify with curl, then update Claude MCP integration headers.
