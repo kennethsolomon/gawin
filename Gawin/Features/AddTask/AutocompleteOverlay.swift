@@ -12,23 +12,25 @@ struct AutocompleteOverlay<Item: Identifiable>: View {
         if !items.isEmpty {
             VStack(alignment: .leading, spacing: 0) {
                 ForEach(Array(items.enumerated()), id: \.element.id) { index, item in
-                    HStack(spacing: 0) {
-                        Rectangle()
-                            .fill(index == selectedIndex ? Color.accentColor : Color.clear)
-                            .frame(width: 3)
-                        HStack(spacing: 8) {
-                            Image(systemName: icon)
-                                .foregroundStyle(colorForItem(item))
-                                .frame(width: 20)
-                            Text(titleForItem(item))
-                                .font(.subheadline)
-                                .foregroundStyle(Color.primary)
-                        }
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 12)
-                        .frame(maxWidth: .infinity, alignment: .leading)
+                    HStack(spacing: 8) {
+                        Image(systemName: icon)
+                            .foregroundStyle(colorForItem(item))
+                            .frame(width: 20)
+                        Text(titleForItem(item))
+                            .font(.subheadline)
+                            .foregroundStyle(Color.primary)
                     }
+                    .padding(.horizontal, 12)
+                    .padding(.vertical, 12)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .background(index == selectedIndex ? Color.accentColor.opacity(0.35) : Color.clear)
+                    .overlay(alignment: .leading) {
+                        if index == selectedIndex {
+                            Rectangle()
+                                .fill(Color.accentColor)
+                                .frame(width: 3)
+                        }
+                    }
                     .contentShape(Rectangle())
                     .onTapGesture { onSelect(item) }
 

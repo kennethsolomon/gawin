@@ -578,12 +578,16 @@ struct AddTaskSheet: View {
             let before = String(inputText[..<range.lowerBound])
             inputText = before + "#\(project.name) "
         }
+        selectedProject = project
     }
 
     private func selectLabel(_ label: TaskLabel) {
         if let range = inputText.range(of: "@", options: .backwards) {
             let before = String(inputText[..<range.lowerBound])
             inputText = before + "@\(label.name) "
+        }
+        if !selectedLabels.contains(where: { $0.id == label.id }) {
+            selectedLabels.append(label)
         }
     }
 
