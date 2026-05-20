@@ -280,8 +280,11 @@ struct TaskDetailView: View {
             .onDelete { offsets in
                 let sorted = sortedSubtasks
                 for index in offsets {
-                    modelContext.delete(sorted[index])
+                    let subtask = sorted[index]
+                    subtask.deletedAt = .now
+                    subtask.syncStatus = .pending
                 }
+                try? modelContext.save()
             }
 
             HStack(spacing: 10) {
@@ -362,8 +365,10 @@ struct TaskDetailView: View {
                 for index in offsets {
                     let reminder = sorted[index]
                     NotificationService.cancelReminder(taskId: task.supabaseId ?? task.persistentModelID.hashValue.description, at: reminder.date)
-                    modelContext.delete(reminder)
+                    reminder.deletedAt = .now
+                    reminder.syncStatus = .pending
                 }
+                try? modelContext.save()
             }
 
             if showReminderPicker {

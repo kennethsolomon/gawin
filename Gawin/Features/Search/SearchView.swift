@@ -3,7 +3,7 @@ import SwiftUI
 
 struct SearchView: View {
     @Environment(\.modelContext) private var modelContext
-    @Query(sort: \GawinTask.createdAt, order: .reverse) private var allTasks: [GawinTask]
+    @Query(filter: #Predicate<GawinTask> { $0.deletedAt == nil }, sort: \GawinTask.createdAt, order: .reverse) private var allTasks: [GawinTask]
     @State private var searchText = ""
     @State private var completionService: TaskCompletionService?
 
@@ -11,9 +11,8 @@ struct SearchView: View {
         guard !searchText.isEmpty else { return [] }
         let query = searchText.lowercased()
         return allTasks.filter {
-            $0.deletedAt == nil &&
-            ($0.title.lowercased().contains(query) ||
-             $0.taskDescription.lowercased().contains(query))
+            $0.title.lowercased().contains(query) ||
+            $0.taskDescription.lowercased().contains(query)
         }
     }
 

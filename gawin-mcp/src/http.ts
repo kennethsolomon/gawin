@@ -2,12 +2,22 @@ import express from "express";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { createClient } from "@supabase/supabase-js";
 import { createServer } from "./server.js";
+import { requireBearerAuth } from "./auth.js";
 
 const SUPABASE_URL = process.env.SUPABASE_URL!;
 const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY!;
 const GAWIN_USER_ID = process.env.GAWIN_USER_ID!;
+const GAWIN_MCP_SECRET = process.env.GAWIN_MCP_SECRET ?? "";
+
+if (!GAWIN_MCP_SECRET) {
+  process.stderr.write(
+    "FATAL: GAWIN_MCP_SECRET is not set. Refusing to start — endpoints would be publicly accessible.\n"
+  );
+  process.exit(1);
+}
 
 const supabase = createClient(SUPABASE_URL, SUPABASE_KEY);
+const bearerAuth = requireBearerAuth(GAWIN_MCP_SECRET);
 
 const app = express();
 app.use(express.json());
@@ -18,7 +28,7 @@ app.get("/health", (_req, res) => {
 
 // Lightweight sync check — returns whether any records changed since `since` timestamp
 // Also returns server time for clock-skew-safe sync cursor
-app.get("/sync/check", async (req, res) => {
+app.get("/sync/check", bearerAuth, async (req, res) => {
   try {
     const since = req.query.since as string | undefined;
     const serverTime = new Date().toISOString();
@@ -53,11 +63,11 @@ app.get("/sync/check", async (req, res) => {
 });
 
 // Server time endpoint — for initial sync cursor
-app.get("/sync/time", (_req, res) => {
+app.get("/sync/time", bearerAuth, (_req, res) => {
   res.json({ serverTime: new Date().toISOString() });
 });
 
-app.all("/mcp", async (req, res) => {
+app.all("/mcp", bearerAuth, async (req, res) => {
   try {
     const server = createServer();
     const transport = new StreamableHTTPServerTransport({

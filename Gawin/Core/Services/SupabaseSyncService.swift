@@ -6,6 +6,7 @@ final class SupabaseSyncService {
     private let modelContext: ModelContext
     private let baseURL: String
     private let mcpBaseURL: String
+    private let mcpSecret: String
     private let apiKey: String
     private let userId: String
     private let session = URLSession.shared
@@ -42,6 +43,7 @@ final class SupabaseSyncService {
         let url = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String ?? ""
         self.baseURL    = "\(url)/rest/v1"
         self.mcpBaseURL = "https://gawin-production.up.railway.app"
+        self.mcpSecret  = Bundle.main.object(forInfoDictionaryKey: "GAWIN_MCP_SECRET") as? String ?? ""
         self.apiKey  = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_KEY") as? String ?? ""
         self.userId  = userId.isEmpty ? (KeychainService.load(forKey: KeychainService.userIdKey) ?? "") : userId
         // accessToken is read from Keychain on every request so it stays fresh after token refresh
@@ -158,6 +160,8 @@ final class SupabaseSyncService {
 
     func checkForChanges() async -> Bool {
         guard !userId.isEmpty else { return false }
+        // Without an MCP secret the server will 401; degrade by assuming changes exist.
+        guard !mcpSecret.isEmpty else { return true }
         do {
             var urlStr = "\(mcpBaseURL)/sync/check"
             if let lastSync = loadLastSync() {
@@ -169,6 +173,7 @@ final class SupabaseSyncService {
             guard let url = URL(string: urlStr) else { return true }
             var req = URLRequest(url: url)
             req.timeoutInterval = 10
+            req.setValue("Bearer \(mcpSecret)", forHTTPHeaderField: "Authorization")
             let (data, _) = try await session.data(for: req)
             guard let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return true }
             return (json["hasChanges"] as? Bool) ?? true
@@ -182,9 +187,12 @@ final class SupabaseSyncService {
     private func pullRemote() async throws -> Date? {
         var serverTime: Date?
 
-        // Fetch server time for cursor
-        if let url = URL(string: "\(mcpBaseURL)/sync/time") {
-            let (data, _) = try await session.data(for: URLRequest(url: url))
+        // Fetch server time for cursor. Skip when no MCP secret is configured —
+        // pullRemote falls back to client-side `now` as the cursor.
+        if !mcpSecret.isEmpty, let url = URL(string: "\(mcpBaseURL)/sync/time") {
+            var req = URLRequest(url: url)
+            req.setValue("Bearer \(mcpSecret)", forHTTPHeaderField: "Authorization")
+            let (data, _) = try await session.data(for: req)
             if let json = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                let timeStr = json["serverTime"] as? String {
                 serverTime = Self.isoFormatter.date(from: timeStr) ?? Self.isoFormatterBasic.date(from: timeStr)
@@ -770,60 +778,57 @@ final class SupabaseSyncService {
 
     // MARK: - Push Tombstones (soft-deleted records)
 
-    private func pushTombstones() async throws {
-        // Tasks with deletedAt set — push tombstone then hard-delete locally
+    internal func pushTombstones() async throws {
+        // For each soft-deleted entity: skip if never synced (no supabaseId) — keep
+        // the local record to avoid silently destroying never-pushed data. Otherwise
+        // push the tombstone then hard-delete locally. The `try await` aborts the
+        // iteration on remote failure, leaving the local row intact for retry.
         let taskDescriptor = FetchDescriptor<GawinTask>(predicate: #Predicate { $0.deletedAt != nil })
         let tasks = try modelContext.fetch(taskDescriptor)
         for task in tasks {
-            if let sid = task.supabaseId {
-                let tombstone: [String: Any] = ["deleted_at": iso8601(task.deletedAt!)]
-                try await upsert(table: "tasks", id: sid, body: tombstone)
-            }
+            guard let sid = task.supabaseId else { continue }
+            let tombstone: [String: Any] = ["deleted_at": iso8601(task.deletedAt!)]
+            try await upsert(table: "tasks", id: sid, body: tombstone)
             modelContext.delete(task)
         }
 
         let projectDescriptor = FetchDescriptor<Project>(predicate: #Predicate { $0.deletedAt != nil })
         let projects = try modelContext.fetch(projectDescriptor)
         for project in projects {
-            if let sid = project.supabaseId {
-                try await upsert(table: "projects", id: sid, body: ["deleted_at": iso8601(project.deletedAt!)])
-            }
+            guard let sid = project.supabaseId else { continue }
+            try await upsert(table: "projects", id: sid, body: ["deleted_at": iso8601(project.deletedAt!)])
             modelContext.delete(project)
         }
 
         let labelDescriptor = FetchDescriptor<TaskLabel>(predicate: #Predicate { $0.deletedAt != nil })
         let labels = try modelContext.fetch(labelDescriptor)
         for label in labels {
-            if let sid = label.supabaseId {
-                try await upsert(table: "labels", id: sid, body: ["deleted_at": iso8601(label.deletedAt!)])
-            }
+            guard let sid = label.supabaseId else { continue }
+            try await upsert(table: "labels", id: sid, body: ["deleted_at": iso8601(label.deletedAt!)])
             modelContext.delete(label)
         }
 
         let subtaskDescriptor = FetchDescriptor<Subtask>(predicate: #Predicate { $0.deletedAt != nil })
         let subtasks = try modelContext.fetch(subtaskDescriptor)
         for subtask in subtasks {
-            if let sid = subtask.supabaseId {
-                try await upsert(table: "subtasks", id: sid, body: ["deleted_at": iso8601(subtask.deletedAt!)])
-            }
+            guard let sid = subtask.supabaseId else { continue }
+            try await upsert(table: "subtasks", id: sid, body: ["deleted_at": iso8601(subtask.deletedAt!)])
             modelContext.delete(subtask)
         }
 
         let reminderDescriptor = FetchDescriptor<Reminder>(predicate: #Predicate { $0.deletedAt != nil })
         let reminders = try modelContext.fetch(reminderDescriptor)
         for reminder in reminders {
-            if let sid = reminder.supabaseId {
-                try await upsert(table: "reminders", id: sid, body: ["deleted_at": iso8601(reminder.deletedAt!)])
-            }
+            guard let sid = reminder.supabaseId else { continue }
+            try await upsert(table: "reminders", id: sid, body: ["deleted_at": iso8601(reminder.deletedAt!)])
             modelContext.delete(reminder)
         }
 
         let ruleDescriptor = FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.deletedAt != nil })
         let rules = try modelContext.fetch(ruleDescriptor)
         for rule in rules {
-            if let sid = rule.supabaseId {
-                try await upsert(table: "recurring_rules", id: sid, body: ["deleted_at": iso8601(rule.deletedAt!)])
-            }
+            guard let sid = rule.supabaseId else { continue }
+            try await upsert(table: "recurring_rules", id: sid, body: ["deleted_at": iso8601(rule.deletedAt!)])
             modelContext.delete(rule)
         }
 
@@ -854,17 +859,6 @@ final class SupabaseSyncService {
             items.forEach { $0.syncStatusRaw = pending }
         }
         try? modelContext.save()
-    }
-
-    // MARK: - Delete (Tombstone-based)
-
-    func deleteRemoteTask(supabaseId: String) async {
-        guard !userId.isEmpty else { return }
-        try? await deleteWhere(table: "task_labels", column: "task_id", value: supabaseId)
-        try? await deleteWhere(table: "subtasks", column: "task_id", value: supabaseId)
-        try? await deleteWhere(table: "reminders", column: "task_id", value: supabaseId)
-        try? await deleteWhere(table: "recurring_rules", column: "task_id", value: supabaseId)
-        try? await deleteWhere(table: "tasks", column: "id", value: supabaseId)
     }
 
     // MARK: - HTTP Helpers
