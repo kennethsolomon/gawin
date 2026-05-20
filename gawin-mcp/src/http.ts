@@ -58,8 +58,9 @@ app.get("/sync/check", bearerAuth, async (req, res) => {
     res.json({ hasChanges, serverTime });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`sync/check failed: ${msg}\n`);
     const serverTime = new Date().toISOString();
-    res.status(500).json({ error: msg, hasChanges: true, serverTime });
+    res.status(500).json({ error: "sync check failed", hasChanges: true, serverTime });
   }
 });
 
@@ -79,8 +80,9 @@ app.all("/mcp", bearerAuth, async (req, res) => {
     res.on("finish", () => server.close());
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
+    process.stderr.write(`mcp handler failed: ${msg}\n`);
     if (!res.headersSent) {
-      res.status(500).json({ error: msg });
+      res.status(500).json({ error: "internal error" });
     }
   }
 });
