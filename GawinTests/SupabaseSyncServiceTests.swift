@@ -41,7 +41,10 @@ final class SupabaseSyncServiceTests: XCTestCase {
         context.insert(task)
         try context.save()
 
-        try? await service.pushTombstones()
+        // With no supabaseId, pushTombstones takes the `continue` branch and never
+        // hits the network — so it should not throw. If it does, the test should fail
+        // rather than swallow the error.
+        try await service.pushTombstones()
 
         let remaining = try context.fetch(
             FetchDescriptor<GawinTask>(predicate: #Predicate { $0.deletedAt != nil })
@@ -84,7 +87,7 @@ final class SupabaseSyncServiceTests: XCTestCase {
         context.insert(subtask)
         try context.save()
 
-        try? await service.pushTombstones()
+        try await service.pushTombstones()
 
         let remaining = try context.fetch(
             FetchDescriptor<Subtask>(predicate: #Predicate { $0.deletedAt != nil })

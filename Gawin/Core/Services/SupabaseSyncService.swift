@@ -160,8 +160,10 @@ final class SupabaseSyncService {
 
     func checkForChanges() async -> Bool {
         guard !userId.isEmpty else { return false }
-        // Without an MCP secret the server will 401; degrade by assuming changes exist.
-        guard !mcpSecret.isEmpty else { return true }
+        // Without an MCP secret the server will 401. Returning false here makes the
+        // periodic poller a no-op for misconfigured builds — sync still happens on
+        // event triggers (foreground, task create/complete) which call syncAll directly.
+        guard !mcpSecret.isEmpty else { return false }
         do {
             var urlStr = "\(mcpBaseURL)/sync/check"
             if let lastSync = loadLastSync() {
