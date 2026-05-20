@@ -58,7 +58,8 @@ app.get("/sync/check", bearerAuth, async (req, res) => {
     res.json({ hasChanges, serverTime });
   } catch (error) {
     const msg = error instanceof Error ? error.message : String(error);
-    res.status(500).json({ error: msg, hasChanges: true, serverTime: new Date().toISOString() });
+    const serverTime = new Date().toISOString();
+    res.status(500).json({ error: msg, hasChanges: true, serverTime });
   }
 });
 
