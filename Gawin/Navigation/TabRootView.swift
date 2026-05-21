@@ -6,6 +6,7 @@ struct TabRootView: View {
     @State private var selectedTab: AppTab = .inbox
     @State private var showAddTask = false
     @State private var keyboard = KeyboardObserver()
+    @Environment(NavigationContextService.self) private var navigationContext
 
     private var colorScheme: ColorScheme? {
         switch appearanceMode {
@@ -17,6 +18,10 @@ struct TabRootView: View {
 
     private var contextualInitialDate: Date? {
         selectedTab == .today ? Date.now.startOfDay : nil
+    }
+
+    private var contextualInitialProject: Project? {
+        navigationContext.currentProject
     }
 
     var body: some View {
@@ -75,7 +80,8 @@ struct TabRootView: View {
 
                     AddTaskSheet(
                         isPresented: $showAddTask,
-                        initialDate: contextualInitialDate
+                        initialDate: contextualInitialDate,
+                        initialProject: contextualInitialProject
                     )
                     .padding(.bottom, keyboard.keyboardHeight)
                 }
@@ -131,4 +137,5 @@ struct TabRootView: View {
 #Preview {
     TabRootView()
         .modelContainer(PreviewContainer.sample)
+        .environment(NavigationContextService())
 }

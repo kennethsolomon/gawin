@@ -16,6 +16,7 @@ struct GawinApp: App {
     @State private var showSyncToast = false
     @State private var syncService: SupabaseSyncService?
     @State private var undoToastManager = UndoToastManager()
+    @State private var navigationContext = NavigationContextService()
     @AppStorage("hasCompletedOnboarding") private var hasCompletedOnboarding = false
 
     init() {
@@ -71,6 +72,7 @@ struct GawinApp: App {
             }
             .environment(authManager)
             .environment(undoToastManager)
+            .environment(navigationContext)
             .task { await authManager.restoreSession() }
             .fullScreenCover(isPresented: .init(
                 get: { !hasCompletedOnboarding },

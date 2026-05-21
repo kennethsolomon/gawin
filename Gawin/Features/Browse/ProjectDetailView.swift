@@ -3,6 +3,7 @@ import SwiftUI
 
 struct ProjectDetailView: View {
     @Environment(\.modelContext) private var modelContext
+    @Environment(NavigationContextService.self) private var navigationContext
     let project: Project
 
     @State private var completionService: TaskCompletionService?
@@ -57,6 +58,8 @@ struct ProjectDetailView: View {
         }
         .navigationTitle(project.name)
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
+        .onAppear { navigationContext.currentProject = project }
+        .onDisappear { navigationContext.currentProject = nil }
     }
 }
 
@@ -67,4 +70,5 @@ struct ProjectDetailView: View {
         )
     }
     .modelContainer(PreviewContainer.sample)
+    .environment(NavigationContextService())
 }
