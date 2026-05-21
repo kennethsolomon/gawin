@@ -59,7 +59,14 @@ struct ProjectDetailView: View {
         .navigationTitle(project.name)
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
         .onAppear { navigationContext.currentProject = project }
-        .onDisappear { navigationContext.currentProject = nil }
+        .onDisappear {
+            // Only clear if this view still owns the context — prevents
+            // clobbering when a deeper push (e.g. TaskDetailView) fires
+            // .onDisappear here AFTER its own .onAppear.
+            if navigationContext.currentProject === project {
+                navigationContext.currentProject = nil
+            }
+        }
     }
 }
 

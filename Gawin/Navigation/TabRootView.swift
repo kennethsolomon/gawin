@@ -21,7 +21,8 @@ struct TabRootView: View {
     }
 
     private var contextualInitialProject: Project? {
-        navigationContext.currentProject
+        guard let project = navigationContext.currentProject, project.deletedAt == nil else { return nil }
+        return project
     }
 
     var body: some View {
