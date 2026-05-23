@@ -91,9 +91,7 @@ struct UpcomingView: View {
                                             deleteTask(task)
                                             undoToastManager.show(type: .deleted, taskTitle: task.title) {
                                                 task.deletedAt = nil
-                                                task.syncStatus = .pending
-                                                task.updatedAt = .now
-                                                try? modelContext.save()
+                                                markRescheduled(task)
                                             }
                                         } label: {
                                             SwiftUI.Label("Delete", systemImage: "trash")
@@ -149,9 +147,7 @@ struct UpcomingView: View {
                                                 deleteTask(task)
                                                 undoToastManager.show(type: .deleted, taskTitle: task.title) {
                                                     task.deletedAt = nil
-                                                    task.syncStatus = .pending
-                                                    task.updatedAt = .now
-                                                    try? modelContext.save()
+                                                    markRescheduled(task)
                                                 }
                                             } label: {
                                                 SwiftUI.Label("Delete", systemImage: "trash")
@@ -261,9 +257,7 @@ struct UpcomingView: View {
                         ToolbarItem(placement: .confirmationAction) {
                             Button("Done") {
                                 task.dueDate = rescheduleDate.startOfDay
-                                task.syncStatus = .pending
-                                task.updatedAt = .now
-                                try? modelContext.save()
+                                markRescheduled(task)
                                 taskToReschedule = nil
                             }
                             .fontWeight(.semibold)
@@ -278,25 +272,19 @@ struct UpcomingView: View {
     private func rescheduleMenu(for task: GawinTask) -> some View {
         Button {
             task.dueDate = Date.now.startOfDay
-            task.syncStatus = .pending
-            task.updatedAt = .now
-            try? modelContext.save()
+            markRescheduled(task)
         } label: {
             SwiftUI.Label("Today", systemImage: "sun.max")
         }
         Button {
             task.dueDate = Calendar.current.date(byAdding: .day, value: 1, to: Date.now.startOfDay) ?? Date.now.startOfDay
-            task.syncStatus = .pending
-            task.updatedAt = .now
-            try? modelContext.save()
+            markRescheduled(task)
         } label: {
             SwiftUI.Label("Tomorrow", systemImage: "sunrise")
         }
         Button {
             task.dueDate = Date.nextWeek
-            task.syncStatus = .pending
-            task.updatedAt = .now
-            try? modelContext.save()
+            markRescheduled(task)
         } label: {
             SwiftUI.Label("Next Week", systemImage: "calendar.badge.clock")
         }
@@ -309,9 +297,7 @@ struct UpcomingView: View {
         Divider()
         Button {
             task.dueDate = nil
-            task.syncStatus = .pending
-            task.updatedAt = .now
-            try? modelContext.save()
+            markRescheduled(task)
         } label: {
             SwiftUI.Label("Remove Date", systemImage: "xmark")
         }
@@ -328,9 +314,7 @@ struct UpcomingView: View {
             deleteTask(task)
             undoToastManager.show(type: .deleted, taskTitle: task.title) {
                 task.deletedAt = nil
-                task.syncStatus = .pending
-                task.updatedAt = .now
-                try? modelContext.save()
+                markRescheduled(task)
             }
         } label: {
             SwiftUI.Label("Delete", systemImage: "trash")
@@ -361,7 +345,9 @@ struct UpcomingView: View {
             task.project = project
             task.isInbox = project == nil
             task.syncStatus = .pending
+            task.updatedAt = .now
         }
+        try? modelContext.save()
         selectedTasks.removeAll()
         editMode = .inactive
         showMoveSheet = false
@@ -396,6 +382,12 @@ struct UpcomingView: View {
         task.deletedAt = .now
         task.updatedAt = .now
         task.syncStatus = .pending
+    }
+
+    private func markRescheduled(_ task: GawinTask) {
+        task.syncStatus = .pending
+        task.updatedAt = .now
+        try? modelContext.save()
     }
 
     private func pushToRemote() async {
