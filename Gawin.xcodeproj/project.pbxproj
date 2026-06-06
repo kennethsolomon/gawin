@@ -45,6 +45,7 @@
 		478CD687D43C1658B22E1621 /* GawinTask.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2DF93963C4EFEBA459D56D3A /* GawinTask.swift */; };
 		47C1510ABD74643AF6C9204A /* GawinWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C892C500DDB37874559BDE74 /* GawinWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
 		47EB43FD4D66057A53EEFE72 /* Location.swift in Sources */ = {isa = PBXBuildFile; fileRef = DC0A4DDFBDADCE693F5B2605 /* Location.swift */; };
+		4808327237206D0E0DD37656 /* MockURLProtocol.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61DFC7294541B3E0B8C141B2 /* MockURLProtocol.swift */; };
 		485579FC59F0D4FC240F1C99 /* AddTaskSheet.swift in Sources */ = {isa = PBXBuildFile; fileRef = 51E9AB94246152EFB3C081EA /* AddTaskSheet.swift */; };
 		4977D033B812541BDF891BA0 /* InboxView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4F5B7ABDA498DE431841D693 /* InboxView.swift */; };
 		4B4B5A9F55A0311195DEC88E /* Attachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = D29FB40D58672E64BA2B3B70 /* Attachment.swift */; };
@@ -243,6 +244,7 @@
 		5F3750B0ABE3D86F2BD26946 /* UndoToastView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = UndoToastView.swift; sourceTree = "<group>"; };
 		6020FEACF3F0DE4F8EE291E0 /* TaskLabel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskLabel.swift; sourceTree = "<group>"; };
 		60F7DD911FC09F15398CFFE7 /* OnboardingView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnboardingView.swift; sourceTree = "<group>"; };
+		61DFC7294541B3E0B8C141B2 /* MockURLProtocol.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MockURLProtocol.swift; sourceTree = "<group>"; };
 		6A3A798700E34D9666B6FA8B /* FocusFilterIntent.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FocusFilterIntent.swift; sourceTree = "<group>"; };
 		6AB254C9EB1F0077AD7FE503 /* TaskExportService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskExportService.swift; sourceTree = "<group>"; };
 		6DAB030759719337B8D8EA43 /* AppTab.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AppTab.swift; sourceTree = "<group>"; };
@@ -665,6 +667,7 @@
 				2325F5DBB0A9CFE9FF9FFF1D /* AppIntentsTests.swift */,
 				FBCD9651006D4242A4908A59 /* InsightsEngineTests.swift */,
 				934814AAB8A6B22E8476BA08 /* LocalDataWipeServiceTests.swift */,
+				61DFC7294541B3E0B8C141B2 /* MockURLProtocol.swift */,
 				C329346C138E401B94D35764 /* NavigationContextServiceTests.swift */,
 				08A24A38ED3E9B78E62FFD95 /* PolishFeaturesTests.swift */,
 				FC920F677EA788E32F632526 /* QuickDatePillTests.swift */,
@@ -865,6 +868,7 @@
 				FF7AFC3B6F4EBFF718661EE9 /* AppIntentsTests.swift in Sources */,
 				8AB2A4A26E449732FEAAAE6D /* InsightsEngineTests.swift in Sources */,
 				F906CA218FECCA05DA247CF6 /* LocalDataWipeServiceTests.swift in Sources */,
+				4808327237206D0E0DD37656 /* MockURLProtocol.swift in Sources */,
 				25A2503EB8D62F0B144D8CB4 /* NavigationContextServiceTests.swift in Sources */,
 				15317B837D15FF289500AA9A /* PolishFeaturesTests.swift in Sources */,
 				BD9E708FF84D9B431A3232BF /* QuickDatePillTests.swift in Sources */,

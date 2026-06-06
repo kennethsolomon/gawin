@@ -168,3 +168,38 @@
 **Fix:** `.presentationDetents([.medium, .large])` — sheet opens compact at medium height.
 
 **Status:** RESOLVED — BUILD SUCCEEDED
+
+## Bug: RecurringRule sync stuck in permanent 409 conflict — 2026-06-06
+
+**Symptom:** Profile > Sync shows "1 failed: RecurringRule: Server error 409: {"code":"23505",...,"message":"duplicate key value violates unique constraint \"recurring_rules_task_id_key\""}". Retry Failed does not resolve it — stays stuck permanently.
+
+## Hypotheses
+
+### H1: [CONFIRMED] Remove+re-add recurrence creates a second local RecurringRule with no supabaseId, which collides with the still-present remote row on insert
+- Evidence: `TaskDetailView.removeRecurrence()` (TaskDetailView.swift:687-695) soft-deletes the existing rule (`deletedAt = .now`, detaches `task.recurringRule = nil`) without clearing it from memory for reuse. `saveRecurrence()` (TaskDetailView.swift:673-679), seeing `task.recurringRule == nil`, always constructs a brand-new `RecurringRule` (supabaseId = nil) and links it to the task.
+  `pushPendingRecurringRules` (SupabaseSyncService.swift:769-770) does `if let sid = rule.supabaseId { upsert(...) } else { rule.supabaseId = try await insert(...) }` — i.e. a blind POST insert whenever supabaseId is nil.
+  The Supabase `recurring_rules` table defines `task_id UUID UNIQUE REFERENCES tasks(id)` (supabase-schema.sql:65) — a plain unique constraint, NOT a partial index excluding soft-deleted rows. `pushTombstones` (SupabaseSyncService.swift:829-835) only ever soft-deletes remotely (`upsert ... deleted_at`) before hard-deleting locally — the remote row, and its `task_id`, persists forever.
+  Net effect: the new rule's INSERT collides with the old (possibly soft-deleted) row's `task_id`, throwing 409/23505 — and because the old row is never hard-deleted remotely, every retry collides again. Permanent failure, exactly matching the screenshot.
+- Test: confirmed by reading the full push/tombstone/model code path — `pushPending()` runs before `pushTombstones()` (line 79/103), so on the very first sync after remove+re-add, the old row isn't even tombstoned yet when the new insert fires; and even after tombstoning, the unique constraint still blocks re-insertion because soft-delete ≠ hard-delete remotely.
+- **Status: CONFIRMED**
+
+### H2: [REJECTED] Token/auth issue causing retried inserts to duplicate
+- Evidence against: error body is a clean Postgres 23505 unique-violation with the exact constraint name, not an auth error; `refreshTokenIfNeeded`/401-retry path is unrelated to insert bodies.
+- **Status: REJECTED**
+
+### H3: [REJECTED] Pull creating a duplicate local RecurringRule for the same task
+- Evidence against: `pullRecurringRulesLWW` matches remote rows to local ones strictly by `supabaseId` (localById dictionary keyed on supabaseId) and skips remote rows whose `deleted_at` is set when no local match exists (line 604) — it cannot itself manufacture the orphan; the orphan is created client-side in `saveRecurrence`. Possible contributing factor in rare races but not the primary/reproducible path.
+- **Status: REJECTED as primary cause**
+
+**Root cause:** `saveRecurrence`/`removeRecurrence` always create a brand-new local `RecurringRule` (no `supabaseId`) instead of reusing/resurrecting the existing one, AND `pushPendingRecurringRules` blindly INSERTs whenever `supabaseId == nil` instead of upserting on the natural key (`task_id`). Combined with a remote schema that only ever soft-deletes `recurring_rules` rows (leaving `task_id` permanently occupied), any remove+re-add of recurrence on a task produces an unrecoverable 409.
+
+**Proposed fix (minimal, two parts):**
+1. Client (`SupabaseSyncService.pushPendingRecurringRules`): when `supabaseId == nil`, upsert on the natural key `task_id` (PostgREST `?on_conflict=task_id` + `Prefer: resolution=merge-duplicates,return=representation`) instead of a plain POST insert, and include `"deleted_at": NSNull()` in the body so a recreated rule resurrects/overwrites any stale soft-deleted row for that task and the response's `id` is captured back into `rule.supabaseId`. This makes the push idempotent on the `task_id` natural key — the actual invariant the table enforces — so remove+re-add can never collide again.
+2. Unstick the currently failed local record: it self-heals once the upsert path lands (next sync resolves it via merge rather than insert) — no manual data surgery needed.
+
+**Fix applied:**
+1. `SupabaseSyncService.swift` — added `private func upsertOnConflict(table:conflictColumn:body:)` (PostgREST `?on_conflict=task_id` + `Prefer: resolution=merge-duplicates,return=representation`); `pushPendingRecurringRules` now routes the `supabaseId == nil` branch through it with `"deleted_at": NSNull()` in the body, so a recreated rule merges into / resurrects any existing remote row for that `task_id` instead of colliding with it. The `supabaseId != nil` branch (PATCH-by-id `upsert`) is unchanged.
+2. Added test seam: `SupabaseSyncService.init` now accepts injectable `session: URLSession = .shared` and `baseURL: String? = nil` (both default-valued, zero changes to the 8 existing call sites). Added `GawinTests/MockURLProtocol.swift` to intercept + assert on request shape (URL/headers/body) without a real backend.
+3. Tests (`SupabaseSyncServiceTests`): `testPushPendingRecurringRules_newRule_upsertsOnTaskIdConflictWithMergeAndClearsDeletedAt` (RED on old blind-insert code — now GREEN) and `testPushPendingRecurringRules_existingRule_stillUsesPatchById` (guards the unchanged PATCH-by-id path).
+
+**Status:** RESOLVED — BUILD SUCCEEDED, 5/5 SupabaseSyncServiceTests passing. Currently-stuck local record self-heals on next sync (merges into the stale remote row rather than colliding).
