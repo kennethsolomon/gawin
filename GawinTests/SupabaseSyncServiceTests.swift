@@ -27,6 +27,9 @@ final class SupabaseSyncServiceTests: XCTestCase {
         service = nil
         container = nil
         context = nil
+        // Static mock state must not leak into the next test if a case fails
+        // before reaching makeMockedService() (or never calls it at all).
+        MockURLProtocol.reset()
     }
 
     // MARK: - pushTombstones nil-guard
@@ -153,6 +156,10 @@ final class SupabaseSyncServiceTests: XCTestCase {
         XCTAssertTrue(
             body.keys.contains("deleted_at") && body["deleted_at"] is NSNull,
             "Must explicitly clear deleted_at so merging into a stale tombstoned row resurrects it as active"
+        )
+        XCTAssertTrue(
+            body.keys.contains("end_date") && body["end_date"] is NSNull,
+            "rule.endDate is nil here — end_date must serialize to JSON null, not be omitted from the body"
         )
 
         XCTAssertEqual(rule.supabaseId, "resurrected-remote-id", "Returned row id must be linked back to the local rule")
