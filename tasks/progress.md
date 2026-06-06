@@ -1380,3 +1380,67 @@ Audit had overreached on three "violations" — Filter, Comment, Attachment hard
 
 ### Deploy
 `tasks/p0-deploy-checklist.md` documents the secret-rotation order: local iOS Secrets.xcconfig first, then Railway env var, then verify with curl, then update Claude MCP integration headers.
+
+### [2026-05-20 23:14:28] Session ended
+- Branch: fix/p0-audit-batch
+- Commits this session: 6
+
+### [2026-05-20 23:41:47] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-20 23:42:43] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-21 00:17:09] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-21 09:45:09] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-21 09:54:51] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-21 10:35:40] Session ended
+- Branch: feat/addtask-context-awareness
+- Commits this session: 2
+
+### [2026-05-21 11:08:20] Session ended
+- Branch: main
+- Commits this session: 2
+
+### [2026-05-21 14:46:18] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-23 12:26:55] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-23 12:28:48] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-23 13:12:11] Session ended
+- Branch: main
+- Commits this session: 0
+
+### [2026-05-23 13:34:21] Session ended
+- Branch: main
+- Commits this session: 1
+
+
+### [2026-06-06] Context compaction occurred at 11:04:27
+### [2026-06-06] Context compaction occurred at 11:04:27
+
+## 2026-06-06 — Gates passed: fix/recurring-rule-sync-409-conflict
+
+All 4 gate batches passed (lint, security, perf-skip, deps-audit | tests | review cycle 2/3 | e2e).
+- Tests: 129 passed, 100% coverage on new upsertOnConflict + pushPendingRecurringRules branch
+- Review: 0 findings after cycle 2 (2 real fixes applied, 3 disputed claims confirmed false/pre-existing, 4 deferred to tech-debt.md)
+- Deps: qs 6.15.0→6.15.2 patched (GHSA-q8mj-m7cp-5q26)
+Branch ready for finalize.
