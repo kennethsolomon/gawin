@@ -182,4 +182,51 @@ final class SupabaseSyncServiceTests: XCTestCase {
         XCTAssertEqual(req.url.query?.contains("id=eq.already-linked-id"), true)
         XCTAssertEqual(rule.syncStatus, .synced)
     }
+
+    func testPushPendingRecurringRules_newRule_withEndDate_includesEndDateInBody() async throws {
+        // Covers the Optional.map { iso8601($0) } closure on rule.endDate — only
+        // entered when endDate is non-nil. Without this test that branch is dead.
+        let task = GawinTask(title: "Sprint retro")
+        task.supabaseId = "task-sprint-id"
+        let rule = RecurringRule(frequency: .weekly, interval: 2, daysOfWeek: [5])
+        let endDate = Date(timeIntervalSince1970: 1_800_000_000)
+        rule.endDate = endDate
+        rule.task = task
+        task.recurringRule = rule
+        context.insert(task)
+        context.insert(rule)
+        try? context.save()
+
+        let (mocked, _) = makeMockedService()
+        MockURLProtocol.handler = { _ in (201, [["id": "sprint-rule-id"]]) }
+
+        try await mocked.pushPendingRecurringRules()
+
+        let req = try XCTUnwrap(
+            MockURLProtocol.capturedRequests.first { $0.url.path.contains("recurring_rules") }
+        )
+        let body = try XCTUnwrap(req.bodyJSON)
+        XCTAssertNotNil(body["end_date"] as? String,
+            "When endDate is set, end_date in the request body must be an ISO-8601 string, not NSNull")
+        XCTAssertEqual(rule.supabaseId, "sprint-rule-id")
+        XCTAssertEqual(rule.syncStatus, .synced)
+    }
+
+    func testPushPendingRecurringRules_newRule_serverReturnsNoId_marksFailedAndThrows() async throws {
+        // Covers the error path inside upsertOnConflict when the server response
+        // contains no "id" field — the guard let throws SyncError.missingId, which
+        // pushPendingRecurringRules catches and records as syncStatus = .failed.
+        let rule = makeTaskWithPendingNewRule()
+        let (mocked, _) = makeMockedService()
+
+        // Return a 201 with an empty array — no id key, so the guard let fires.
+        MockURLProtocol.handler = { _ in (201, [[String: Any]]()) }
+
+        try await mocked.pushPendingRecurringRules()
+
+        XCTAssertEqual(rule.syncStatus, .failed,
+            "When upsertOnConflict cannot find an id in the response it throws missingId; " +
+            "pushPendingRecurringRules must catch that and mark the rule .failed for retry")
+        XCTAssertNil(rule.supabaseId, "supabaseId must remain nil when the upsert response carried no id")
+    }
 }
