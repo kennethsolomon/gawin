@@ -9,7 +9,7 @@ final class SupabaseSyncService {
     private let mcpSecret: String
     private let apiKey: String
     private let userId: String
-    private let session = URLSession.shared
+    private let session: URLSession
     private let authService = SupabaseAuthService()
     private static let refreshBuffer: TimeInterval = 60 // proactively refresh if <60s until expiry
 
@@ -38,14 +38,16 @@ final class SupabaseSyncService {
 
     private static let clockSkewBuffer: TimeInterval = -120 // 2 minutes
 
-    init(modelContext: ModelContext, userId: String = "", accessToken: String = "") {
+    init(modelContext: ModelContext, userId: String = "", accessToken: String = "",
+         session: URLSession = .shared, baseURL: String? = nil) {
         self.modelContext = modelContext
         let url = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_URL") as? String ?? ""
-        self.baseURL    = "\(url)/rest/v1"
+        self.baseURL    = baseURL ?? "\(url)/rest/v1"
         self.mcpBaseURL = "https://gawin-production.up.railway.app"
         self.mcpSecret  = Bundle.main.object(forInfoDictionaryKey: "GAWIN_MCP_SECRET") as? String ?? ""
         self.apiKey  = Bundle.main.object(forInfoDictionaryKey: "SUPABASE_KEY") as? String ?? ""
         self.userId  = userId.isEmpty ? (KeychainService.load(forKey: KeychainService.userIdKey) ?? "") : userId
+        self.session = session
         // accessToken is read from Keychain on every request so it stays fresh after token refresh
     }
 
@@ -754,7 +756,7 @@ final class SupabaseSyncService {
         try modelContext.save()
     }
 
-    private func pushPendingRecurringRules() async throws {
+    internal func pushPendingRecurringRules() async throws {
         let pending = SyncStatus.pending.rawValue
         let descriptor = FetchDescriptor<RecurringRule>(predicate: #Predicate { $0.syncStatusRaw == pending && $0.deletedAt == nil })
         let rules = try modelContext.fetch(descriptor)
@@ -766,8 +768,19 @@ final class SupabaseSyncService {
             ]
             body["end_date"] = rule.endDate.map { iso8601($0) } ?? NSNull()
             do {
-                if let sid = rule.supabaseId { try await upsert(table: "recurring_rules", id: sid, body: body) }
-                else { rule.supabaseId = try await insert(table: "recurring_rules", body: body) }
+                if let sid = rule.supabaseId {
+                    try await upsert(table: "recurring_rules", id: sid, body: body)
+                } else {
+                    // recurring_rules.task_id is UNIQUE remotely, and tombstones only ever
+                    // soft-delete (the row keeps its task_id forever). A blind insert here
+                    // collides with any prior row for this task — including stale soft
+                    // -deleted ones — as a permanent 409/23505. Upsert on the natural key
+                    // (task_id) instead: merges into / resurrects that row rather than
+                    // erroring, and clearing deleted_at re-activates a resurrected one.
+                    var resurrectingBody = body
+                    resurrectingBody["deleted_at"] = NSNull()
+                    rule.supabaseId = try await upsertOnConflict(table: "recurring_rules", conflictColumn: "task_id", body: resurrectingBody)
+                }
                 rule.syncStatus = .synced
                 rule.updatedAt  = .now
             } catch {
@@ -938,6 +951,24 @@ final class SupabaseSyncService {
 
     private func insert(table: String, body: [String: Any]) async throws -> String {
         let data = try await request(path: table, method: "POST", body: try JSONSerialization.data(withJSONObject: body))
+        guard let id = (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]])?.first?["id"] as? String else {
+            throw SyncError.missingId
+        }
+        return id
+    }
+
+    /// Inserts `body`, merging into the existing row when `conflictColumn` already
+    /// has a match (PostgREST `on_conflict` + `resolution=merge-duplicates`). Use
+    /// for tables with a UNIQUE constraint on a natural key other than `id`, where
+    /// a plain insert would otherwise throw 409 on a pre-existing (or soft-deleted)
+    /// row. Returns the resulting row's id so it can be linked locally.
+    private func upsertOnConflict(table: String, conflictColumn: String, body: [String: Any]) async throws -> String {
+        let encodedColumn = conflictColumn.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? conflictColumn
+        let data = try await request(
+            path: "\(table)?on_conflict=\(encodedColumn)", method: "POST",
+            body: try JSONSerialization.data(withJSONObject: body),
+            headers: ["Prefer": "resolution=merge-duplicates,return=representation"]
+        )
         guard let id = (try? JSONSerialization.jsonObject(with: data) as? [[String: Any]])?.first?["id"] as? String else {
             throw SyncError.missingId
         }

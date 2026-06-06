@@ -165,3 +165,17 @@ None blocking.
 
 ### Status
 0 vulnerabilities reported by `npm audit` after fixes. Tests pass on vitest 4.1.7 (7/7).
+
+## Deps Audit — 2026-06-06 — fix/recurring-rule-sync-409-conflict
+
+### Critical / High CVEs
+- (none)
+
+### Moderate
+- [MODERATE] qs@6.15.0 — GHSA-q8mj-m7cp-5q26 (qs.stringify DoS via TypeError on null/undefined entries in comma-format arrays) → fixed: patch-bumped to 6.15.2 via `npm audit fix` ✓ (transitive via express@5.2.1 → body-parser; re-audit confirms 0 vulnerabilities)
+
+### License Issues
+- (none)
+
+### Significantly Outdated (2+ major versions)
+- (none newly observed)
