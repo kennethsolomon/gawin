@@ -18,6 +18,7 @@ struct InboxView: View {
     @State private var editMode: EditMode = .inactive
     @State private var selectedTasks: Set<PersistentIdentifier> = []
     @State private var showMoveSheet = false
+    @State private var showScanSheet = false
     @State private var selectedTask: GawinTask?
 
     private var sortedTasks: [GawinTask] {
@@ -130,6 +131,11 @@ struct InboxView: View {
             }
             ToolbarItem(placement: .topBarTrailing) {
                 HStack(spacing: 4) {
+                    Button {
+                        showScanSheet = true
+                    } label: {
+                        Image(systemName: "camera.viewfinder")
+                    }
                     if !tasks.isEmpty {
                         SortMenuButton(sortOption: $sortOption, allowManual: true)
                     }
@@ -183,6 +189,9 @@ struct InboxView: View {
         }
         .sheet(isPresented: $showMoveSheet) {
             moveToProjectSheet
+        }
+        .sheet(isPresented: $showScanSheet) {
+            ScanListSheet(onAdd: addScannedTasks)
         }
         .task { completionService = TaskCompletionService(modelContext: modelContext) }
     }
@@ -264,6 +273,14 @@ struct InboxView: View {
             accessToken: auth.accessToken
         )
         await syncService.pushAll()
+    }
+
+    private func addScannedTasks(_ titles: [String]) {
+        for title in titles {
+            let task = GawinTask(title: title, isInbox: true)
+            modelContext.insert(task)
+        }
+        try? modelContext.save()
     }
 }
 
