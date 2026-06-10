@@ -10,17 +10,19 @@ enum ImageScanError: LocalizedError {
         switch self {
         case .missingAPIKey:
             return "Anthropic API key is not configured. Add ANTHROPIC_API_KEY to Secrets.xcconfig."
-        case .apiError(let code, let message):
-            return "API error \(code): \(message)"
+        case .apiError(let code, _):
+            return "Could not reach the AI service (error \(code)). Check your API key and try again."
         case .parseError:
             return "Could not read the list from this image. Try a clearer photo."
-        case .networkError(let underlying):
-            return "Network error: \(underlying.localizedDescription)"
+        case .networkError:
+            return "Network error — check your connection and try again."
         }
     }
 }
 
 final class ImageScanService {
+    private static let model = "claude-haiku-4-5-20251001"
+
     private let apiKey: String
     private let session: URLSession
 
@@ -35,7 +37,7 @@ final class ImageScanService {
 
         let base64 = imageData.base64EncodedString()
         let body: [String: Any] = [
-            "model": "claude-haiku-4-5-20251001",
+            "model": Self.model,
             "max_tokens": 1024,
             "messages": [[
                 "role": "user",
